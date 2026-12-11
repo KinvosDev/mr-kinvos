@@ -104,7 +104,22 @@
   '.hp-menu{background:#fff!important}',
   '.hp-ti .ic{background:#F0F2F5!important;border-radius:50%!important}',
   '.hp-ti:active{background:#F2F3F5!important}',
-  '.hp-fab{display:none!important}'
+  '.hp-fab{display:none!important}',
+  '#mkInbox .mk-new{display:block;width:calc(100% - 32px);margin:6px 16px;padding:11px;border:none;border-radius:22px;background:#0084FF;color:#fff;font:700 15px "Inter",sans-serif;cursor:pointer}',
+  '#mkInbox .mk-conv{display:flex;align-items:center;padding-right:8px}',
+  '#mkInbox .mk-conv .mk-row{flex:1;min-width:0;padding-right:6px}',
+  '#mkInbox .mk-act{flex:none;width:36px;height:40px;border:none;background:none;font-size:16px;cursor:pointer;opacity:.4}',
+  '#mkInbox .mk-act.on{opacity:1}',
+  '.hp-head .mk-burger{font-size:22px;flex:none}',
+  '#mkInbox h1.mk-brand{color:#0084FF}',
+  '#mkInbox .mk-top{min-height:44px}',
+  '#mkInbox .mk-tab{min-width:0;line-height:1.15;text-align:center;justify-content:flex-start}',
+  '#mkInbox .mk-tab span{position:relative;height:27px}',
+  '#mkInbox .mk-tab em{position:absolute;top:-4px;left:16px;min-width:17px;height:17px;border-radius:9px;background:#E41E3F;color:#fff;font:700 10.5px/17px sans-serif;font-style:normal;padding:0 4px}',
+  '#mkInbox .mk-it{display:flex;align-items:center;gap:14px;width:100%;padding:13px 16px;border:none;background:#fff;text-align:left;font:500 16px "Inter",sans-serif;color:#050505;cursor:pointer}',
+  '#mkInbox .mk-it i{font-style:normal;font-size:22px;width:32px;text-align:center;flex:none}',
+  '#mkInbox hr{border:none;border-top:1px solid #E4E6EB;margin:6px 0}',
+  '#mkInbox .mk-gt{padding:12px 16px 4px;font:600 14px "Inter",sans-serif;color:#65676B}'
   ].join('\n');
   var st = document.createElement('style'); st.id = 'mkCss'; st.textContent = css; document.head.appendChild(st);
 
@@ -143,24 +158,119 @@
       return '<button type="button" class="mk-st" data-q="' + esc(x[1].toLowerCase()) + '" onclick="mkAsk(' + esc(JSON.stringify(x[2])).replace(/'/g, '&#39;') + ')"><i>' + x[0] + '</i>' + esc(x[1]) + '</button>';
     }).join('');
   }
+  var tab = 'chat';
+  var ICO = {
+    chat:'<path d="M12 3C6.5 3 2.5 6.9 2.5 11.8c0 2.7 1.2 5 3.2 6.600V22l3.4-1.900c.9.200 1.9.400 2.9.400 5.500 0 9.500-3.900 9.500-8.700S17.500 3 12 3z"/>',
+    team:'<circle cx="8" cy="8" r="3.600"/><circle cx="16.500" cy="8" r="3.600"/><path d="M1 20c0-4 3-6.500 7-6.500s7 2.500 7 6.500zM16 20c0-2.600-.8-4.600-2.300-6 5.300-1.500 9.300 1.300 9.300 6z"/>',
+    notif:'<path d="M12 2.500c-4 0-6.500 3-6.500 7V14l-2 3.500h17l-2-3.500V9.500c0-4-2.500-7-6.500-7zM9.500 19a2.500 2.500 0 005 0z"/>',
+    menu:'<path d="M3 5h18v2.600H3zM3 10.700h18v2.600H3zM3 16.400h18V19H3z"/>'
+  };
+  function tabsHtml(chatUn){
+    var team = ru('group') + ru('admin');
+    return '<div class="mk-tabs">' + [['chat','Conversation Mr KINVOS',chatUn ? 1 : 0], ['team','Team Mr KINVOS',team], ['notif','Notifications',team + (chatUn ? 1 : 0)], ['menu','Menu',0]].map(function(t){
+      return '<button type="button" class="mk-tab' + (tab === t[0] ? ' on' : '') + '" onclick="mkTab(\'' + t[0] + '\')"><span><svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true">' + ICO[t[0]] + '</svg>' + (t[2] ? '<em>' + (t[2] > 9 ? '9+' : t[2]) + '</em>' : '') + '</span>' + t[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function mrRow(p, un){ return rowHtml({ name:'Mr KINVOS', img:'mr-kinvos.jpg', online:true, prev:p.txt, when:when(p.t), unread:un, act:'mkAsk(\'\')' }); }
+  function groupRow(){ return rowHtml({ name:'Groupe Mr KINVOS', ic:'👥', prev:rp('group', 'Tous les enseignants — dis bonjour !'), when:rw('group'), unread:ru('group'), badge:ru('group'), act:'mkOpenRoom(\'group\')' }); }
+  function adminRow(){ return rowHtml({ name:'Administrateur', ic:'🛟', online:true, prev:rp('admin', 'Écris à l\u2019administrateur'), when:rw('admin'), unread:ru('admin'), badge:ru('admin'), act:'mkOpenRoom(\'admin\')' }); }
+  function item(ic, label, act){ return '<button type="button" class="mk-it" data-q="' + esc(label.toLowerCase()) + '" onclick="' + act + '"><i>' + ic + '</i>' + esc(label) + '</button>'; }
+  function menuHtml(s){
+    var name = ((s.prenom || '') + ' ' + (s.nom || '')).trim() || 'Mon compte';
+    var h = '<button type="button" class="mk-row" onclick="mkGo(\'profile\')"><span class="mk-me">' + myAvatar(s) + '</span><span class="mk-tx"><div class="mk-nm">' + esc(name) + '</div><div class="mk-pv">Voir mon profil</div></span></button>'
+      + item('⚙️', 'Paramètres du compte', "mkGo('profile')") + item('🧰', 'Mon travail', 'mkClassic()') + item('🧾', 'Mes achats', "mkGo('purchases')") + '<hr>';
+    var g = []; try{ g = fpbHelpGroups(); }catch(e){}
+    g.forEach(function(x, gi){
+      h += '<div class="mk-gt">' + esc(x.t) + '</div>' + x.items.map(function(it, ii){ return item(it[0], it[1], 'mkTask(' + gi + ',' + ii + ')'); }).join('');
+    });
+    return h;
+  }
+  /* ===== Plusieurs discussions avec Mr KINVOS =====
+     La discussion d'origine (id '') reste synchronisée avec le compte ; les nouvelles sont gardées sur ce téléphone. */
+  var baseKey = window.fpbHelpKey;
+  function lsGet(k, d){ try{ var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; }catch(e){ return d; } }
+  function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  function curId(){ var b = baseKey(); return b ? lsGet('mkCur:' + b, '') : ''; }
+  window.fpbHelpKey = function(){ var b = baseKey(), c = curId(); return b && c ? b + '__' + c : b; };
+  function convList(){
+    var b = baseKey(), l = lsGet('mkConvs:' + b, []);
+    if(!l.some(function(c){ return c.id === ''; })) l.push({ id:'', t:0 });
+    return l;
+  }
+  function convSave(l){ lsSet('mkConvs:' + baseKey(), l); }
+  function convInfo(c){
+    var msgs = lsGet(baseKey() + (c.id ? '__' + c.id : ''), []);
+    var clean = function(m){ return String((m && m.text) || '').replace(/\[\[[^\]]*\]\]/g, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(); };
+    var first = msgs.filter(function(m){ return m.role === 'user' && clean(m); })[0], last = msgs[msgs.length - 1];
+    var auto = first ? clean(first) : 'Nouvelle discussion';
+    if(auto.length > 38) auto = auto.slice(0, 38).replace(/\s+\S*$/, '') + '…';
+    return { id:c.id, pin:!!c.pin, empty:!msgs.length, title:c.title || auto, prev:last ? clean(last) : 'Touche pour commencer', t:(last && last.t) || c.t || 0, all:msgs.map(clean).join(' ') };
+  }
+  function convRows(){
+    return convList().map(convInfo).sort(function(a, b){ return (b.pin - a.pin) || (b.t - a.t); }).map(function(c){
+      var id = "'" + c.id + "'";
+      return '<div class="mk-conv" data-q="' + esc((c.title + ' ' + c.all).toLowerCase()) + '">'
+        + '<button type="button" class="mk-row" onclick="mkConvOpen(' + id + ')"><span class="mk-av"><img src="mr-kinvos.jpg" alt=""></span><span class="mk-tx"><div class="mk-nm">' + (c.pin ? '📌 ' : '') + esc(c.title) + '</div><div class="mk-pv">' + esc(c.prev) + (c.t ? ' · ' + esc(when(c.t)) : '') + '</div></span></button>'
+        + '<button type="button" class="mk-act' + (c.pin ? ' on' : '') + '" onclick="mkConvPin(' + id + ')" aria-label="' + (c.pin ? 'Désépingler' : 'Épingler') + '">📌</button>'
+        + '<button type="button" class="mk-act" onclick="mkConvRename(' + id + ')" aria-label="Renommer">✏️</button></div>';
+    }).join('');
+  }
+  function switchTo(id){
+    if(id === curId()) return true;
+    try{ if(fpbHelpBusy){ alert('Attends la fin de la réponse de Mr KINVOS.'); return false; } }catch(e){}
+    try{ if(window.MKT) MKT.quit(); }catch(e){}
+    lsSet('mkCur:' + baseKey(), id);
+    try{ fpbHelpLoad(); }catch(e){}
+    if(!id) try{ fpbHelpSyncSchedule(300); }catch(e){}
+    return true;
+  }
+  window.mkConvOpen = function(id){ if(switchTo(id)){ mkAsk(''); } };
+  window.mkConvNew = function(){
+    var l = convList(), free = l.map(convInfo).filter(function(c){ return c.empty; })[0];
+    var id = free ? free.id : 'c' + Date.now().toString(36);
+    if(!free){ l.push({ id:id, t:Date.now() }); convSave(l); }
+    mkConvOpen(id);
+  };
+  function convEdit(id, fn){ var l = convList(); l.forEach(function(c){ if(c.id === id) fn(c); }); convSave(l); mkTab('chat'); }
+  window.mkConvPin = function(id){ convEdit(id, function(c){ c.pin = !c.pin; }); };
+  window.mkConvRename = function(id){
+    var c = convList().filter(function(x){ return x.id === id; })[0]; if(!c) return;
+    var n = prompt('Nouveau titre de la discussion', convInfo(c).title);
+    if(n !== null) convEdit(id, function(x){ x.title = n.trim().slice(0, 60); });
+  };
+  /* Les nouvelles discussions ne doivent ni se mélanger à la discussion synchronisée, ni l'effacer. */
+  var sy0 = window.fpbHelpSyncNow, mg0 = window.fpbHelpMergeRemote, nw0 = window.fpbHelpNew;
+  window.fpbHelpSyncNow = function(){ return curId() ? Promise.resolve() : sy0.apply(this, arguments); };
+  window.fpbHelpMergeRemote = function(){ return curId() ? false : mg0.apply(this, arguments); };
+  window.fpbHelpNew = function(){
+    if(!curId()) return nw0.apply(this, arguments);
+    if(fpbHelpBusy || !confirm('Effacer le contenu de cette discussion ?')) return;
+    fpbHelpHist = []; fpbHelpQSet([]); fpbHelpSave(); fpbHelpRender();
+  };
+
   function inboxHtml(s){
     var p = lastPreview(), un = false; try{ un = !!fpbHelpUnread; }catch(e){}
-    return '<div class="mk-wrap">'
-      + '<div class="mk-top"><button type="button" class="mk-me" onclick="mkGo(\'profile\')" aria-label="Mon profil">' + myAvatar(s) + '</button><h1>Discussions</h1>'
-      + '<button type="button" class="mk-ic" onclick="mkAsk(\'\')" aria-label="Nouvelle discussion">✏️</button></div>'
-      + '<div class="mk-search"><span aria-hidden="true">🔍</span><input id="mkQ" type="search" placeholder="Rechercher" oninput="mkFilter(this.value)" autocomplete="off"></div>'
-      + '<div class="mk-body">'
-      +   '<div class="mk-story" id="mkStories">' + stories() + '</div>'
-      +   '<div id="mkRows">'
-      +     rowHtml({ name:'Mr KINVOS', img:'mr-kinvos.jpg', online:true, prev:p.txt, when:when(p.t), unread:un, act:'mkAsk(\'\')' })
-      +     rowHtml({ name:'Groupe Mr KINVOS', ic:'👥', prev:rp('group', 'Tous les enseignants — dis bonjour !'), when:rw('group'), unread:ru('group'), badge:ru('group'), act:'mkOpenRoom(\'group\')' })
-      +     rowHtml({ name:'Administrateur', ic:'🛟', online:true, prev:rp('admin', 'Écris à l\u2019administrateur'), when:rw('admin'), unread:ru('admin'), badge:ru('admin'), act:'mkOpenRoom(\'admin\')' })
-      +   '</div><div class="mk-empty" id="mkNone" hidden>Aucun résultat</div>'
-      + '</div>'
-      + '<div class="mk-tabs"><button type="button" class="mk-tab on"><span>💬</span>Discussions</button>'
-      + '<button type="button" class="mk-tab" onclick="mkClassic()"><span>🧰</span>Mon travail</button>'
-      + '<button type="button" class="mk-tab" onclick="mkGo(\'profile\')"><span>👤</span>Compte</button></div></div>';
+    var title = { chat:'Mr KINVOS', team:'Team Mr KINVOS', notif:'Notifications', menu:'Menu' }[tab], body;
+    if(tab === 'chat') body = '<div class="mk-story" id="mkStories">' + stories() + '</div><button type="button" class="mk-new" onclick="mkConvNew()">＋ Nouvelle discussion</button>' + convRows();
+    else if(tab === 'team') body = groupRow() + adminRow();
+    else if(tab === 'notif') body = ((un ? mrRow(p, true) : '') + (ru('group') ? groupRow() : '') + (ru('admin') ? adminRow() : '') || '<div class="mk-empty">Aucune nouvelle notification</div>') + item('🔔', 'Réglages des notifications', 'mkNotifSettings()');
+    else body = menuHtml(s);
+    return '<div class="mk-wrap"><div class="mk-top"><h1' + (tab === 'chat' ? ' class="mk-brand"' : '') + '>' + title + '</h1>'
+      + (tab === 'chat' ? '<button type="button" class="mk-ic" onclick="mkConvNew()" aria-label="Nouvelle discussion">✏️</button>' : '') + '</div>'
+      + (tab === 'chat' ? '<div class="mk-search"><span aria-hidden="true">🔍</span><input id="mkQ" type="search" placeholder="Rechercher une discussion" oninput="mkFilter(this.value)" autocomplete="off"></div>' : '')
+      + '<div class="mk-body">' + body + '<div class="mk-empty" id="mkNone" hidden>Aucun résultat</div></div>' + tabsHtml(un) + '</div>';
   }
+  function paint(box, s){
+    var b = box.querySelector('.mk-body'), y = b ? b.scrollTop : 0;
+    box.innerHTML = inboxHtml(s);
+    box.querySelector('.mk-body').scrollTop = y;
+  }
+  window.mkTab = function(t){ var box = document.getElementById('mkInbox'), s = session(); if(!box || !s) return; tab = t; box.innerHTML = inboxHtml(s); };
+  window.mkTask = function(gi, ii){
+    var it; try{ it = fpbHelpGroups()[gi].items[ii]; fpbHelpOpen(); }catch(e){ return; }
+    setTimeout(function(){ try{ MKT.menu(it[2]); if(MKT.bar) MKT.bar(); }catch(e){ try{ fpbHelpAsk(it[2]); }catch(e2){} } }, 350);
+  };
+  window.mkNotifSettings = function(){ mkClassic(); try{ fpbNotifSettings(); }catch(e){} };
 
   /* ================= Messagerie : groupe de tous les utilisateurs + discussion avec l'administrateur ================= */
   var ROOM = { group:{ title:'Groupe Mr KINVOS', ic:'👥' }, admin:{ title:'Administrateur', ic:'🛟' } };
@@ -184,7 +294,7 @@
     var s = session(); if(!s) return Promise.resolve();
     return api('summary', { seen:{ group:getSeen('group'), admin:getSeen('admin') } }).then(function(j){
       if(!j || !j.ok) return; sum = j; sumAt = Date.now();
-      var box = document.getElementById('mkInbox'); if(box && !(document.getElementById('mkQ') || {}).value){ box.innerHTML = inboxHtml(s); }
+      var box = document.getElementById('mkInbox'); if(box && !(document.getElementById('mkQ') || {}).value){ paint(box, s); }
     }).catch(function(){});
   }
   function colorFor(name){ var h = 0, t = String(name || ''); for(var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 360; return 'hsl(' + h + ',48%,46%)'; }
@@ -306,8 +416,8 @@
     var s = session(), el = document.getElementById('mkInbox');
     var want = !!s && state && state.view === 'list' && !window.__mkClassic;
     if(want){
-      if(!el){ el = document.createElement('div'); el.id = 'mkInbox'; document.body.appendChild(el); }
-      el.innerHTML = inboxHtml(s);
+      if(!el){ el = document.createElement('div'); el.id = 'mkInbox'; document.body.appendChild(el); el.innerHTML = inboxHtml(s); }
+      paint(el, s);
       if(!sum || Date.now() - sumAt > 5000) refreshSummary();
     } else if(el){ el.remove(); }
     var pill = document.getElementById('mkBackFab');
@@ -331,6 +441,8 @@
       b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
       b.onclick = function(){ try{ fpbHelpClose(); }catch(e){} };
       h.insertBefore(b, h.firstChild);
+      var m = document.querySelector('#hpOv [onclick="fpbHelpMenu()"]');
+      if(m){ m.classList.add('mk-burger'); h.insertBefore(m, b.nextSibling); }
     }
   }).observe(document.body, { childList:true });
   try{ sync(); }catch(e){}
