@@ -1,0 +1,293 @@
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : RAPPELS PEDAGOGIQUES
+  A l'ouverture du chat (une fois par jour au plus, jamais pendant une tache, ni le meme jour que le rappel d'abonnement), Mr KINVOS rappelle :
+   - la PLANIFICATION MENSUELLE : du 26 a la fin du mois (pour le mois suivant) et du 1er au 7 (pour le mois en cours) ;
+   - le POINT D'EXECUTION et les STATISTIQUES du mois qui se termine : du 25 a la fin du mois et du 1er au 3 du mois suivant.
+  Seulement pour un compte connecte dont le niveau comprend la fonctionnalite. Ce qui est deja fait pour la periode (journal des telechargements)
+  n'est plus rappele. Boutons : « Faire ... » (la tache se lance dans le chat), « C'est deja fait » (au choix, tache par tache), « Plus tard »
+  (demain), « Ne plus me rappeler ». Dans le chat : « mes rappels », « desactive les rappels », « active les rappels ».
+  Nouvelle ligne du menu : « Mes rappels du mois » (Mon travail de classe). Pastille rouge sur le bouton de Mr KINVOS quand un rappel attend.
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v215), LISEZMOI-MISE-A-JOUR.txt. Base de donnees / Worker : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : MODE HORS CONNEXION + PASSAGE A L'EQUIPE AVEC LE CONTEXTE
+  1) HORS CONNEXION : en-tete du chat « Hors connexion · tes messages sont gardes » (point gris) et bandeau sous la conversation.
+     - Une question ecrite sans reseau est affichee, marquee « En attente du reseau » et GARDEE sur le telephone (par compte, 20 maxi).
+       Mr KINVOS le dit tout de suite. Au retour du reseau (ou a la prochaine ouverture de l'application), il envoie les messages dans l'ordre
+       et repond a chacun ; si le chat est ferme, une pastille rouge apparait sur son bouton.
+     - Les taches (fiches, epreuves, listes, paiements...) : les questions se posent sans reseau ; seul le LANCEMENT est bloque, avec un message
+       clair. Les reponses sont gardees et, des que le reseau revient, Mr KINVOS propose « Lancer maintenant ».
+     - Connexion / creation de compte dans le chat, mes achats, mes acces, suivis de demande, code oublie : signales ou gardes de la meme facon.
+     - Photo jointe hors connexion : envoyee seulement si l'application reste ouverte jusqu'au retour du reseau.
+  2) PASSER LA MAIN A L'EQUIPE : nouvelle ligne « Parler a l'equipe (WhatsApp) » (groupe Autres services), phrases comme « je veux parler a
+     quelqu'un / a l'equipe / un humain », et tous les boutons WhatsApp DANS le chat. Mr KINVOS prepare un message qui resume la situation :
+     compte (nom, numero, niveau), classe, tache en cours et ses reponses, derniere reponse de Mr KINVOS, 3 derniers messages de l'enseignant,
+     appareil, version de l'appli, en ligne ou non. Il le MONTRE avant l'envoi, propose « Ajouter une precision », puis « Ouvrir WhatsApp »
+     (numero de l'equipe, message pre-rempli, modifiable). Jamais de code d'acces, de liste d'eleves ni de texte long dans le message.
+  Fichiers : index.html, mr-kinvos-taches.js, service-worker.js (cache v214), LISEZMOI-MISE-A-JOUR.txt. Base de donnees / Worker : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : MENU DES TACHES RANGE + BULLES DE DISCUSSION
+  1) MENU (bouton des trois traits, et ecran d'accueil du chat) : les taches sont rangees par theme, une ligne par tache avec icone et fleche :
+     Rediger mes fiches / Mon travail de classe / Documents a telecharger / Mes documents et achats / Mon compte / Autres services.
+     (« Creer un compte » et « Code oublie » font maintenant partie du groupe « Mon compte ». « Fiches pretes » reste reserve au proprietaire.)
+  2) BULLES : coins plus arrondis, ombre legere, bulle de l'enseignant en degrade bleu, heure sous chaque message, separateurs de jour
+     (Aujourd'hui / Hier / date), texte un peu plus grand. Les numeros de telephone ne se coupent plus en fin de ligne.
+  Fichiers : index.html, service-worker.js (cache v213), LISEZMOI-MISE-A-JOUR.txt. Rien a lancer cote serveur.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : POINT D'EXECUTION matiere par matiere + COORDONNEES CLIQUABLES
+  1) POINT D'EXECUTION : comme la planification mensuelle, Mr KINVOS demande maintenant MATIERE PAR MATIERE (Francais, Maths, EST, Morale, Civisme, Histoire,
+     Geographie, Langues/Culture, EPS, Education artistique) : un BOUTON par unite / dossier / SA du projet. Toucher un bouton = « jusqu'ici » (tout ce qui
+     precede est coche). Aussi : « Rien fait », « Tout fait », ou des numeros (« 1, 3, 5 » pour des cases precises, « 2-6 » pour une serie).
+     Le recapitulatif montre, par matiere, « n sur total » (+ « jusqu'a ... » ou les numeros coches). Le PDF est identique a celui de l'ecran.
+     Les cases cochees dans l'ecran habituel ne sont pas modifiees.
+  2) COORDONNEES CLIQUABLES dans les reponses de Mr KINVOS : numero de l'equipe -> WhatsApp (message pre-rempli) ; autre numero -> appel ; e-mail -> messagerie ;
+     liens (site, Facebook, groupe WhatsApp) -> navigateur / application concernee.
+  Fichiers : mr-kinvos-taches.js, execution.js, index.html, service-worker.js (cache v212), LISEZMOI-MISE-A-JOUR.txt.
+  Base de donnees / Worker : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : HISTORIQUE DES DISCUSSIONS SYNCHRONISE ENTRE TELEPHONES
+  Avant : la conversation n'etait gardee que dans le telephone. Maintenant elle est copiee sur le COMPTE (numero + code), comme l'historique des fiches.
+  - Nouveau telephone : se connecter avec le meme compte (dans le chat ou avec « Me connecter »), ouvrir Mr KINVOS : toute la conversation s'affiche.
+  - Les messages ecrits sur un telephone apparaissent sur les autres (a l'ouverture du chat, puis toutes les 30 s tant qu'il est ouvert).
+  - « Effacer la conversation » efface aussi sur les autres telephones (message de confirmation en consequence).
+  - Fusion par identifiant de message : jamais de doublon, ordre chronologique. Les 80 derniers messages sont gardes. Hors connexion : tout reste sur le telephone, envoye des le retour d'internet.
+  - Les photos et les boutons de la tache en cours ne sont pas synchronises (comme avant). Sans compte connecte : rien n'est envoye.
+  Fichiers : functions/api/sync-chat.js (NOUVEAU), worker.js (route /api/sync-chat), index.html, mr-kinvos-taches.js, service-worker.js (cache v211), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt.
+  Base de donnees : rien a lancer (la table chat_sync se cree toute seule). Il faut redeployer le Worker (wrangler deploy) car il y a une nouvelle route.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : FICHE EN MODE MANUEL
+  « Je veux creer une fiche en mode manuel », « Fais une fiche manuelle de grammaire CM1 » ou bouton « 📝 Fiche en mode manuel » du menu.
+  Mr KINVOS demande classe / matiere (ou domaine + composante en Maternelle) / titre, puis cree une fiche VIERGE (en-tete rempli : classe, titre, nom du compte),
+  sans redaction automatique (meme creation que « Nouvelle fiche » en Mode Manuel), l'enregistre dans l'historique et propose « La remplir maintenant »
+  (ouvre l'editeur de la fiche). Decompte : 1 acces « Fiches » par fiche, PAS d'acces « Mode Assisté ». Jusqu'a 5 titres a la fois.
+  Les etapes « forme de la fiche » et « texte du chant/poesie/conte » ne sont pas posees en mode manuel.
+  Fichiers : mr-kinvos-taches.js, index.html (menu), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt (service-worker.js : cache v210 deja pris par la mise a jour profil).
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : MODIFIER SON PROFIL (sauf le nom)
+  « Je veux modifier mon profil », « Change mon ecole », « Mets a jour ma classe », « Modifie mon e-mail » ou bouton « ✏️ Modifier mon profil » du menu.
+  Mr KINVOS demande le champ (ecole, circonscription, classe tenue, nom du Directeur, fonction, ville, presentation, e-mail, WhatsApp), puis la valeur
+  (« Effacer ce champ » vide le champ), affiche le recapitulatif et enregistre avec /api/profile-update (meme serveur que « Mes informations »).
+  Le NOM et le prenom restent non modifiables dans le chat (message d'explication + contact WhatsApp de l'equipe) ; le serveur les refuse aussi.
+  Apres l'enregistrement, la copie locale du profil est mise a jour : ecole, circonscription, classe et Directeur s'ecrivent sur les PDF.
+  Photos du profil : pas dans cette version (bouton « Mes informations »).
+  Fichiers : mr-kinvos-taches.js, index.html (menu), service-worker.js (cache v210), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt.
+  Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : Mes achats corrige, « sans nom » proprietaire, Historique des telechargements
+  1) MES ACHATS corrige : (a) un achat « Tous les niveaux » ouvre maintenant le choix du niveau (avant : bouton qui changeait l'ecran de l'appli) ;
+     (b) les messages d'erreur de l'application (fichier absent, Word indisponible, forfait...) s'affichent dans le chat avec « Reessayer » au lieu d'une
+     fenetre ou d'un message vague ; (c) l'ecran de l'application n'est plus modifie par un telechargement lance depuis le chat ; (d) au-dela de 8 achats a
+     telecharger : boutons « Autres achats → » (pages de 8). Le telechargement Word des fiches pretes passe par le meme chemin que le PDF.
+  2) « SANS NOM » (proprietaire) : « Telecharge le calcul mental CE2 sans nom », « Sans nom », bouton « Sans nom » au recapitulatif ou dans « Autre nom ».
+     Aucun nom n'est ecrit (ni « Par : », ni filigrane), pour tous les documents de Mr KINVOS, fiches pretes (PDF et Word) comprises. « Reprends mon nom »
+     revient au nom du compte. Valable le temps de la page. Reserve au proprietaire.
+  3) HISTORIQUE DES TELECHARGEMENTS : « Je veux voir l'historique de mes telechargements » ou bouton « Mes telechargements » : liste (6 par page), filtre par type,
+     « ⬇️ » pour retelecharger dans le chat (2 telechargements maximum par document pour les autres comptes, illimite pour le proprietaire ; le telechargement
+     est enregistre dans l'historique), « Vider l'historique » (avec confirmation).
+  COMMANDE PAPIER : deja en place (tache « papier » / « impression » + suivi) : rien a changer.
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v209), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
+  (+ tous les fichiers des lots precedents, deja dans ce zip cumulatif). Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : le PROPRIETAIRE peut mettre N'IMPORTE QUEL NOM sur ses documents
+  Comme dans l'application (ou le proprietaire saisit le nom a chaque telechargement), Mr KINVOS n'impose plus le nom du compte au proprietaire :
+  1) Dans la phrase : « Je veux le calcul mental CE2 au nom de Mme Dossou », « ... avec le nom ... », « ... sous le nom ... ».
+  2) A tout moment : « Mets le nom Mme Dossou » (ou « Utilise le nom ... »).
+  3) Au recapitulatif de chaque document : nouveau bouton « Autre nom » (ecris le nom ; ou « Mon nom habituel »).
+  Retour au nom du compte : « Reprends mon nom » ou « nom par defaut ». Le nom choisi est affiche dans les recapitulatifs, vaut pour TOUS les documents
+  que Mr KINVOS cree ensuite (fiches, ressources, resumes, demarches, liste, statistiques, execution, planification, fiches pretes...) et reste en
+  memoire le temps de la page seulement (jamais enregistre : au rechargement, retour au nom du compte).
+  Reserve au compte proprietaire : pour les autres comptes, rien ne change (leur nom de compte reste ecrit sur leurs PDF).
+  Fichiers : mr-kinvos-taches.js, service-worker.js (cache v208), LISEZMOI-MISE-A-JOUR.txt (+ tous les fichiers des lots precedents dans ce zip cumulatif).
+  Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : FICHES PRETES, COMPTE PROPRIETAIRE UNIQUEMENT
+  Nouvelle tache « Fiches prêtes » dans le chat, visible et utilisable UNIQUEMENT quand le compte connecte est le compte proprietaire
+  (meme test que l'application : isOwnerAccount). Pour tout autre compte, le bouton du menu n'existe pas, la phrase n'est pas reconnue
+  (elle suit le parcours habituel) et la tache refuse de se lancer meme si elle est appelee a la main.
+  Parcours : classe -> matiere -> format (PDF ou Word, si le Word existe ; Maternelle = Word) -> recap -> document envoye dans le chat.
+  Phrases : « Je veux telecharger des fiches pretes », bouton « Fiches pretes » du menu (proprietaire). Apres l'envoi : bouton « Une autre matiere ».
+  Utilise le meme code que l'ecran (downloadReadyFiche) : gratuit, aucun decompte, nom/filigrane selon le profil du proprietaire.
+  Une matiere a la fois (pas « toute la classe » dans le chat). Le format choisi dans le chat ne change pas le format memorise dans l'application.
+  Non repris dans l'aide publique (_support-kb.js), puisque reserve au proprietaire.
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v207), LISEZMOI-MISE-A-JOUR.txt
+  (+ tous les fichiers des lots precedents, deja dans ce zip cumulatif). Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (10/12/2026) - 2e lot : Mr KINVOS et les ressources
+  1) PHRASE LIBRE : « Je veux le calcul mental CE2 », « Telecharge les exercices structuraux CM1 », « Je veux l'emploi du temps » : Mr KINVOS reconnait
+     le type (Exercices structuraux, Calcul mental, Concretisation, Schema / Support, Emploi du temps, Fournitures scolaires) meme sans le mot « ressource »,
+     reprend le type ET le niveau cites dans la phrase, et ne redemande que ce qui manque.
+  2) PAIEMENT DANS LE CHAT : quand le telechargement offert est deja utilise, Mr KINVOS propose « Ce document » ou « Tous les niveaux » et lance le meme
+     paiement que l'ecran (FedaPay), au lieu d'ouvrir la fenetre des formules.
+  3) Apres chaque ressource : bouton « Un autre niveau » (meme type, niveau a choisir).
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v206), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
+  (+ les fichiers du 09/12 et du 1er lot du 10/12, deja dans ce zip cumulatif). Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (10/12/2026) - Mr KINVOS : rappel d'expiration, Mes achats, Historique des fiches
+  1) RAPPEL D'EXPIRATION : a 7 jours ou moins de la fin de l'abonnement (ou du code ambassadeur), et apres la fin, une PASTILLE ROUGE apparait sur le bouton
+     de Mr KINVOS. En ouvrant le chat, il ecrit un rappel (une fois par jour) : date de fin, fiches restantes, boutons « Renouveler ici » / « Plus tard »
+     (meme parcours de paiement que « Payer »). Sur demande (« Quand expire mon abonnement ? », « Combien de jours il me reste ? », bouton « Mon abonnement »)
+     il donne la date et les jours restants. Compte illimite : il le dit. Le rappel est dans l'application ; pas de message WhatsApp automatique (il faudrait
+     une tache planifiee cote serveur : a faire a part si tu le veux).
+  2) MES ACHATS : « Je veux voir mes achats » ou bouton « Mes achats » : Mr KINVOS liste fiches pretes, resumes, ressources, demarches et cahiers payes
+     (memes donnees que l'ecran, achats retires de la liste exclus) et met un bouton « Telecharger » par achat. Les PDF arrivent dans le chat ; un fichier Word
+     ou un cas particulier se telecharge comme sur l'ecran (Mr KINVOS le dit et donne le lien vers « Mes achats »). index.html : renderPurchases(chatOnly) et
+     fpbPurchasesForChat() reutilisent le code de l'ecran sans le modifier.
+  3) HISTORIQUE DES FICHES : « Je veux voir l'historique de mes fiches » ou bouton « Historique des fiches » : fiches de la plus recente a la plus ancienne
+     (6 par page), recherche par mots (« Retrouve ma fiche de grammaire CE2 »). Sur une fiche : « L'ouvrir et la modifier » / « La consulter » (PDF deja genere,
+     ouvre l'ecran de la fiche), ou « Son PDF » (PDF renvoye dans le chat, sans decompte d'acces).
+  Menu de Mr KINVOS : 3 nouveaux boutons (Mes achats, Historique des fiches, Mon abonnement). Aide de Mr KINVOS (_support-kb.js) mise a jour.
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v205), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (10/12/2026) - Mr KINVOS : devenir Ambassadeur, suivi de la demande, suivi de la commande papier
+  1) DEVENIR AMBASSADEUR dans le chat (« Je veux devenir ambassadeur » ou menu « 🌟 Devenir Ambassadeur ») : Mr KINVOS demande nom, prenoms, statut, fonction,
+     residence, lieu, WhatsApp, email (facultatif) ; nom, prenoms, telephone et email du compte sont proposes (« Garder : ... »). Recapitulatif, puis envoi a la MEME
+     fonction serveur que l'ecran (/api/submit-ambassador). Il donne le numero de traitement AMB-AAAA-NNNN, le PDF recapitulatif et le bouton WhatsApp.
+  2) SUIVI DE LA DEMANDE (« Ou en est ma demande d'ambassadeur ? » ou menu « 🔎 Suivre ma demande d'Ambassadeur ») : appelle /api/ambassador-status (statut seulement, jamais
+     le code). La derniere demande faite sur l'appareil est reprise d'office ; sinon Mr KINVOS demande le numero AMB-... ou le WhatsApp. Statuts : recue, en cours d'etude,
+     acceptee (date de fin + bouton « Me connecter ici »), non retenue.
+  3) SUIVI DE LA COMMANDE PAPIER (« Ou en est ma commande ? » ou menu « 📦 Suivre ma commande papier ») : appelle /api/paper-order-status (fiches PAP-... et impression IMP-...).
+     Derniere commande de l'appareil reprise d'office ; sinon numero + WhatsApp. Affiche statut, matieres, livraison, total, paye, reste. Boutons : « Payer le reste »
+     (meme fonction paperPay / FedaPay, suivi dans le chat), « Mon reçu (PDF) » (buildPaperReceiptPdf), « Suivre une autre commande », WhatsApp.
+  Les questions (« Comment devenir ambassadeur ? ») continuent d'aller au serveur d'aide. Aide de Mr KINVOS (_support-kb.js) mise a jour.
+  Nouveaux liens [[go:ambtrack]] et [[go:paperlast]] (ouvrent les ecrans habituels).
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v204), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (10/12/2026) - Connexion depuis Mr KINVOS
+  Mr KINVOS peut maintenant connecter l'enseignant a son compte, directement dans le chat (« Je veux me connecter », « connecte-moi », ou le menu
+  « 🔑 Me connecter »). Il demande le numero de telephone (propose celui du profil), puis le code d'acces, et appelle la meme fonction que l'ecran
+  « Me connecter » (serveur user-login) : meme compte, meme abonnement, meme historique.
+  - Le code d'acces est cache a l'ecran (points), n'est JAMAIS ecrit dans la conversation (« 🔒 Code d'acces envoye ») et n'est JAMAIS envoye au serveur d'aide.
+  - Numero ou code faux : Reessayer / « J'ai oublie mon code » (explique « Code oublie ? Le recevoir par email ») ; abonnement expire : bouton « Renouveler ici » ;
+    compte desactive : lien WhatsApp ; pas de reseau : Reessayer.
+  - Deja connecte : Mr KINVOS le dit et propose de changer de compte.
+  - Quand une tache demande un compte (« Mes acces », tache sans connexion), le bouton « Me connecter ici » remplace l'envoi vers l'ecran de connexion.
+  - Apres la connexion, la conversation est rangee a la suite de l'historique deja garde pour ce compte, et l'ecran d'accueil se met a jour.
+  Inclus aussi (non encore deploye) : planification mensuelle par Mr KINVOS : le Dossier / la SA de depart se choisit avec des BOUTONS (cache v190).
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v191), LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (10/12/2026) - PDF de la planification mensuelle : niveau, titres abreges, ecriture plus visible, fichier plus leger
+  - Le niveau est ecrit devant chaque titre : Maths « D1 : titre » (ou « D1SA1 : titre » quand le projet donne la SA), EST / EPS / Education
+    sociale / Education artistique « SA3 : titre ». Pas de niveau connu = pas de prefixe. Le niveau est en rouge gras.
+  - Titres abreges dans le PDF seulement (Evaluation -> Eval., Introduction -> Intro., Communication orale -> Comm. orale, Expression ecrite -> Expr. ecrite,
+    Consolidation -> Consol., Vocabulaire -> Vocab., Grammaire -> Gram., Dossier -> D, etc.). Les textes enregistres ne changent pas.
+  - Ecriture en gras, plus foncee et appuyee ; traits du tableau plus marques ; bandeau uni (sans degrade).
+  - PDF plus leger : image a 3x au lieu de 4x et 16 niveaux par couleur (environ 2 a 3 fois moins lourd, texte toujours net).
+  Fichiers : index.html, service-worker.js (cache v189), LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (10/12/2026) - Planification mensuelle par Mr KINVOS : niveau choisi dans CHAQUE matiere
+  Avant : Mr KINVOS demandait une seule semaine du projet et remplissait toutes les matieres a partir d'elle.
+  Maintenant, comme l'ecran de planification de l'application : apres la classe, l'ecole, le mois et la semaine du projet (Francais),
+  Mr KINVOS demande matiere par matiere ou en est l'enseignant : Maths (Dossier), EST, Morale, Civisme, Histoire, Geographie,
+  Langue maternelle/Culture (CE1, CM1, CM2), EPS, Education artistique (Dossier ou SA, liste numerotee propre a la classe).
+  Il prend ensuite les sequences a la suite, semaine apres semaine (Maths 5, EST 2, EPS 2, EA 2, Education sociale 1 par semaine,
+  comme les limites de l'ecran). Bouton « Comme le projet » (matiere suivie d'apres la semaine du projet) et « Comme le projet pour
+  les matieres restantes » pour aller vite. Le recapitulatif montre le point de depart de chaque matiere avant la creation du PDF.
+  Fichiers : mr-kinvos-taches.js, service-worker.js (cache v188), LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (10/12/2026) - Paiements par Mr KINVOS
+  Mr KINVOS prend maintenant en charge les paiements, dans le chat :
+  - Compte : creation (Premium gratuit ou Premium 1, 3, 9 mois : classe, nom, prenom, telephone demandes dans le chat), reabonnement et passage a
+    Premium pour un compte connecte. Meme parcours que l'ecran « Creer mon compte » (verification par code, FedaPay, code d'acces affiche).
+  - Achats : fiches pretes (toute la classe ou une matiere, PDF ou Word, nom sur les fiches), resumes (matiere, classe, toutes les classes),
+    ressources (un document ou tous les niveaux), toutes les demarches, cahier d'expression ecrite (liste complete d'une classe).
+  - Mr KINVOS montre le recapitulatif et le prix, puis lance la MEME fonction de paiement que l'ecran habituel : rien ne change cote serveur.
+  - Sans compte, le numero Mobile Money est demande dans le chat (plus de fenetre « numero » en plus).
+  - Regrouper quelques fiches / version papier : Mr KINVOS explique et ouvre l'ecran.
+  - Nouveau bouton « Payer (compte, achats) » dans le menu de Mr KINVOS ; quand un acces est epuise, bouton « Renouveler / passer a Premium ici ».
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v187), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (09/12/2026) - Corrections de l'aide de Mr KINVOS
+  Base d'aide (functions/api/_support-kb.js) : liste de la classe, planification et point d'execution reprennent ecole, circonscription, classe et
+  directeur du PROFIL (ils ne sont plus decrits comme demandes dans le chat). Commentaire d'en-tete de mr-kinvos-taches.js : classes des fiches a jour.
+  Fichiers : functions/api/_support-kb.js, mr-kinvos-taches.js, LISEZMOI-MISE-A-JOUR.txt. Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (09/12/2026) - Mr KINVOS : chant, poesie, conte (toutes classes) + aide a jour
+  1) FICHES DE CHANT, DE POESIE ET DE CONTE avec Mr KINVOS : disponibles en Mode Assiste du CI au CM2 (jusqu'ici exclues au CI et au CP, et
+     « conte » n'etait pas reconnu dans la demande). Mr KINVOS demande le texte (paroles, poeme, conte ou resume) : l'enseignant l'ecrit, le colle ou
+     l'importe (photo, PDF, Word, .txt). CE1-CM2 : texte place dans « Activites de construction de nouveaux savoirs : texte du ... » (comme l'ecran).
+     CI-CP : texte inscrit en tete de la partie REALISATION du tableau. Le texte n'est jamais reecrit par l'IA ; la demarche est redigee autour.
+  2) BASE D'AIDE DE MR KINVOS (functions/api/_support-kb.js) mise a jour : epreuves et fiche d'integration faites par Mr KINVOS, classe du profil et
+     « Changer de classe », Maternelle, forme manuscrite (Maternelle, CE1-CM2, fiche d'integration), nouveaux champs du profil, chant/poesie/conte.
+  Fichiers : mr-kinvos-taches.js, service-worker.js (cache v185), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (10/12/2026) - Classe du profil + fiche MANUSCRITE en Maternelle et en integration
+  1) CLASSE DES FICHES : PAS DE RESTRICTION. L'enseignant regle sa classe dans son PROFIL (« classe tenue cette annee ») : elle est reprise d'office
+     par Mr KINVOS (fiches et fiches d'integration) et signalee « Ma classe » au choix de la classe dans l'application. Il peut en changer a chaque
+     fiche (Mr KINVOS : bouton « Changer de classe » ou classe citee dans la demande ; application : choix de la classe a chaque fiche). Le compte ne
+     fige plus la tranche choisie a l'inscription. L'app reprend aussi la classe renvoyee par le serveur (correction).
+  2) MANUSCRITE EN MATERNELLE : Mr KINVOS demande « Dactylographie ou Manuscrite ? » aussi en Maternelle. Le format manuscrit (cahier a
+     carreaux, police Playwrite) a une mise en page Maternelle : « Domaine N : titre », Activite N°, Section, Duree, Composante, Theme,
+     Materiel, Competence(s), Capacite, Habiletes, Strategies, puis le deroulement (Domaine 2 : durees des phases et dosage). Vaut aussi
+     pour l'ecran « Mode Assiste > Manuscrite » de l'application. CI et CP : toujours dactylographie.
+  3) FICHE D'INTEGRATION MANUSCRITE (CE1 a CM2) : dans l'ecran de la fiche d'integration, bloc « Forme de la fiche » (Dactylographie / Manuscrite,
+     modifiable a tout moment). Le PDF manuscrit reprend l'epreuve decoupee comme le PDF tape (Support, Tache, un Item par ligne avec son corrige).
+     Mr KINVOS demande aussi la forme pour la fiche d'integration.
+  Fichiers : index.html, mr-kinvos-taches.js, integration.js, fiche-manuscrite.js (NOUVEAU dans ce zip), service-worker.js (cache v183), LISEZMOI-MISE-A-JOUR.txt
+  (+ tous les fichiers des mises a jour precedentes du 09/12 : cumulatif). Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (09/12/2026) - Mr KINVOS rédige aussi les fiches de MATERNELLE
+  Mr KINVOS demande la classe « Maternelle » puis le DOMAINE (1 à 5 : « domaine 3 » ou le nom d'une composante suffit : pré-écriture, conte, sieste...),
+  la COMPOSANTE (Domaine 2 : Éducation du mouvement, sans question), le titre, la SECTION (Petits / Moyens / Grands), puis le thème et la durée (facultatifs).
+  Même rédaction que l'écran de création (textes fixes + rédaction d'un seul bloc), mêmes accès (« Fiches » + « Mode Assisté »), PDF envoyé dans le chat
+  et fiche enregistrée dans l'historique (modifiable). Pas de résumé de cours ni de forme manuscrite en Maternelle.
+  Fichiers : mr-kinvos-taches.js, service-worker.js (cache v181), LISEZMOI-MISE-A-JOUR.txt
+
+MISE A JOUR FICHEPROBOT (09/12/2026) - Profil unique utilise sur tous les PDF
+  Le PROFIL de l'enseignant contient maintenant : ecole, circonscription scolaire, CLASSE TENUE CETTE ANNEE, nom du DIRECTEUR.
+  Ces informations s'ecrivent toutes seules (sans ressaisie) sur : planification mensuelle (ecole, cours, "Vu le Directeur"
+  avec le nom), point d'execution du programme, liste de la classe, statistiques de classe, epreuves (en-tete) et dans
+  Mr KINVOS (il ne pose plus ces questions). Le nom du compte est repris sur la planification sans demander.
+  Si une info manque au profil, le champ habituel reste saisissable + bandeau "Complete ton profil".
+  Fichiers : index.html, execution.js, epreuves.js, liste-classe.js, stats-classe.js, mr-kinvos-taches.js,
+  service-worker.js (cache v180), schema.sql, functions/api/_profile.js, functions/api/profile-update.js
+  Base de donnees : AUCUNE migration a lancer (3 colonnes ajoutees automatiquement a user_profiles au premier appel).
+
+MISE A JOUR FICHEPROBOT (08/11/2026) - Sauvegarde de l'historique + Rappels
+  1) SAUVEGARDE / SYNCHRONISATION DE L'HISTORIQUE : les fiches sont copiees automatiquement sur le compte
+     (numero + code). Nouveau telephone ou cache vide : on retrouve tout en se connectant. L'app reste utilisable
+     hors-ligne ; la synchro reprend au retour du reseau. Pastille d'etat en haut de l'onglet Historique.
+     La table D1 « fiches_sync » se cree toute seule au premier appel (rien a executer).
+  2) RAPPELS : pastille rouge + liste dans la cloche + carte « A ne pas oublier » sur l'accueil : abonnement qui expire
+     (3 jours), fiches restantes, fin de mois (statistiques, point d'execution, planification du mois suivant),
+     preparation de la semaine, inactivite. Boutons Ouvrir / Plus tard / Fait, et option « Desactiver les rappels ».
+  Fichiers : index.html, service-worker.js (cache v116), worker.js, schema.sql, LISEZMOI-MISE-A-JOUR.txt
+  NOUVEAU : functions/api/sync-fiches.js
+
+MISE A JOUR FICHEPROBOT (13/10/2026) - 2e lot
+  Prix des Fiches Pretes modifiable (0 = gratuit) depuis l'admin > Abonnements ;
+  resumes : nouvelle mise en page avec logo ; "Je retiens" retire apres "Resume".
+  Fichiers : index.html, admin-dashboard.html, render-readyfiche.html, worker.js,
+  functions/api/_shared.js, create-readyfiche-payment.js, get-readyfiche-pdf.js,
+  get-readyfiche-meta.js, record-readyfiche-download.js, admin-get-app-settings.js,
+  NOUVEAUX : get-readyfiche-prices.js, admin-set-readyfiche-prices.js, ready-data/CM2.js
+  (les PDF deja pre-generes dans R2 gardent l'ancien texte : les regenerer si besoin)
+
+MISE A JOUR PRECEDENTE (13/10/2026)
+
+FICHIERS MODIFIES (remplacer ceux du depot) :
+  index.html
+  service-worker.js
+  render-readyfiche.html
+  functions/api/get-readyfiche-pdf.js
+  functions/api/get-readyfiche-meta.js
+  functions/api/get-readyfiche-status.js
+  functions/api/record-readyfiche-download.js
+
+NOUVEAUX DOSSIERS (a creer puis y envoyer les fichiers) :
+  ready-data/   -> catalogue.js, CI.js, CP.js, CM1.js, CM2.js
+  apercus/      -> 19 PDF d'apercu gratuit (CI-..., CM1-..., CM2-...)
+
+A SUPPRIMER APRES LE DEPLOIEMENT :
+  ready-fiches-data.js   (remplace par ready-data/, 9 Mo en moins)
+
+A DEPOSER A PART (stockage R2, via admin-upload-readyfiche-pdfs.html) :
+  les PDF + .meta.json de CI (zip readyfiche-pdfs-CI-remplis)
+
+Creer un dossier sur GitHub : Add file > Create new file, taper
+  ready-data/LISEZMOI.txt  (ou apercus/LISEZMOI.txt)  puis Commit ;
+ouvrir ensuite le dossier et y envoyer les fichiers (Add file > Upload files).

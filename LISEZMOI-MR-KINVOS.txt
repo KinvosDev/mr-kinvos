@@ -1,0 +1,64 @@
+MR KINVOS — copie séparée de FicheProBot (11/12/2026)
+=====================================================
+Cette copie ne partage RIEN avec FicheProBot : autre projet Cloudflare (mr-kinvos-site), autre base D1 (mrkinvos-db),
+autre stockage R2 (mrkinvos-images), autre cache d'application (mrkinvos-cache-v1). Le dépôt FicheProBot n'est pas modifié.
+
+CE QUI EST FAIT
+- Toutes les fonctionnalités de Mr KINVOS et de l'application sont reprises (chat, tâches, fiches, planification, épreuves, paiements, admin).
+- Accès par EMAIL : nouvelle fonction functions/api/email-auth.js + panneau email-login.js sur l'écran d'accueil.
+  Email -> code à 6 chiffres reçu par email -> connexion. Premier passage = compte créé (nom + prénom). Pas de mot de passe.
+  En interne, chaque email reçoit un identifiant (colonne « phone »), donc tout le reste continue de marcher sans changement.
+- Testé sur une base SQLite locale : création, mauvais code, code réutilisé, reconnexion (même compte), puis /api/user-login.
+
+AFFICHAGE MESSENGER (ajouté)
+- messenger.js : après connexion, l'accueil devient une liste de discussions (Mr KINVOS, Mes fiches, Mes achats, Équipe), avec raccourcis ronds,
+  recherche et barre d'onglets (Discussions / Mon travail / Compte). Le chat est plein écran : flèche retour, bulles bleues et grises, zone d'écriture arrondie.
+- « Mon travail » ouvre l'ancien tableau de bord (rien n'a été supprimé) ; le bouton « Discussions » ramène à la liste.
+- Icône de l'application et photo de Mr KINVOS : la photo fournie (icon-192.png, icon-512.png, mr-kinvos.jpg).
+- Reste à faire : remplacer les autres mentions « FicheProBot » (92 dans index.html, 6 dans mr-kinvos-taches.js, la base de connaissances _support-kb.js).
+
+CE QU'IL RESTE À FAIRE (ordre conseillé)
+1. Créer la base et le stockage :
+     npx wrangler d1 create mrkinvos-db            (copier le database_id dans wrangler.toml)
+     npx wrangler d1 execute mrkinvos-db --remote --file=schema.sql
+     npx wrangler r2 bucket create mrkinvos-images
+2. Secrets Cloudflare (npx wrangler secret put NOM) — obligatoire pour l'accès par email :
+     RESEND_API_KEY, RESEND_FROM (ex. « Mr KINVOS <noreply@ton-domaine> », domaine vérifié dans Resend), VERIF_SALT (texte au hasard)
+   Autres secrets utilisés par le code (selon les fonctions que tu actives) :
+     ADMIN_SESSION_SECRET AI_FAST_MODELS AI_STALL_MS CONTACT_EMAIL IMAGE_MODELS NOTIF_BATCH RESEND_API_KEY RESEND_FROM VAPID_PRIVATE_KEY VAPID_PUBLIC_KEY VAPID_SUBJECT VERIF_REQUIRED VERIF_SALT WHATSAPP_APP_SECRET WHATSAPP_NUMBER WHATSAPP_PHONE_NUMBER_ID WHATSAPP_TEMPLATE_LANG WHATSAPP_TEMPLATE_NAME WHATSAPP_TOKEN WHATSAPP_VERIFY_TOKEN 
+3. Remplacer « mr-kinvos.site » par ton vrai domaine dans : worker.js, functions/api/_verify.js, functions/api/_notify.js, sitemap.xml, robots.txt.
+4. Déployer : npx wrangler deploy, puis relier le domaine dans Cloudflare.
+5. Écran de connexion du CHAT de Mr KINVOS (mr-kinvos-taches.js) : il demande encore numéro + code. À passer à l'email dans l'étape suivante.
+6. Changement d'aspect et nouvelles fonctionnalités : étape suivante.
+
+POINT DE SÉCURITÉ
+functions/api/user-login.js contient un compte propriétaire écrit en dur (numéro + code simple). Hérité de FicheProBot : à remplacer par un
+secret Cloudflare avant de mettre le nouveau site en ligne.
+
+
+=== MISE À JOUR DU 11/12/2026 (soir) : MESSAGERIE + IA PÉDAGOGIQUE ===
+MESSAGERIE (3 discussions, comme Messenger)
+- Liste de discussions : « Mr KINVOS » (l'IA), « Groupe Mr KINVOS » (un seul groupe pour tous les comptes actifs), « Administrateur » (discussion privée
+  entre un compte et l'administrateur). Pastille bleue = messages non lus. Rafraîchissement automatique (3,5 s dans une discussion, 12 s sur la liste).
+- Dans le groupe, les noms s'affichent « Prénom N. » (jamais le nom complet). Les messages de l'administrateur portent le badge « Admin ».
+- Espace admin (admin-dashboard) : nouvel onglet « Messages (groupe & admin) » : répondre, supprimer un message, bloquer / autoriser un compte dans le groupe.
+- Nouveaux fichiers : functions/api/_chatroom.js, chat-room.js (utilisateurs), admin-chat.js (admin) ; routes ajoutées dans worker.js.
+  Tables D1 (mk_msgs, mk_reads, mk_mutes) créées automatiquement : aucune migration à lancer.
+- Limites : 2000 caractères par message, 20 messages par minute et par compte, 1500 messages conservés par salon. Messages texte seulement (pas de photo).
+- Technique : actualisation par interrogation régulière (pas de temps réel instantané). Suffisant pour un groupe d'enseignants ; pour des milliers de
+  personnes connectées en même temps, passer aux Durable Objects de Cloudflare (WebSocket).
+
+MR KINVOS = IA PÉDAGOGIQUE (maternelle et primaire du Bénin)
+- Il se présente comme une IA (plus « assistant »), répond aux questions de pédagogie (leçons, notions, exercices, évaluation, gestion de classe) ET aide à
+  l'application (réponses sur l'application uniquement d'après _support-kb.js). Il n'invente pas de texte officiel : il renvoie au programme / conseiller pédagogique.
+- Le nom « FicheProBot » est remplacé par « Mr KINVOS » dans les textes visibles. Volontairement conservés : la détection de « FicheProBot » dans les fiches
+  Word (ready-docx.js) et les clés internes en minuscules (ficheprobot_session_v1, etc.) pour ne rien casser.
+
+BASE DE DONNÉES / WORKER : deux choix possibles
+- Copie séparée (actuel wrangler.toml) : nouvelle D1 + nouveau R2 + secrets, comptes séparés de FicheProBot.
+- Partage avec FicheProBot : mettre dans wrangler.toml le MÊME database_id et le MÊME bucket que FicheProBot ; seul le worker (ou le projet) est nouveau.
+
+SÉCURITÉ (À FAIRE AVANT LA MISE EN LIGNE)
+- functions/api/_shared.js contient en clair : mot de passe admin (1996), clés FedaPay « live » (sk_live_… et wh_live_…). Ces clés doivent être régénérées
+  dans FedaPay puis placées dans des secrets Cloudflare ; le mot de passe admin doit être changé. Le compte propriétaire écrit en dur (user-login.js,
+  sync-chat.js) est à retirer aussi.

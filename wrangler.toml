@@ -1,0 +1,26 @@
+name = "mr-kinvos-site"
+main = "worker.js"
+compatibility_date = "2026-07-21"
+
+[assets]
+directory = "./"
+binding = "ASSETS"
+
+# Base et stockage PROPRES à Mr KINVOS (rien de partagé avec FicheProBot).
+# À créer :  npx wrangler d1 create mrkinvos-db   puis  npx wrangler r2 bucket create mrkinvos-images
+# Remplacer database_id par l'identifiant affiché par la première commande.
+[[d1_databases]]
+binding = "FPB_DB"
+database_name = "mrkinvos-db"
+database_id = "365ce552-6e77-4535-aa68-1abfbb6a7ca0"
+
+[[r2_buckets]]
+binding = "FPB_IMAGES"
+bucket_name = "mrkinvos-images"
+
+[ai]
+binding = "AI"
+
+# Rappels automatiques (abonnement qui expire) : une exécution par heure
+[triggers]
+crons = ["0 * * * *"]
