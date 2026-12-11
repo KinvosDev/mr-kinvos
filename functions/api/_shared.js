@@ -285,8 +285,13 @@ export async function renameUserPhone(db, oldPhone, newPhone) {
   u.phone = newPhone;
   let savedEmail = '';
   try { const r = await db.prepare('SELECT email FROM account_emails WHERE phone = ?').bind(oldPhone).first(); savedEmail = r ? r.email : ''; } catch (e) {}
+  let savedUid = '';
+  try { const r = await db.prepare('SELECT mk_id FROM users WHERE phone = ?').bind(oldPhone).first(); savedUid = (r && r.mk_id) || ''; } catch (e) { /* colonne absente */ }
   await deleteUser(db, oldPhone);
   await upsertUser(db, u);
+  // l'identifiant public (MK-…) ne change pas avec le numéro ; l'appartenance au groupe suit le numéro
+  if (savedUid) { try { await db.prepare('UPDATE users SET mk_id = ? WHERE phone = ?').bind(savedUid, newPhone).run(); } catch (e) {} }
+  for (const t of ['mk_members', 'mk_mutes']) { try { await db.prepare('UPDATE ' + t + ' SET phone = ? WHERE phone = ?').bind(newPhone, oldPhone).run(); } catch (e) {} }
   if (savedEmail) { try { await db.prepare('INSERT OR REPLACE INTO account_emails (phone, email, verified_at) VALUES (?,?,?)').bind(newPhone, savedEmail, Date.now()).run(); } catch (e) {} }
   return u;
 }

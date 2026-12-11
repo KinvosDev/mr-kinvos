@@ -16,13 +16,20 @@ export async function onRequestPost(context) {
     const now = Date.now();
     const row = await getProfileRow(db, auth.phone);
 
-    /* --- Nom / prénom : fixés à l'inscription (ils figurent sur les fiches), non modifiables depuis l'application. --- */
+    /* --- Nom / prénom : modifiables depuis Mr KINVOS (3 changements par période de 30 jours) ; figés pour un compte Ambassadeur. --- */
     if (!auth.isOwner && (body.nom !== undefined || body.prenom !== undefined)) {
       const rec = auth.record;
       const nom = body.nom !== undefined ? cleanText(body.nom, 60) : rec.nom;
       const prenom = body.prenom !== undefined ? cleanText(body.prenom, 60) : (rec.prenom || '');
       if (nom !== rec.nom || prenom !== (rec.prenom || '')) {
-        return json({ ok: false, error: "Le nom ne peut pas être modifié : c'est celui de ton inscription, il figure sur tes fiches. Pour le changer, contacte l'équipe FicheProBot sur WhatsApp." }, 403);
+        if (isAmbassadorUser(rec)) return json({ ok: false, error: "Le nom d'un compte Ambassadeur ne peut pas être modifié ici. Contacte l'équipe Mr KINVOS sur WhatsApp." }, 403);
+        if (!nom) return json({ ok: false, error: 'Le nom ne peut pas être vide.' }, 400);
+        if (nameChangesLeft(row, now) <= 0) return json({ ok: false, error: 'Tu as déjà modifié ton nom 3 fois ces 30 derniers jours. Réessaie plus tard.' }, 429);
+        await db.prepare('UPDATE users SET nom = ?, prenom = ? WHERE phone = ?').bind(nom, prenom, auth.phone).run();
+        const recent = parseNameChanges(row).filter(t => now - t < NAME_CHANGES_WINDOW_MS).concat([now]);
+        await db.prepare(`INSERT INTO user_profiles (phone, name_changes, updated_at) VALUES (?, ?, ?)
+          ON CONFLICT(phone) DO UPDATE SET name_changes=excluded.name_changes, updated_at=excluded.updated_at`)
+          .bind(auth.phone, JSON.stringify(recent), now).run();
       }
     }
 
