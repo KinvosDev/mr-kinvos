@@ -62,3 +62,53 @@ SÉCURITÉ (À FAIRE AVANT LA MISE EN LIGNE)
 - functions/api/_shared.js contient en clair : mot de passe admin (1996), clés FedaPay « live » (sk_live_… et wh_live_…). Ces clés doivent être régénérées
   dans FedaPay puis placées dans des secrets Cloudflare ; le mot de passe admin doit être changé. Le compte propriétaire écrit en dur (user-login.js,
   sync-chat.js) est à retirer aussi.
+
+
+=== MISE À JOUR DU 11/12/2026 : BARRE D'ONGLETS DU BAS + NOUVELLE CONVERSATION ===
+- La barre d'onglets (Conversation Mr KINVOS / Team Mr KINVOS / Notifications) s'affiche maintenant TOUJOURS : dans le chat, la liste des discussions,
+  « Mon travail » et même sans compte connecté (avant, elle était cachée tant qu'on n'était pas connecté, et dans « Mon travail »).
+  Sans compte : « Conversation » ouvre le chat ; les autres onglets ramènent à l'écran de connexion.
+- Bouton bleu « ✏️ Nouvelle » dans l'en-tête du chat (onglet Conversation) pour démarrer une nouvelle conversation ; le bouton « ＋ Nouvelle discussion »
+  de la liste des discussions reste en place. L'ancienne conversation est conservée dans la liste.
+- Correction : la hauteur de la barre est mesurée automatiquement (le texte « Conversation Mr KINVOS » passe sur 2 lignes), plus de zone d'écriture à moitié cachée.
+- service-worker.js : cache passé à mrkinvos-cache-v8 pour forcer la mise à jour sur les téléphones.
+Fichiers modifiés : messenger.js, service-worker.js, LISEZMOI-MR-KINVOS.txt.
+
+
+=== MISE À JOUR DU 11/12/2026 (nuit) : ONGLET « CONVERSATION MR KINVOS » ===
+- Onglet du bas « Conversation Mr KINVOS » = liste de discussions : barre de recherche en haut (cherche dans les titres ET dans le contenu des messages),
+  bouton « ＋ Nouvelle discussion » (et ✏️ en haut à droite), épinglage 📌 (les discussions épinglées passent en tête, sous « 📌 Épinglées »,
+  les autres sous « Récentes »), renommage ✏️, nombre de discussions illimité. La recherche reste active quand on épingle.
+- Nouvelle discussion : Mr KINVOS salue et demande « Que puis-je faire pour toi aujourd'hui ? » puis affiche la liste des tâches.
+  (La toute première discussion garde la présentation complète, avec la même question à la fin.)
+- Dans le chat, le bouton « ✏️ Nouvelle » de l'en-tête fait la même chose.
+- Fichiers modifiés : messenger.js, index.html (message d'accueil, fonction fpbHelpRender), service-worker.js (cache v9), LISEZMOI-MR-KINVOS.txt.
+- Testé dans un navigateur : nouvelle discussion, épinglage, recherche (avec et sans résultat), aucune erreur JavaScript.
+
+
+=== MISE À JOUR DU 11/12/2026 (soir) : ONGLET « MENU » (3 TRAITS) DANS LA BARRE DU BAS ===
+- 4e onglet « Menu » (icône 3 traits) dans la barre du bas. Il contient, de haut en bas :
+  1) le PROFIL de l'enseignant : sa photo (ou son initiale), son nom, sa fonction · classe · école, lien « Voir mon profil » (ou « Ajouter ma photo ») ;
+  2) les PARAMÈTRES : paramètres du compte, notifications, mes accès / abonnement, mes achats, mon travail, déconnexion ;
+  3) la liste des TÂCHES que Mr KINVOS fait (rangées par thème) : un appui ouvre la tâche dans le chat.
+- Le bouton 3 traits qui était en haut à gauche de l'accueil est retiré (remplacé par cet onglet). La photo se rafraîchit depuis le serveur à l'ouverture.
+- Fichiers modifiés : messenger.js, service-worker.js (cache v10), LISEZMOI-MR-KINVOS.txt.
+
+- (11/12/2026) Nouvelle discussion : la liste des tâches n'est plus affichée dans le chat (elle est dans l'onglet « Menu » et le bouton ☰ du chat). Mr KINVOS salue, demande « Que puis-je faire pour toi aujourd'hui ? » et propose seulement quelques questions rapides. Cache v11.
+
+=== MISE À JOUR DU 11/12/2026 : GROUPE « REJOINDRE » ===
+- Onglet « Team Mr KINVOS » : le groupe s'affiche avec son icône, son nom, le nombre de membres et un bouton « Rejoindre ». Après avoir rejoint, l'appui ouvre le groupe.
+  Il faut avoir rejoint pour lire et écrire (le serveur le vérifie). Tout compte actif de l'application peut rejoindre. Les anciens comptes doivent donc rejoindre une fois.
+- Dans le groupe, le nom de chacun (« Prénom N. ») s'affiche en haut de la bulle de chacun de ses messages, y compris les tiens ; badge « Admin » pour l'administrateur.
+- Serveur : nouvelle table mk_members (créée automatiquement) ; actions « join » / « leave » dans functions/api/chat-room.js. Aucune migration à lancer. Le nombre de membres = ceux qui ont rejoint.
+- Fichiers modifiés : messenger.js, functions/api/chat-room.js, functions/api/_chatroom.js, service-worker.js (cache v12).
+
+
+=== MISE À JOUR DU 11/12/2026 : NOUVELLE ICÔNE DE L'APPLICATION + ÉCRAN D'OUVERTURE ===
+- Nouvelle icône de l'application (photo de Mr KINVOS dans la bulle Messenger) : mk-icon-192.png, mk-icon-512.png, mk-icon-maskable-512.png.
+  Utilisée par : manifest.json (icône d'installation sur le téléphone), icône iPhone (apple-touch-icon), icône d'onglet, aperçus de partage (og:image), notifications push.
+- Écran d'ouverture (splash) : affiche maintenant cette icône et « Mr KINVOS » (avant : logo et texte FicheProBot).
+- Les anciens icon-192.png / icon-512.png restent pour les PDF (reçus, couvertures, filigrane) : non modifiés.
+- Pour voir la nouvelle icône sur l'écran d'accueil du téléphone : désinstaller puis réinstaller l'application (Android met parfois du temps à rafraîchir l'icône).
+- service-worker.js : cache passé à mrkinvos-cache-v13.
+Fichiers modifiés : index.html, manifest.json, service-worker.js, LISEZMOI-MR-KINVOS.txt. Fichiers ajoutés : mk-icon-192.png, mk-icon-512.png, mk-icon-maskable-512.png.

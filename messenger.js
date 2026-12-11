@@ -125,9 +125,28 @@
   '#mkBar .mk-tab.on{color:#0084FF}',
   '#mkBar .mk-tab span{position:relative;height:27px}',
   '#mkBar .mk-tab em{position:absolute;top:-4px;left:16px;min-width:17px;height:17px;border-radius:9px;background:#E41E3F;color:#fff;font:700 10.5px/17px sans-serif;font-style:normal;padding:0 4px}',
-  'body.mk-has-bar:not(.mk-kb) #mkInbox,body.mk-has-bar:not(.mk-kb) #mkChat{bottom:calc(64px + env(safe-area-inset-bottom))}',
-  'body.mk-has-bar:not(.mk-kb) #hpOv{top:0!important;bottom:auto!important;height:calc(100% - 64px - env(safe-area-inset-bottom))!important}',
+  'body.mk-has-bar:not(.mk-kb) #mkInbox,body.mk-has-bar:not(.mk-kb) #mkChat{bottom:var(--mkbar,76px)}',
+  'body.mk-has-bar:not(.mk-kb) #hpOv{top:0!important;bottom:auto!important;height:calc(100% - var(--mkbar,76px))!important}',
+  'body.mk-has-bar:not(.mk-kb){padding-bottom:var(--mkbar,76px)}',
   'body.mk-kb #mkBar{display:none}',
+  '.hp-head .mk-newc{flex:none;display:flex;align-items:center;gap:4px;border:none;border-radius:18px;background:#0084FF;color:#fff;font:700 13px "Inter",sans-serif;padding:8px 12px;margin-left:auto;cursor:pointer;white-space:nowrap}',
+  '.hp-head .mk-newc:active{opacity:.85}',
+  '#mkInbox .mk-pcard{display:flex;align-items:center;gap:14px;width:calc(100% - 32px);margin:6px 16px 10px;padding:14px;border:none;border-radius:16px;background:#F0F8FF;text-align:left;cursor:pointer;font-family:inherit;box-shadow:inset 0 0 0 1px #D6E9FF}',
+  '#mkInbox .mk-pcard:active{background:#E4F1FF}',
+  '#mkInbox .mk-pph{flex:none;width:72px;height:72px;border-radius:50%;overflow:hidden;background:linear-gradient(145deg,#5BB4FF,#0084FF);color:#fff;display:flex;align-items:center;justify-content:center;font:800 28px "Poppins",sans-serif;box-shadow:0 2px 8px rgba(0,132,255,.3)}',
+  '#mkInbox .mk-pph img{width:100%;height:100%;object-fit:cover}',
+  '#mkInbox .mk-pnm{font:700 18px "Poppins",sans-serif;color:#050505;line-height:1.2;overflow-wrap:anywhere}',
+  '#mkInbox .mk-psub{font:400 13.5px/1.35 "Inter",sans-serif;color:#65676B;margin-top:3px;overflow-wrap:anywhere}',
+  '#mkInbox .mk-plk{font:600 13px "Inter",sans-serif;color:#0084FF;margin-top:5px}',
+  '#mkInbox .mk-it .mk-ar{margin-left:auto;color:#BCC0C4;font-size:20px;flex:none}',
+  '#mkInbox .mk-it.mk-out{color:#E41E3F}',
+  '#mkInbox .mk-pad{height:18px}',
+  '#mkInbox .mk-grp{padding-right:14px}',
+  '#mkInbox .mk-join{flex:none;border:none;border-radius:18px;background:#0084FF;color:#fff;font:700 14px "Inter",sans-serif;padding:9px 18px;cursor:pointer}',
+  '#mkInbox .mk-join:disabled{opacity:.6}',
+  '#mkChat .mc-b .mc-sn{display:block;font:700 12.5px "Inter",sans-serif;margin-bottom:2px}',
+  '#mkChat .mc-b .mc-sn i{font-style:normal;background:#0084FF;color:#fff;border-radius:8px;padding:1px 6px;margin-left:4px;font-size:10px}',
+  '#mkChat .mc-r.me .mc-b .mc-sn{color:#fff;opacity:.95}',
   '#mkInbox .mk-burger-btn{flex:none}'
   ].join('\n');
   var st = document.createElement('style'); st.id = 'mkCss'; st.textContent = css; document.head.appendChild(st);
@@ -147,10 +166,6 @@
     if(d.toDateString() === n.toDateString()) return d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
     var y = new Date(n.getTime() - 86400000);
     return d.toDateString() === y.toDateString() ? 'Hier' : d.toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit' });
-  }
-  function myAvatar(s){
-    var ini = ((s.prenom || s.nom || '?').trim().charAt(0) || '?').toUpperCase();
-    return s.avatar ? '<img src="' + esc(s.avatar) + '" alt="" onerror="this.replaceWith(document.createTextNode(\'' + ini + '\'))">' : esc(ini);
   }
   function rowHtml(o){
     return '<button type="button" class="mk-row' + (o.unread ? ' un' : '') + '" data-q="' + esc((o.name + ' ' + o.prev).toLowerCase()) + '" onclick="' + o.act + '">'
@@ -178,32 +193,65 @@
     var un = false; try{ un = !!fpbHelpUnread; }catch(e){}
     var team = ru('group') + ru('admin');
     var act = document.getElementById('mkChat') ? 'team' : (document.getElementById('hpOv') ? 'chat' : tab);
-    return [['chat','Conversation Mr KINVOS',un ? 1 : 0], ['team','Team Mr KINVOS',team], ['notif','Notifications',team + (un ? 1 : 0)]].map(function(t){
+    return [['chat','Conversation Mr KINVOS',un ? 1 : 0], ['team','Team Mr KINVOS',team], ['notif','Notifications',team + (un ? 1 : 0)], ['menu','Menu',0]].map(function(t){
       return '<button type="button" class="mk-tab' + (act === t[0] ? ' on' : '') + '" onclick="mkBarGo(\'' + t[0] + '\')"><span><svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true">' + ICO[t[0]] + '</svg>' + (t[2] ? '<em>' + (t[2] > 9 ? '9+' : t[2]) + '</em>' : '') + '</span>' + t[1] + '</button>';
     }).join('');
   }
   function updateBar(){
-    var s = session(), el = document.getElementById('mkBar');
-    var show = !!s && !!(document.getElementById('hpOv') || document.getElementById('mkChat') || document.getElementById('mkInbox'));
-    document.body.classList.toggle('mk-has-bar', show);
-    if(show){ if(!el){ el = document.createElement('div'); el.id = 'mkBar'; document.body.appendChild(el); } el.innerHTML = barHtml(); }
-    else if(el){ el.remove(); }
+    var el = document.getElementById('mkBar');
+    document.body.classList.add('mk-has-bar');
+    if(!el){ el = document.createElement('div'); el.id = 'mkBar'; document.body.appendChild(el); }
+    el.innerHTML = barHtml();
+    try{ document.documentElement.style.setProperty('--mkbar', el.offsetHeight + 'px'); }catch(e){}
   }
+  window.addEventListener('resize', function(){ try{ updateBar(); }catch(e){} });
   if(window.visualViewport) visualViewport.addEventListener('resize', function(){ document.body.classList.toggle('mk-kb', visualViewport.height < window.innerHeight * 0.75); });
   function mrRow(p, un){ return rowHtml({ name:'Mr KINVOS', img:'mr-kinvos.jpg', online:true, prev:p.txt, when:when(p.t), unread:un, act:'mkAsk(\'\')' }); }
-  function groupRow(){ return rowHtml({ name:'Groupe Mr KINVOS', ic:'👥', prev:rp('group', 'Tous les enseignants — dis bonjour !'), when:rw('group'), unread:ru('group'), badge:ru('group'), act:'mkOpenRoom(\'group\')' }); }
+  function isJoined(){ return !!(sum && sum.joined); }
+  function groupRow(){
+    if(isJoined()) return rowHtml({ name:'Groupe Mr KINVOS', ic:'👥', prev:rp('group', 'Tous les enseignants — dis bonjour !'), when:rw('group'), unread:ru('group'), badge:ru('group'), act:'mkOpenRoom(\'group\')' });
+    return '<div class="mk-conv mk-grp" data-q="groupe mr kinvos"><button type="button" class="mk-row" onclick="mkJoin()"><span class="mk-av"><span class="mk-ph">👥</span></span><span class="mk-tx"><div class="mk-nm">Groupe Mr KINVOS</div><div class="mk-pv">' + (sum && sum.members ? sum.members + ' membre' + (sum.members > 1 ? 's' : '') + ' · ' : '') + 'Les enseignants de l\u2019application</div></span></button><button type="button" class="mk-join" id="mkJoinBtn" onclick="mkJoin()">Rejoindre</button></div>';
+  }
+  window.mkJoin = function(){
+    var b = document.getElementById('mkJoinBtn'); if(b){ b.disabled = true; b.textContent = '…'; }
+    api('join').then(function(j){
+      if(j && j.ok){ if(!sum) sum = { rooms:{} }; sum.joined = true; sum.members = (sum.members || 0) + 1; mkOpenRoom('group'); refreshSummary(); }
+      else { if(b){ b.disabled = false; b.textContent = 'Rejoindre'; } alert((j && j.error) || 'Impossible de rejoindre le groupe. Vérifie ta connexion.'); }
+    }).catch(function(){ if(b){ b.disabled = false; b.textContent = 'Rejoindre'; } alert('Impossible de rejoindre le groupe. Vérifie ta connexion.'); });
+  };
   function adminRow(){ return rowHtml({ name:'Administrateur', ic:'🛟', online:true, prev:rp('admin', 'Écris à l\u2019administrateur'), when:rw('admin'), unread:ru('admin'), badge:ru('admin'), act:'mkOpenRoom(\'admin\')' }); }
   function item(ic, label, act){ return '<button type="button" class="mk-it" data-q="' + esc(label.toLowerCase()) + '" onclick="' + act + '"><i>' + ic + '</i>' + esc(label) + '</button>'; }
+  function avatarSrc(s){
+    if(!s.avatar) return '';
+    try{ return typeof fpbProfImg === 'function' ? fpbProfImg(s.avatar) : s.avatar; }catch(e){ return s.avatar; }
+  }
+  function myAvatar(s){
+    var ini = ((s.prenom || s.nom || '?').trim().charAt(0) || '?').toUpperCase(), src = avatarSrc(s);
+    return src ? '<img src="' + esc(src) + '" alt="" onerror="this.replaceWith(document.createTextNode(\'' + ini + '\'))">' : esc(ini);
+  }
+  function pi(k){ try{ return fpbPI(k); }catch(e){ return ''; } }
+  function itemAr(ic, label, act, cls){ return '<button type="button" class="mk-it' + (cls ? ' ' + cls : '') + '" data-q="' + esc(label.toLowerCase()) + '" onclick="' + act + '"><i>' + ic + '</i>' + esc(label) + '<span class="mk-ar" aria-hidden="true">›</span></button>'; }
+  /* Onglet « 3 traits » : 1) profil de l'enseignant avec sa photo, 2) paramètres, 3) liste des tâches que Mr KINVOS fait. */
   function menuHtml(s){
     var name = ((s.prenom || '') + ' ' + (s.nom || '')).trim() || 'Mon compte';
-    var h = '<button type="button" class="mk-row" onclick="mkGo(\'profile\')"><span class="mk-me">' + myAvatar(s) + '</span><span class="mk-tx"><div class="mk-nm">' + esc(name) + '</div><div class="mk-pv">Voir mon profil</div></span></button>'
-      + item('⚙️', 'Paramètres du compte', "mkGo('profile')") + item('🧰', 'Mon travail', 'mkClassic()') + item('🧾', 'Mes achats', "mkGo('purchases')") + '<hr>';
+    var sub = [pi('fonction'), pi('classe'), pi('ecole')].filter(Boolean).join(' · ') || (pi('ville') || 'Complète ton profil pour retrouver tes infos ici');
+    var h = '<button type="button" class="mk-pcard" onclick="mkGo(\'profile\')"><span class="mk-pph">' + myAvatar(s) + '</span>'
+      + '<span class="mk-tx"><div class="mk-pnm">' + esc(name) + '</div><div class="mk-psub">' + esc(sub) + '</div><div class="mk-plk">' + (s.avatar ? 'Voir mon profil ›' : '📷 Ajouter ma photo ›') + '</div></span></button>';
+    h += '<div class="mk-gt">Paramètres</div>'
+      + itemAr('⚙️', 'Paramètres du compte', "mkGo('profile')")
+      + itemAr('🔔', 'Notifications', 'mkNotifSettings()')
+      + itemAr('🔢', 'Mes accès et mon abonnement', "mkGo('access')")
+      + itemAr('🧾', 'Mes achats', "mkGo('purchases')")
+      + itemAr('🧰', 'Mon travail', 'mkClassic()')
+      + itemAr('🚪', 'Me déconnecter', 'mkLogout()', 'mk-out')
+      + '<hr><div class="mk-gt" style="font-size:16px;color:#050505;font-weight:700">Ce que Mr KINVOS fait pour toi</div>';
     var g = []; try{ g = fpbHelpGroups(); }catch(e){}
     g.forEach(function(x, gi){
-      h += '<div class="mk-gt">' + esc(x.t) + '</div>' + x.items.map(function(it, ii){ return item(it[0], it[1], 'mkTask(' + gi + ',' + ii + ')'); }).join('');
+      h += '<div class="mk-gt">' + esc(x.t) + '</div>' + x.items.map(function(it, ii){ return itemAr(it[0], it[1], 'mkTask(' + gi + ',' + ii + ')'); }).join('');
     });
-    return h;
+    return h + '<div class="mk-pad"></div>';
   }
+  window.mkLogout = function(){ try{ doLogout(); }catch(e){} };
   /* ===== Plusieurs discussions avec Mr KINVOS =====
      La discussion d'origine (id '') reste synchronisée avec le compte ; les nouvelles sont gardées sur ce téléphone. */
   var baseKey = window.fpbHelpKey;
@@ -225,14 +273,27 @@
     if(auto.length > 38) auto = auto.slice(0, 38).replace(/\s+\S*$/, '') + '…';
     return { id:c.id, pin:!!c.pin, empty:!msgs.length, title:c.title || auto, prev:last ? clean(last) : 'Touche pour commencer', t:(last && last.t) || c.t || 0, all:msgs.map(clean).join(' ') };
   }
+  /* Vrai pour une nouvelle discussion (ou une discussion vide quand l'enseignant en a déjà d'autres) : Mr KINVOS y salue court et demande ce qu'il peut faire aujourd'hui. */
+  window.mkIsNewConv = function(){
+    try{
+      if(curId()) return true;
+      return convInfo({ id:'' }).empty && convList().some(function(c){ return c.id && !convInfo(c).empty; });
+    }catch(e){ return false; }
+  };
+  function convRow(c){
+    var id = "'" + c.id + "'";
+    return '<div class="mk-conv" data-q="' + esc((c.title + ' ' + c.all).toLowerCase()) + '">'
+      + '<button type="button" class="mk-row" onclick="mkConvOpen(' + id + ')"><span class="mk-av"><img src="mr-kinvos.jpg" alt=""></span><span class="mk-tx"><div class="mk-nm">' + (c.pin ? '📌 ' : '') + esc(c.title) + '</div><div class="mk-pv">' + esc(c.prev) + (c.t ? ' · ' + esc(when(c.t)) : '') + '</div></span></button>'
+      + '<button type="button" class="mk-act' + (c.pin ? ' on' : '') + '" onclick="mkConvPin(' + id + ')" aria-label="' + (c.pin ? 'Désépingler' : 'Épingler') + '">📌</button>'
+      + '<button type="button" class="mk-act" onclick="mkConvRename(' + id + ')" aria-label="Renommer">✏️</button></div>';
+  }
   function convRows(){
-    return convList().map(convInfo).sort(function(a, b){ return (b.pin - a.pin) || (b.t - a.t); }).map(function(c){
-      var id = "'" + c.id + "'";
-      return '<div class="mk-conv" data-q="' + esc((c.title + ' ' + c.all).toLowerCase()) + '">'
-        + '<button type="button" class="mk-row" onclick="mkConvOpen(' + id + ')"><span class="mk-av"><img src="mr-kinvos.jpg" alt=""></span><span class="mk-tx"><div class="mk-nm">' + (c.pin ? '📌 ' : '') + esc(c.title) + '</div><div class="mk-pv">' + esc(c.prev) + (c.t ? ' · ' + esc(when(c.t)) : '') + '</div></span></button>'
-        + '<button type="button" class="mk-act' + (c.pin ? ' on' : '') + '" onclick="mkConvPin(' + id + ')" aria-label="' + (c.pin ? 'Désépingler' : 'Épingler') + '">📌</button>'
-        + '<button type="button" class="mk-act" onclick="mkConvRename(' + id + ')" aria-label="Renommer">✏️</button></div>';
-    }).join('');
+    var all = convList().map(convInfo).sort(function(a, b){ return (b.pin - a.pin) || (b.t - a.t); });
+    var pins = all.filter(function(c){ return c.pin; }), rest = all.filter(function(c){ return !c.pin; });
+    var h = '';
+    if(pins.length) h += '<div class="mk-gt" data-q="">📌 Épinglées</div>' + pins.map(convRow).join('');
+    if(rest.length) h += (pins.length ? '<div class="mk-gt" data-q="">Récentes</div>' : '') + rest.map(convRow).join('');
+    return h;
   }
   function switchTo(id){
     if(id === curId()) return true;
@@ -243,14 +304,19 @@
     if(!id) try{ fpbHelpSyncSchedule(300); }catch(e){}
     return true;
   }
-  window.mkConvOpen = function(id){ if(switchTo(id)){ mkAsk(''); } };
+  window.mkConvOpen = function(id){ if(switchTo(id)){ if(document.getElementById('hpOv')){ try{ fpbHelpRender(); }catch(e){} } else { mkAsk(''); } } };
   window.mkConvNew = function(){
+    if(!session()){ try{ fpbHelpNew(); }catch(e){} return; }
     var l = convList(), free = l.map(convInfo).filter(function(c){ return c.empty; })[0];
     var id = free ? free.id : 'c' + Date.now().toString(36);
     if(!free){ l.push({ id:id, t:Date.now() }); convSave(l); }
     mkConvOpen(id);
   };
-  function convEdit(id, fn){ var l = convList(); l.forEach(function(c){ if(c.id === id) fn(c); }); convSave(l); mkTab('chat'); }
+  function convEdit(id, fn){
+    var q = ''; try{ q = (document.getElementById('mkQ') || {}).value || ''; }catch(e){}
+    var l = convList(); l.forEach(function(c){ if(c.id === id) fn(c); }); convSave(l); mkTab('chat');
+    if(q){ try{ document.getElementById('mkQ').value = q; mkFilter(q); }catch(e){} }
+  }
   window.mkConvPin = function(id){ convEdit(id, function(c){ c.pin = !c.pin; }); };
   window.mkConvRename = function(id){
     var c = convList().filter(function(x){ return x.id === id; })[0]; if(!c) return;
@@ -274,7 +340,7 @@
     else if(tab === 'team') body = groupRow() + adminRow();
     else if(tab === 'notif') body = ((un ? mrRow(p, true) : '') + (ru('group') ? groupRow() : '') + (ru('admin') ? adminRow() : '') || '<div class="mk-empty">Aucune nouvelle notification</div>') + item('🔔', 'Réglages des notifications', 'mkNotifSettings()');
     else body = menuHtml(s);
-    return '<div class="mk-wrap"><div class="mk-top"><button type="button" class="mk-ic mk-burger-btn" onclick="mkMenuToggle()" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">' + ICO.menu + '</svg></button><h1' + (tab === 'chat' ? ' class="mk-brand"' : '') + '>' + title + '</h1>'
+    return '<div class="mk-wrap"><div class="mk-top"><h1' + (tab === 'chat' ? ' class="mk-brand"' : '') + '>' + title + '</h1>'
       + (tab === 'chat' ? '<button type="button" class="mk-ic" onclick="mkConvNew()" aria-label="Nouvelle discussion">✏️</button>' : '') + '</div>'
       + (tab === 'chat' ? '<div class="mk-search"><span aria-hidden="true">🔍</span><input id="mkQ" type="search" placeholder="Rechercher une discussion" oninput="mkFilter(this.value)" autocomplete="off"></div>' : '')
       + '<div class="mk-body">' + body + '<div class="mk-empty" id="mkNone" hidden>Aucun résultat</div></div>' + '</div>';
@@ -284,16 +350,27 @@
     box.innerHTML = inboxHtml(s);
     box.querySelector('.mk-body').scrollTop = y;
   }
-  window.mkTab = function(t){ var box = document.getElementById('mkInbox'), s = session(); if(!box || !s) return; tab = t; box.innerHTML = inboxHtml(s); updateBar(); };
+  var profAt = 0;
+  function refreshProfile(){
+    if(Date.now() - profAt < 30000) return; profAt = Date.now();
+    try{ if(typeof fpbProfLoad === 'function') Promise.resolve(fpbProfLoad()).then(function(){ var b = document.getElementById('mkInbox'), s = session(); if(b && s && tab === 'menu') paint(b, s); }).catch(function(){}); }catch(e){}
+  }
+  window.mkTab = function(t){ var box = document.getElementById('mkInbox'), s = session(); if(!box || !s) return; tab = t; box.innerHTML = inboxHtml(s); updateBar(); if(t === 'menu') refreshProfile(); };
   window.mkMenuToggle = function(){ window.mkTab(tab === 'menu' ? 'chat' : 'menu'); };
   window.mkBarGo = function(t){
-    var s = session(); if(!s) return;
+    var s = session();
+    if(!s){
+      if(document.getElementById('mkChat')) window.mkCloseRoom();
+      if(t === 'chat'){ if(!document.getElementById('hpOv')){ try{ fpbHelpOpen(); }catch(e){} } }
+      else { try{ fpbHelpClose(); }catch(e){} try{ state = { view:'list' }; render(); }catch(e){} }
+      setTimeout(updateBar, 100); return;
+    }
     if(document.getElementById('mkChat')) window.mkCloseRoom();
     var inChat = !!document.getElementById('hpOv');
     tab = t; window.__mkClassic = false;
     if(inChat){ try{ fpbHelpClose(); }catch(e){} }
     if(!(state && state.view === 'list')){ try{ state = { view:'list' }; render(); }catch(e){} }
-    setTimeout(function(){ try{ sync(); var box = document.getElementById('mkInbox'); if(box) box.innerHTML = inboxHtml(s); updateBar(); }catch(e){} }, 80);
+    setTimeout(function(){ try{ sync(); var box = document.getElementById('mkInbox'); if(box) box.innerHTML = inboxHtml(s); updateBar(); if(t === 'menu') refreshProfile(); }catch(e){} }, 80);
   };
   window.mkTask = function(gi, ii){
     var it; try{ it = fpbHelpGroups()[gi].items[ii]; fpbHelpOpen(); }catch(e){ return; }
@@ -336,6 +413,11 @@
   }
   function hm(ts){ return new Date(ts).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }); }
 
+  function myName(){
+    if(sum && sum.me) return sum.me;
+    var s = session() || {}, p = String(s.prenom || '').trim(), n = String(s.nom || '').trim();
+    return (p && n) ? p + ' ' + n.charAt(0).toUpperCase() + '.' : (p || n || 'Moi');
+  }
   function renderMsgs(){
     if(!cur) return;
     var box = document.getElementById('mcMsgs'); if(!box) return;
@@ -343,15 +425,11 @@
     cur.msgs.forEach(function(m){
       var mine = m.role === 'user' && String(m.phone) === me, adm = m.role === 'admin', day = dayLabel(m.ts);
       if(day !== lastDay){ h += '<div class="mc-day">' + esc(day) + '</div>'; lastDay = day; prev = null; }
-      var first = !prev || prev.phone !== m.phone || prev.role !== m.role;
-      var showName = (cur.room === 'group') && !mine && first;
-      if(showName) h += '<div class="mc-nm">' + esc(adm ? 'Administrateur' : m.name) + (adm ? '<i>Admin</i>' : '') + '</div>';
+      var grp = (cur.room === 'group');
+      var nm = adm ? 'Administrateur' : (mine ? myName() : m.name);
       h += '<div class="mc-r' + (mine ? ' me' : (adm ? ' adm' : '')) + (m.pending ? ' pend' : '') + '">';
-      if(!mine){
-        var show = (cur.room === 'group') && first || false;
-        h += show ? '<span class="mc-pic" style="background:' + (adm ? '#0084FF' : colorFor(m.name)) + '">' + esc(adm ? 'A' : String(m.name || '?').charAt(0).toUpperCase()) + '</span>' : (cur.room === 'group' ? '<span class="mc-spc"></span>' : '');
-      }
-      h += '<div class="mc-b">' + linkify(m.text) + '<span class="mc-tm">' + hm(m.ts) + (m.pending ? ' ⏳' : '') + '</span></div></div>';
+      if(!mine && grp) h += '<span class="mc-pic" style="background:' + (adm ? '#0084FF' : colorFor(m.name)) + '">' + esc(adm ? 'A' : String(m.name || '?').charAt(0).toUpperCase()) + '</span>';
+      h += '<div class="mc-b">' + (grp ? '<span class="mc-sn"' + (mine || adm ? '' : ' style="color:' + colorFor(m.name) + '"') + '>' + esc(nm) + (adm ? '<i>Admin</i>' : '') + '</span>' : '') + linkify(m.text) + '<span class="mc-tm">' + hm(m.ts) + (m.pending ? ' ⏳' : '') + '</span></div></div>';
       prev = m;
     });
     if(!cur.msgs.length) h = '<div class="mc-empty">' + (cur.room === 'group' ? 'Aucun message pour le moment.<br>Sois le premier à saluer les collègues 👋' : 'Écris ici à l’administrateur : question, problème de paiement, suggestion…<br>Il te répondra dans cette discussion.') + '</div>';
@@ -383,7 +461,7 @@
     var text = ta.value.trim(); if(!text) return;
     var s = session(), k = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), room = cur.room;
     ta.value = ''; ta.style.height = ''; document.getElementById('mcSend').disabled = true;
-    var tmp = { id:0, k:k, phone:s.phone, role:'user', name:'Moi', text:text, ts:Date.now(), pending:true };
+    var tmp = { id:0, k:k, phone:s.phone, role:'user', name:myName(), text:text, ts:Date.now(), pending:true };
     cur.msgs.push(tmp); cur.stick = true; renderMsgs();
     api('send', { room:room, text:text, k:k }).then(function(j){
       if(j && j.ok && j.message){ var i = cur.msgs.indexOf(tmp); if(i >= 0 && !cur.msgs.some(function(m){ return m.id === j.message.id; })) cur.msgs[i] = j.message; else if(i >= 0) cur.msgs.splice(i, 1); setSeen(room, j.message.id); renderMsgs(); }
@@ -399,7 +477,7 @@
     var s = session(); if(!s || !ROOM[room]) return;
     var r = ROOM[room], el = document.getElementById('mkChat'); if(el) el.remove();
     el = document.createElement('div'); el.id = 'mkChat';
-    var sub = room === 'group' ? ((sum && sum.members) ? sum.members + ' enseignants' : 'Tous les enseignants') : 'Réponse de l’équipe';
+    var sub = room === 'group' ? ((sum && sum.members) ? sum.members + ' membre' + (sum.members > 1 ? 's' : '') : 'Groupe des enseignants') : 'Réponse de l’équipe';
     var muted = room === 'group' && sum && sum.muted;
     el.innerHTML = '<div class="mc-wrap"><div class="mc-head"><button type="button" class="mc-bk" aria-label="Retour" onclick="mkCloseRoom()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>'
       + '<span class="mc-av">' + r.ic + '</span><div class="mc-t"><b>' + esc(r.title) + '</b><small>' + esc(sub) + '</small></div></div>'
@@ -469,6 +547,11 @@
     if(h && !h.querySelector('.mk-burger')){
       var m = document.querySelector('#hpOv [onclick="fpbHelpMenu()"]');
       if(m){ m.classList.add('mk-burger'); h.insertBefore(m, h.firstChild); }
+    }
+    if(h && !h.querySelector('.mk-newc')){
+      var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'mk-newc'; nb.setAttribute('aria-label', 'Nouvelle conversation');
+      nb.innerHTML = '✏️ Nouvelle'; nb.onclick = function(){ window.mkConvNew(); };
+      var tr = h.querySelector('.hp-x'); if(tr) h.insertBefore(nb, tr); else h.appendChild(nb);
     }
     var old = document.querySelector('#hpOv .hp-head .mk-bk'); if(old) old.remove();
   }).observe(document.body, { childList:true });

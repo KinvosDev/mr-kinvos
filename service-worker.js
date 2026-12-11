@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mrkinvos-cache-v7';
+const CACHE_NAME = 'mrkinvos-cache-v13';
 const FILES_TO_CACHE = [
   './index.html',
   './exercices-structuraux-data.js',
@@ -30,7 +30,10 @@ const FILES_TO_CACHE = [
   './manifest.json',
   './icon-192.png',
   './mr-kinvos.jpg',
-  './icon-512.png'
+  './icon-512.png',
+  './mk-icon-192.png',
+  './mk-icon-512.png',
+  './mk-icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -80,11 +83,11 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { try { d = { body: event.data.text() }; } catch (e2) {} }
-  const title = d.title || 'FicheProBot';
+  const title = d.title || 'Mr KINVOS';
   event.waitUntil(self.registration.showNotification(title, {
     body: d.body || '',
-    icon: './icon-192.png',
-    badge: './icon-192.png',
+    icon: './mk-icon-192.png',
+    badge: './mk-icon-192.png',
     data: { url: d.url || './' }
   }));
 });
