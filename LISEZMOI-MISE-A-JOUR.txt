@@ -1,3 +1,76 @@
+MISE A JOUR MR KINVOS (11/12/2026) - REFONTE DU DESIGN DE TOUS LES ONGLETS
+  Style uniquement : aucune logique, aucun serveur, aucune base de donnees touches. Nouveau bloc « REFONTE DESIGN 12/2026 » a la fin du CSS de messenger.js
+  (pour revenir a l'ancien aspect : supprimer ce bloc).
+  1) BARRE DU BAS : fond blanc net, onglet actif dans une pastille bleue, pastilles rouges de notifications en degrade avec contour blanc.
+  2) CONVERSATION : titre « Mr KINVOS » en degrade bleu, recherche en capsule, raccourcis en cartes avec icone teintee, gros bouton « Nouvelle discussion »,
+     discussions en cartes (avatar a anneau, pastille de non-lus en degrade, fond bleute quand non lu).
+  3) TEAM : carte identifiant (police mono, bouton Copier), boutons Ajouter / Statut, titre de section « Discussions », groupe + admin + prives en cartes.
+  4) NOTIFICATIONS : memes cartes ; etat vide illustre (« Tout est a jour »).
+  5) MENU : carte profil en degrade bleu avec photo cerclee de blanc, reglages et taches regroupes en cartes (icones teintees, separateurs fins).
+  6) EN-TETES DU CHAT, FENETRES DU BAS (options, membres, recherche), PROFIL (couverture, cartes, bouton Enregistrer) et PANNEAU DE CONNEXION PAR EMAIL harmonises.
+  Teste dans Chromium (390 px) avec une session simulee : 4 onglets + profil, aucune erreur JavaScript.
+  Fichiers : messenger.js, service-worker.js (cache v26), LISEZMOI-MISE-A-JOUR.txt. A DEPLOYER : les fichiers du site seulement (pas le Worker).
+
+MISE A JOUR MR KINVOS (11/12/2026) - MENU ☰ ALLEGE
+  Retire du menu ☰ : « Notifications », « Mes accès et mon abonnement », « Mon travail » (parametres), « Mes rappels du mois », « Historique des fiches »,
+  « Créer un compte », « Mon abonnement », « Mes accès restants » et « Payer (compte, achats) ». Un theme devenu vide n'affiche plus son titre.
+  Restent : parametres du compte, Mes achats, Me deconnecter et les autres lignes. Les lignes retirees restent disponibles en ecrivant a Mr KINVOS
+  (« mes rappels », « mes acces », « quand expire mon abonnement ? »...) et l'onglet Notifications de la barre du bas ne change pas.
+  Page « Paramètres du compte » (Mon profil) : la carte « Mon accès » (formule + date d'expiration) est retiree aussi.
+  Fichiers : messenger.js, mk-profil.js, service-worker.js (cache v25), LISEZMOI-MISE-A-JOUR.txt. Worker / base de donnees : rien a faire.
+
+MISE A JOUR MR KINVOS (11/12/2026) - PRESENCE : EN LIGNE, ECRIT..., VU, MASQUER MON STATUT
+  1) STATUT EN LIGNE : « En ligne » (point vert, actif depuis moins de 40 s) ou « Actif il y a 45 s / 3 min / 3 h / 3 j » (« Hors ligne » si jamais vu).
+     Visible : sous le nom en haut d'une discussion privee ; point vert sur la discussion (onglet Team) ; liste « Membres » ; resultats de « Ajouter un enseignant » ;
+     point vert sur la pastille des auteurs dans le GROUPE ; ligne « Administrateur » (vraiment en ligne seulement quand le tableau de bord est ouvert ;
+     la ligne Mr KINVOS reste toujours verte : c'est l'assistant). L'application signale sa presence toutes les 20 s tant qu'elle est ouverte et visible.
+  2) MASQUER MON STATUT : onglet Team (bouton sous « Ajouter un enseignant »), menu ⋮ d'une discussion privee, options du groupe. Masque aussi « ecrit... » et « Vu »,
+     et en echange on ne voit plus ceux des autres. L'administrateur voit toujours la vraie presence (avec la mention « statut masque »).
+  3) « ECRIT... » : en haut de la discussion (prive : « ecrit... » ; groupe : « Ana A. ecrit... » ; administrateur : « L'equipe ecrit... »), dans les deux sens (tableau de bord compris).
+  4) « VU » : sous MON dernier message d'une discussion privee ou avec l'administrateur : « ✓ Envoye » puis « ✓✓ Vu » des que l'autre ouvre la discussion. Pas de « Vu » dans le groupe.
+  5) TABLEAU DE BORD : sur chaque carte utilisateur « 🟢 En ligne » ou « 🕒 Actif il y a ... » ; point vert sur les discussions en ligne ; en-tete de la discussion avec le statut,
+     « ecrit... » et « Vu » ; colonne « Derniere presence (messagerie) » dans l'export CSV.
+  Fichiers : messenger.js, admin-dashboard.html, service-worker.js (cache v23), functions/api/_chatroom.js, chat-room.js, admin-chat.js, admin-list-users.js, LISEZMOI-MISE-A-JOUR.txt.
+  Base de donnees : rien a lancer (tables mk_presence et mk_typing creees toutes seules). A DEPLOYER : le Worker (functions) ET les fichiers du site.
+
+MISE A JOUR MR KINVOS (11/12/2026) - 5 DISCUSSIONS MAX, IDENTIFIANT DE COMPTE, DISCUSSIONS PRIVEES ENTRE ENSEIGNANTS
+  1) CONVERSATION MR KINVOS : 5 discussions au maximum par compte (compteur « n/5 » sur le bouton « Nouvelle discussion »). A 5, le bouton explique qu'il faut en supprimer
+     une ; nouveau bouton 🗑 sur chaque discussion (sauf la discussion d'origine, qui peut seulement etre videe dans le chat). Une discussion vide est reutilisee au lieu d'en creer une.
+     Les comptes qui en ont deja plus de 5 les gardent, mais ne peuvent plus en creer tant qu'ils n'en ont pas supprime.
+  2) IDENTIFIANT DE COMPTE : chaque compte recoit un identifiant public (ex. MK-7K3P9Q), cree automatiquement a la premiere utilisation de la messagerie ou a l'ouverture de la liste
+     des utilisateurs de l'admin. L'enseignant le voit (onglet Team, bouton Copier) mais NE PEUT PAS le modifier. Admin : Utilisateurs > ⋯ Gerer > « Modifier l'identifiant »
+     (4 a 20 caracteres, lettres/chiffres/tiret, unique). Un changement de numero de telephone par l'admin garde l'identifiant ; un changement d'identifiant garde les contacts et discussions.
+  3) TEAM MR KINVOS - DISCUSSIONS PRIVEES : (a) « ＋ Ajouter un enseignant » : recherche par identifiant (n'importe quel compte actif) ou par nom (parmi les membres du groupe), puis « Écrire » ;
+     (b) depuis le groupe : toucher le nom ou la pastille d'un collegue, ou la liste « Membres » > « Écrire » ; (c) la discussion apparait dans l'onglet Team des deux enseignants des le
+     premier message (pastille de messages non lus + notifications). Menu ⋮ de la discussion : « Retirer de mes contacts » (les messages restent ; elle reapparait si l'autre ecrit).
+     CONFIDENTIALITE : le numero de telephone d'un enseignant n'est JAMAIS montre aux autres (avant, le groupe envoyait le numero de l'auteur de chaque message : corrige,
+     il ne voit plus que l'identifiant). L'administrateur ne lit pas les discussions privees entre enseignants.
+  Fichiers : messenger.js, admin-dashboard.html, service-worker.js (cache v21), functions/api/_chatroom.js, chat-room.js, admin-chat.js, admin-list-users.js, _shared.js, LISEZMOI-MISE-A-JOUR.txt.
+  Base de donnees : rien a lancer (colonne users.mk_id, index unique et table mk_contacts se creent toutes seules). A DEPLOYER : le Worker (functions) ET les fichiers du site.
+
+MISE A JOUR MR KINVOS (11/12/2026) - GROUPE : SONDAGES, BLOCAGE TEMPORAIRE, SUPPRESSION DE MESSAGE (administrateur)
+  1) SONDAGE : dans Messages > Groupe Mr KINVOS du tableau de bord, bouton « 📊 Sondage » : une question + 2 a 6 choix. Le sondage apparait dans le groupe
+     (message de l'administrateur) ; chaque enseignant touche un choix pour voter, retouche son choix pour retirer son vote, ou en touche un autre pour changer.
+     Les barres et pourcentages se mettent a jour toutes les quelques secondes. L'administrateur voit aussi QUI a vote quoi (noms sous chaque choix).
+     Un sondage se supprime comme un message (🗑️ Supprimer) ; ses votes sont effaces avec lui. Sondages dans le groupe uniquement (pas dans les discussions privees).
+  2) BLOCAGE TEMPORAIRE : 🔇 (a cote d'un message, dans « 👥 Membres » ou dans une discussion privee) ouvre le choix de la duree : 1 h, 6 h, 24 h, 3 j, 7 j, 30 j,
+     une duree libre (minutes / heures / jours) ou « Sans limite ». Pendant le blocage l'enseignant NE PEUT NI LIRE NI ECRIRE dans le groupe (acces suspendu) :
+     il voit « L'administrateur a suspendu ton acces au groupe jusqu'au JJ/MM a HHhMM ». Le blocage se termine tout seul a l'heure prevue ; 🔊 le leve avant.
+     Les comptes deja bloques avant cette mise a jour restent bloques sans limite (et ne peuvent plus lire non plus). La liste des membres affiche la date de fin.
+  3) SUPPRIMER UN MESSAGE : lien rouge « 🗑️ Supprimer » sous le nom de chaque message du groupe (texte, photo, vocal, sondage) ; il disparait chez tout le monde.
+  Fichiers : messenger.js, admin-dashboard.html, service-worker.js (cache v20), functions/api/_chatroom.js, chat-room.js, admin-chat.js, LISEZMOI-MISE-A-JOUR.txt.
+  Base de donnees : rien a lancer (table mk_votes et colonne mk_mutes.until se creent toutes seules). A DEPLOYER : le Worker (functions) ET les fichiers du site.
+
+MISE A JOUR MR KINVOS (11/12/2026) - MESSAGERIE : VOCAUX LISIBLES PARTOUT + VOCAL DE 5 MIN + REPONDRE A UN MESSAGE
+  1) VOCAUX : l'enregistrement se fait maintenant en MP4/AAC en priorite (lu par iPhone, Android et ordinateur), webm/ogg seulement en secours.
+     Si un ancien vocal (webm) ne peut pas etre lu sur un iPhone, le lecteur affiche « Ouvrir / telecharger le vocal » au lieu d'un lecteur muet.
+  2) DUREE : 5 minutes maximum (avant : 90 s), avec le compte a rebours dans les 30 dernieres secondes. Taille max d'un vocal cote serveur : 8 Mo.
+  3) REPONDRE : sous chaque message, « ↩ Repondre » (ou glisser le message vers la droite). Une barre « Reponse a ... » apparait au-dessus de la zone
+     d'ecriture (✕ pour annuler) ; le message envoye montre la citation, et toucher la citation ramene au message d'origine. Marche aussi pour l'admin
+     (↩ dans le tableau de bord). La citation est gardee meme si le message d'origine est supprime.
+  Fichiers : messenger.js, admin-dashboard.html, service-worker.js (cache v19), functions/api/_chatroom.js, chat-room.js, chat-media.js, admin-chat.js.
+  Base de donnees : rien a lancer (3 colonnes reply_id / reply_name / reply_text s'ajoutent toutes seules). A DEPLOYER : le Worker (functions) ET les fichiers du site.
+
 MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : RAPPELS PEDAGOGIQUES
   A l'ouverture du chat (une fois par jour au plus, jamais pendant une tache, ni le meme jour que le rappel d'abonnement), Mr KINVOS rappelle :
    - la PLANIFICATION MENSUELLE : du 26 a la fin du mois (pour le mois suivant) et du 1er au 7 (pour le mois en cours) ;

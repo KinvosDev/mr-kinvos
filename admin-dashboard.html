@@ -1614,10 +1614,11 @@ function usersExportData(scope){
   const day = ts => ts ? new Date(ts).toLocaleDateString('fr-FR') : '';
   const kind = u => u.planIndex === 99 ? 'Ambassadeur' : (userUnlimited(u) ? 'Illimité' : (u.planIndex === 98 ? 'Gratuit' : 'Abonné'));
   const stateTxt = u => ({ ok:'Actif', expired:'Expiré', off:'Désactivé' })[userState(u, now)];
-  const head = ['Nom','Prénom','Téléphone','Email','Classe','Type de compte','Formule','Statut','Inscrit le','Expire le','Fiches utilisées','Fiches autorisées','Dernière activité'];
+  const head = ['Nom','Prénom','Téléphone','Email','Classe','Type de compte','Formule','Statut','Inscrit le','Expire le','Fiches utilisées','Fiches autorisées','Dernière activité','Dernière présence (messagerie)'];
   const rows = list.map(u => [
     u.nom || '', u.prenom || '', u.phone || '', u.email || '', u.classe || '', kind(u), u.planLabel || '', stateTxt(u),
-    day(u.createdAt), day(u.expiryTs), u.quotaUsed || 0, userUnlimited(u) ? 'Illimité' : (u.quotaTotal || 0), day(u.updatedAt)
+    day(u.createdAt), day(u.expiryTs), u.quotaUsed || 0, userUnlimited(u) ? 'Illimité' : (u.quotaTotal || 0), day(u.updatedAt),
+    u.lastSeen ? new Date(u.lastSeen).toLocaleString('fr-FR') : ''
   ]);
   return { list, head, rows };
 }
@@ -1733,6 +1734,7 @@ function userCardHtml(u, now){
           <div class="uname">${escapeHtml(name)}</div>
           <div class="usub mono">${escapeHtml(u.phone)}</div>
           ${u.email ? `<div class="usub mono" style="word-break:break-all;">✉️ ${escapeHtml(u.email)}</div>` : ''}
+          ${u.lastSeen ? `<div class="usub" style="${(presFromTs(u.lastSeen) <= 40) ? 'color:#31A24C;font-weight:600;' : ''}">${(presFromTs(u.lastSeen) <= 40) ? '🟢 ' : '🕒 '}${escapeHtml(presFmt(presFromTs(u.lastSeen)))}</div>` : ''}
         </div>
         <input type="checkbox" class="rowcheck" ${sel ? 'checked' : ''} onchange="toggleSelectOne('${p}', this.checked)" title="Sélectionner">
       </div>
@@ -1762,9 +1764,10 @@ function openUserSheet(phone){
   const p = escapeAttr(u.phone);
   openSheet(`
     <h3>${escapeHtml(userDisplayName(u))}</h3>
-    <p class="hint mono" style="word-break:break-all;">${escapeHtml(u.phone)}${u.email ? ' · ' + escapeHtml(u.email) : ''} · code ${escapeHtml(u.code)}</p>
+    <p class="hint mono" style="word-break:break-all;">${escapeHtml(u.phone)}${u.email ? ' · ' + escapeHtml(u.email) : ''} · code ${escapeHtml(u.code)}${u.mkId ? ' · ID ' + escapeHtml(u.mkId) : ''}</p>
     <button class="xbtn" onclick="closeSheet(); editName('${p}')"><span class="xic">✏️</span><span><b>Modifier le nom</b><small>Nom et prénom du compte</small></span></button>
     <button class="xbtn" onclick="closeSheet(); editPhone('${p}')"><span class="xic">📞</span><span><b>Modifier le numéro</b><small>Le code d'accès reste le même</small></span></button>
+    <button class="xbtn" onclick="closeSheet(); editUid('${p}')"><span class="xic">🆔</span><span><b>Modifier l'identifiant</b><small>${u.mkId ? escapeHtml(u.mkId) + ' · ' : ''}visible par les autres enseignants, modifiable seulement ici</small></span></button>
     <button class="xbtn" onclick="closeSheet(); resetCode('${p}')"><span class="xic">🔑</span><span><b>Nouveau code d'accès</b><small>L'ancien code cesse de fonctionner</small></span></button>
     <button class="xbtn" onclick="closeSheet(); toggleActive('${p}', ${!u.active})"><span class="xic">${u.active ? '⏸️' : '▶️'}</span><span><b>${u.active ? 'Désactiver le compte' : 'Activer le compte'}</b><small>${u.active ? "L'utilisateur ne peut plus se connecter" : "L'utilisateur peut de nouveau se connecter"}</small></span></button>
     <button class="xbtn danger" onclick="closeSheet(); deleteUser('${p}')"><span class="xic">🗑️</span><span><b>Supprimer le compte</b><small>Définitif : code et historique perdus</small></span></button>
@@ -1886,6 +1889,16 @@ async function editPhone(oldPhone){
     toast('Numéro mis à jour.', 'ok');
     selectedPhones.delete(oldPhone);
     refreshUsers();
+  } catch(e){ toast(e.message, 'err'); }
+}
+async function editUid(phone){
+  const u = userFindByPhone(phone) || {};
+  const id = prompt('Identifiant public du compte (4 à 20 caractères : lettres, chiffres, tiret).\nLes contacts et discussions privées de ce compte suivent le nouvel identifiant.', u.mkId || '');
+  if(id === null || id.trim().toUpperCase() === (u.mkId || '')) return;
+  try{
+    const d = await apiPost('admin-chat', { action:'set-id', phone, id:id.trim() });
+    u.mkId = d.id; toast('Identifiant mis à jour : ' + d.id, 'ok');
+    if(currentTab === 'users') renderUsersTable();
   } catch(e){ toast(e.message, 'err'); }
 }
 async function editName(phone){
@@ -2323,7 +2336,35 @@ async function notifLoadContacts(mode){
 }
 
 /* ===== Messages : groupe de tous les utilisateurs + discussions privées avec l'administrateur (Mr KINVOS) ===== */
-let msgView = null, msgData = [], msgThreads = [], msgGroupLast = null, msgMuted = [], msgTimer = null, msgBusy = false;
+let msgView = null, msgData = [], msgThreads = [], msgGroupLast = null, msgMuted = [], msgMutedUntil = {}, msgPolls = {}, msgPollsJson = '', msgTimer = null, msgBusy = false, msgPinned = null, msgDirty = false, msgRec = null;
+/* Présence des enseignants (messagerie) : « En ligne » / « Actif il y a 3 s, 3 min, 3 h, 3 j » */
+let msgPeer = null, msgPeerAt = 0, msgTyping = [], msgTypingAt = 0, msgReadKey, msgLastTy = 0;
+function presFmt(a){
+  if(a === null || a === undefined) return 'Jamais vu';
+  if(a <= 40) return 'En ligne';
+  if(a < 60) return 'Actif il y a ' + a + ' s';
+  const m = Math.floor(a / 60); if(m < 60) return 'Actif il y a ' + m + ' min';
+  const h = Math.floor(m / 60); if(h < 24) return 'Actif il y a ' + h + ' h';
+  return 'Actif il y a ' + Math.floor(h / 24) + ' j';
+}
+function presFromTs(ts){ return ts ? Math.max(0, Math.floor((Date.now() - ts) / 1000)) : null; }
+function msgUpdSub(){
+  const el = document.getElementById('msgSub'); if(!el || !msgView) return;
+  let t = '', on = false;
+  if(msgTyping.length && Date.now() - msgTypingAt < 9000){
+    t = msgView === 'group' ? (msgTyping.length === 1 ? msgTyping[0] + ' écrit…' : msgTyping.slice(0, 2).join(' et ') + ' écrivent…') : 'écrit…'; on = true;
+  } else if(msgView !== 'group' && msgPeer){
+    const a = (msgPeer.ago === null || msgPeer.ago === undefined) ? null : Math.floor(msgPeer.ago + (Date.now() - msgPeerAt) / 1000);
+    t = presFmt(a) + (msgPeer.hidden ? ' (statut masqué par l’enseignant)' : ''); on = a !== null && a <= 40;
+  }
+  if(el.textContent !== t) el.textContent = t;
+  el.style.color = on ? '#31A24C' : '#6B7A93'; el.style.fontWeight = on ? '600' : '400';
+}
+setInterval(msgUpdSub, 1000);
+function msgTypingPing(){ const t = Date.now(); if(!msgView || t - msgLastTy < 3000) return; msgLastTy = t; apiPost('admin-chat', { action:'typing', room:msgView }).catch(() => {}); }
+function msgTypingStop(){ if(!msgLastTy || !msgView) return; msgLastTy = 0; apiPost('admin-chat', { action:'typing', room:msgView, stop:true }).catch(() => {}); }
+/* L'administrateur apparaît « en ligne » chez les enseignants tant que le tableau de bord est ouvert */
+setInterval(() => { if(token && !document.hidden) apiPost('admin-chat', { action:'ping' }).catch(() => {}); }, 25000);
 function msgFmt(ts){ return new Date(ts).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }); }
 async function renderMessagesTab(box){
   if(msgTimer) clearInterval(msgTimer);
@@ -2340,36 +2381,42 @@ async function msgLoadThreads(box){
   try{
     const d = await apiPost('admin-chat', { action:'threads' });
     const m = await apiPost('admin-chat', { action:'muted' });
-    msgThreads = d.threads || []; msgGroupLast = d.group; msgMuted = m.phones || [];
+    msgThreads = d.threads || []; msgGroupLast = d.group; msgMuted = m.phones || []; msgMutedUntil = m.until || {};
     if(!msgView) msgDrawList(box);
   } finally { msgBusy = false; }
 }
 function msgDrawList(box){
-  const row = (onclick, ic, name, prev, ts, unread) => `<button type="button" onclick="${onclick}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:none;background:#fff;padding:12px 14px;border-bottom:1px solid var(--line,#e0e6f2);cursor:pointer;font-family:inherit;">
-    <span style="flex:none;width:44px;height:44px;border-radius:50%;background:#E7F3FF;display:flex;align-items:center;justify-content:center;font-size:20px;">${ic}</span>
+  const row = (onclick, ic, name, prev, ts, unread, on) => `<button type="button" onclick="${onclick}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:none;background:#fff;padding:12px 14px;border-bottom:1px solid var(--line,#e0e6f2);cursor:pointer;font-family:inherit;">
+    <span style="flex:none;position:relative;width:44px;height:44px;border-radius:50%;background:#E7F3FF;display:flex;align-items:center;justify-content:center;font-size:20px;">${ic}${on ? '<i style="position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#31A24C;border:2px solid #fff;"></i>' : ''}</span>
     <span style="flex:1;min-width:0;"><b style="display:block;font-size:14.5px;">${escapeHtml(name)}</b><span style="display:block;font-size:13px;color:#6B7A93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(prev)}</span></span>
     <span style="flex:none;text-align:right;font-size:11.5px;color:#6B7A93;">${ts ? msgFmt(ts) : ''}${unread ? `<br><b style="display:inline-block;margin-top:4px;background:#0084FF;color:#fff;border-radius:10px;padding:1px 7px;">${unread}</b>` : ''}</span></button>`;
   const g = msgGroupLast;
   box.innerHTML = `<div class="card" style="padding:0;overflow:hidden;">
     <div style="padding:12px 14px;font-weight:700;border-bottom:1px solid var(--line,#e0e6f2);">💬 Messages</div>
     ${row("msgOpen('group')", '👥', 'Groupe Mr KINVOS', g ? (g.role === 'admin' ? 'Toi : ' : g.name + ' : ') + g.text : 'Aucun message', g && g.ts, 0)}
-    ${msgThreads.map(t => row(`msgOpen('${t.phone}')`, '👤', t.name || t.phone, (t.lastRole === 'admin' ? 'Toi : ' : '') + t.last, t.ts, t.unread)).join('') || '<div style="padding:16px;color:#6B7A93;font-size:13px;">Aucune discussion privée pour le moment. Les messages que les enseignants t\'écrivent apparaîtront ici.</div>'}
+    ${msgThreads.map(t => row(`msgOpen('${t.phone}')`, '👤', t.name || t.phone, (t.lastRole === 'admin' ? 'Toi : ' : '') + t.last, t.ts, t.unread, (presFromTs(t.seen) ?? 9999) <= 40)).join('') || '<div style="padding:16px;color:#6B7A93;font-size:13px;">Aucune discussion privée pour le moment. Les messages que les enseignants t\'écrivent apparaîtront ici.</div>'}
   </div>`;
 }
 async function msgOpen(room){
-  msgView = room; msgData = [];
+  msgView = room; msgData = []; msgPinned = null; msgDirty = false; msgPolls = {}; msgPollsJson = ''; msgPeer = null; msgTyping = []; msgReadKey = undefined; msgLastTy = 0;
   const box = document.getElementById('tabContent');
   const title = room === 'group' ? '👥 Groupe Mr KINVOS' : '👤 ' + ((msgThreads.find(t => t.phone === room) || {}).name || room);
   box.innerHTML = `<div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 170px);min-height:380px;">
     <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line,#e0e6f2);">
-      <button type="button" onclick="msgBack()" style="border:none;background:#F0F2F5;border-radius:50%;width:34px;height:34px;font-size:16px;cursor:pointer;">←</button><b style="flex:1;">${escapeHtml(title)}</b>
-      ${room === 'group' ? '' : `<button type="button" onclick="msgToggleMute('${room}')" id="msgMuteBtn" style="border:1px solid #d0d7e6;background:#fff;border-radius:9px;padding:6px 10px;font-size:12px;cursor:pointer;">${msgMuted.includes(room) ? '🔊 Autoriser le groupe' : '🔇 Bloquer dans le groupe'}</button>`}
+      <button type="button" onclick="msgBack()" style="border:none;background:#F0F2F5;border-radius:50%;width:34px;height:34px;font-size:16px;cursor:pointer;">←</button><span style="flex:1;min-width:0;"><b>${escapeHtml(title)}</b><small id="msgSub" style="display:block;font-size:12px;color:#6B7A93;"></small></span>
+      ${room === 'group' ? `<button type="button" onclick="msgPollNew()" style="border:1px solid #d0d7e6;background:#fff;color:#0F1B2D;border-radius:9px;padding:6px 10px;font-size:12px;cursor:pointer;">📊 Sondage</button><button type="button" onclick="msgMembers()" style="border:1px solid #d0d7e6;background:#fff;border-radius:9px;padding:6px 10px;font-size:12px;cursor:pointer;">👥 Membres</button>` : `<button type="button" onclick="msgToggleMute('${room}')" id="msgMuteBtn" style="border:1px solid #d0d7e6;background:#fff;border-radius:9px;padding:6px 10px;font-size:12px;cursor:pointer;">${msgMuteLabel(room)}</button>`}
     </div>
+    <div id="msgPin" onclick="msgPinJump()" style="display:none;align-items:center;gap:8px;padding:7px 12px;background:#FFF8E1;border-bottom:1px solid #F1E2A8;font-size:13px;cursor:pointer;"></div>
     <div id="msgList" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px;background:#F7F8FA;"></div>
+    <div id="msgReplyBar" style="display:none;align-items:center;gap:8px;padding:7px 12px;background:#E7F3FF;border-top:1px solid #BFDDFF;font-size:13px;"></div>
     <div style="display:flex;gap:8px;padding:10px;border-top:1px solid var(--line,#e0e6f2);">
+      <button type="button" title="Envoyer une photo" onclick="document.getElementById('msgFile').click()" style="flex:none;border:none;background:#F0F2F5;border-radius:50%;width:38px;height:38px;font-size:17px;cursor:pointer;">📷</button><input type="file" id="msgFile" accept="image/*" hidden onchange="msgPickImage(this)">
+      <button type="button" id="msgMic" title="Message vocal" onclick="msgRecToggle()" style="flex:none;border:none;background:#F0F2F5;border-radius:19px;min-width:38px;height:38px;padding:0 10px;font-size:15px;cursor:pointer;">🎤</button><button type="button" id="msgMicX" title="Annuler l'enregistrement" onclick="msgRecCancel()" style="display:none;flex:none;border:none;background:#F0F2F5;border-radius:50%;width:38px;height:38px;font-size:16px;cursor:pointer;">🗑</button>
       <textarea id="msgTa" rows="1" placeholder="Écrire un message…" style="flex:1;resize:none;border:1px solid #d0d7e6;border-radius:18px;padding:9px 13px;font:inherit;max-height:110px;"></textarea>
       <button type="button" onclick="msgSend()" style="border:none;background:#0084FF;color:#fff;border-radius:18px;padding:0 16px;font-weight:700;cursor:pointer;">Envoyer</button></div></div>`;
+  document.getElementById('msgTa').addEventListener('input', () => { if(document.getElementById('msgTa').value.trim()) msgTypingPing(); });
   document.getElementById('msgTa').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); msgSend(); } });
+  const ml = document.getElementById('msgList'); const md = () => { if(msgDirty){ msgDirty = false; msgDraw(); } }; ml.addEventListener('pause', md, true); ml.addEventListener('ended', md, true);
   await msgPoll(true);
 }
 function msgBack(){ msgView = null; msgLoadThreads(document.getElementById('tabContent')); }
@@ -2382,26 +2429,168 @@ async function msgPoll(first){
     if(room !== msgView) return;
     const known = new Set(msgData.map(m => m.id));
     (d.messages || []).forEach(m => { if(!known.has(m.id)) msgData.push(m); });
-    if(first || (d.messages || []).length) msgDraw();
+    const pinChanged = ((d.pinned && d.pinned.id) || 0) !== ((msgPinned && msgPinned.id) || 0); msgPinned = d.pinned || null;
+    const pj = JSON.stringify(d.polls || {}), pollChanged = pj !== msgPollsJson; msgPolls = d.polls || {}; msgPollsJson = pj;
+    msgPeer = d.peer || null; msgPeerAt = Date.now(); msgTyping = d.typing || []; msgTypingAt = Date.now();
+    const rk = d.peer ? d.peer.read : undefined, readChanged = rk !== msgReadKey; msgReadKey = rk;
+    if(first || (d.messages || []).length || pinChanged || pollChanged || readChanged) msgDraw();
+    msgUpdSub();
   } finally { msgBusy = false; }
 }
-function msgDraw(){
+function msgDraw(force){
   const el = document.getElementById('msgList'); if(!el) return;
+  if(!force && [...el.querySelectorAll('audio')].some(a => !a.paused && !a.ended)){ msgDirty = true; return; }
   const near = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+  const msgLastAdm = msgView === 'group' ? 0 : Math.max(0, ...msgData.filter(x => x.role === 'admin' && x.id).map(x => x.id));
   el.innerHTML = msgData.map(m => {
     const adm = m.role === 'admin';
-    const mute = (!adm && msgView === 'group') ? ` <a href="#" onclick="event.preventDefault();msgToggleMute('${m.phone}')" title="Bloquer / autoriser dans le groupe" style="text-decoration:none;">${msgMuted.includes(m.phone) ? '🔊' : '🔇'}</a>` : '';
+    const seenLine = (adm && m.id && m.id === msgLastAdm && msgPeer && msgPeer.read >= 0) ? `<div style="font-size:11px;color:${msgPeer.read >= m.id ? '#0084FF' : '#6B7A93'};margin:2px 6px 0;">${msgPeer.read >= m.id ? '✓✓ Vu' : '✓ Envoyé'}</div>` : '';
+    const mute = (!adm && msgView === 'group') ? ` <a href="#" onclick="event.preventDefault();msgToggleMute('${m.phone}')" title="${msgMuted.includes(m.phone) ? 'Rétablir l\'accès au groupe' : 'Bloquer l\'accès au groupe (durée au choix)'}" style="text-decoration:none;">${msgMuted.includes(m.phone) ? '🔊' : '🔇'}</a>` : '';
     return `<div style="display:flex;flex-direction:column;align-items:${adm ? 'flex-end' : 'flex-start'};">
-      <div style="font-size:11px;color:#6B7A93;margin:0 6px 2px;">${adm ? 'Toi (Admin)' : escapeHtml(m.name)} · ${msgFmt(m.ts)}${mute} <a href="#" onclick="event.preventDefault();msgDelete(${m.id})" title="Supprimer" style="text-decoration:none;">🗑️</a></div>
-      <div style="max-width:80%;padding:8px 12px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;background:${adm ? '#0084FF' : '#E4E6EB'};color:${adm ? '#fff' : '#050505'};">${escapeHtml(m.text)}</div></div>`;
+      <div style="font-size:11px;color:#6B7A93;margin:0 6px 2px;">${adm ? 'Toi (Admin)' : escapeHtml(m.name)} · ${msgFmt(m.ts)}${mute} ${msgView === 'group' ? `<a href="#" onclick="event.preventDefault();msgPin(${m.id})" title="Épingler / désépingler" style="text-decoration:none;">${msgPinned && msgPinned.id === m.id ? '📍' : '📌'}</a> ` : ''}<a href="#" onclick="event.preventDefault();msgReply(${m.id})" title="Répondre à ce message" style="text-decoration:none;">↩</a> <a href="#" onclick="event.preventDefault();msgDelete(${m.id})" title="Supprimer ce message" style="text-decoration:none;color:#C0173F;font-weight:600;">🗑️ Supprimer</a></div>
+      <div style="max-width:80%;padding:8px 12px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;background:${adm ? '#0084FF' : '#E4E6EB'};color:${adm ? '#fff' : '#050505'};">${msgQuote(m)}${msgBody(m)}</div>${seenLine}</div>`;
   }).join('') || '<div style="margin:auto;color:#6B7A93;font-size:13px;">Aucun message.</div>';
+  msgDrawPin();
   if(near || msgData.length < 3) el.scrollTop = el.scrollHeight;
+}
+const msgMediaUrl = id => `${API}/chat-media?id=${encodeURIComponent(id)}`;
+function msgDur(n){ n = Math.max(0, Math.round(n || 0)); return Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2); }
+function msgPrevTxt(m){ return !m ? '' : m.kind === 'poll' ? '📊 Sondage : ' + ((m.poll && m.poll.q) || m.text || '') : m.kind === 'image' ? '📷 Photo' : m.kind === 'voice' ? '🎤 Message vocal' : (m.text || ''); }
+function msgQuote(m){ const q = m.reply; return (q && q.id) ? `<div style="border-left:3px solid #0084FF;background:rgba(0,0,0,.07);border-radius:6px;padding:4px 8px;margin-bottom:6px;font-size:12.5px;"><b>${escapeHtml(q.name || '')}</b><div style="opacity:.85;">${escapeHtml(q.text || '')}</div></div>` : ''; }
+let msgReplyTo = null;
+function msgReply(id){
+  const m = msgData.find(x => x.id === id); if(!m) return;
+  msgReplyTo = { id:m.id, name: m.role === 'admin' ? 'Administrateur' : m.name, text: msgPrevTxt(m).replace(/\s+/g, ' ').slice(0, 140) };
+  const b = document.getElementById('msgReplyBar'); if(b){ b.style.display = 'flex'; b.innerHTML = `<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><b>↩ ${escapeHtml(msgReplyTo.name)} :</b> ${escapeHtml(msgReplyTo.text)}</span><a href="#" onclick="event.preventDefault();msgReplyCancel()">✕</a>`; }
+  const ta = document.getElementById('msgTa'); if(ta) ta.focus();
+}
+function msgReplyCancel(){ msgReplyTo = null; const b = document.getElementById('msgReplyBar'); if(b){ b.style.display = 'none'; b.innerHTML = ''; } }
+function msgPollHtml(m){
+  const pl = m.poll || { q:m.text || '', o:[] }, st = msgPolls[m.id] || { counts:[], total:0, voters:[] };
+  return `<div style="min-width:240px;"><b style="display:block;font-size:15px;margin-bottom:2px;">📊 ${escapeHtml(pl.q)}</b><div style="font-size:11.5px;opacity:.8;margin-bottom:8px;">${st.total ? st.total + ' vote' + (st.total > 1 ? 's' : '') : 'Aucun vote pour le moment'}</div>` +
+    pl.o.map((o, i) => { const n = st.counts[i] || 0, pc = st.total ? Math.round(n * 100 / st.total) : 0, who = (st.voters && st.voters[i]) || [];
+      return `<div style="position:relative;overflow:hidden;border-radius:10px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);margin-bottom:6px;padding:7px 10px;" title="${escapeHtml(who.join(', '))}"><div style="position:absolute;left:0;top:0;bottom:0;width:${pc}%;background:rgba(255,255,255,.3);"></div><div style="position:relative;display:flex;justify-content:space-between;gap:8px;"><span>${escapeHtml(o)}</span><b>${st.total ? pc + ' % · ' + n : '0'}</b></div>${who.length ? `<div style="position:relative;font-size:11px;opacity:.85;margin-top:2px;">${escapeHtml(who.join(', '))}</div>` : ''}</div>`; }).join('') + '</div>';
+}
+function msgBody(m){
+  if(m.kind === 'poll') return msgPollHtml(m);
+  if(m.kind === 'image') return `<img src="${msgMediaUrl(m.media)}" alt="Photo" onclick="msgViewImg(this.src)" style="display:block;max-width:240px;width:100%;border-radius:12px;cursor:zoom-in;">` + (m.text ? `<div style="margin-top:5px;">${escapeHtml(m.text)}</div>` : '');
+  if(m.kind === 'voice') return `<audio controls playsinline preload="metadata" src="${msgMediaUrl(m.media)}" style="display:block;width:230px;max-width:100%;"></audio>` + (m.dur ? `<div style="font-size:11px;opacity:.75;">🎤 ${msgDur(m.dur)}</div>` : '');
+  return escapeHtml(m.text);
+}
+function msgViewImg(src){
+  const o = document.createElement('div');
+  o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;cursor:zoom-out;';
+  o.onclick = () => o.remove();
+  o.innerHTML = `<img src="${src}" alt="Photo" style="max-width:96%;max-height:96%;object-fit:contain;">`;
+  document.body.appendChild(o);
+}
+function msgDrawPin(){
+  const b = document.getElementById('msgPin'); if(!b) return;
+  if(!msgPinned || msgView !== 'group'){ b.style.display = 'none'; b.innerHTML = ''; return; }
+  b.style.display = 'flex';
+  b.innerHTML = `<span>📌</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><b>Épinglé :</b> ${escapeHtml(msgPrevTxt(msgPinned).slice(0, 140))}</span><a href="#" onclick="event.preventDefault();event.stopPropagation();msgPin(${msgPinned.id})" style="font-size:12px;color:#8A6D00;">Retirer</a>`;
+}
+function msgPinJump(){ /* le bandeau est informatif : l'épinglage se gère avec 📌 sur chaque message */ }
+async function msgPin(id){
+  const on = !(msgPinned && msgPinned.id === id);
+  try{
+    await apiPost('admin-chat', { action:'pin', id, on });
+    msgPinned = on ? (msgData.find(m => m.id === id) || null) : null; msgDraw(true);
+  }catch(e){ alert(e.message); }
+}
+function msgCompress(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight, r = Math.min(1, 1280 / Math.max(w, h));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * r)); c.height = Math.max(1, Math.round(h * r));
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); c.toBlob(b => b ? res(b) : rej(new Error('compress')), 'image/jpeg', 0.72);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('image')); };
+    img.src = url;
+  });
+}
+async function msgSendMedia(kind, blob, dur){
+  if(!msgView) return;
+  try{
+    const res = await fetch(`${API}/chat-media`, { method:'POST', headers:{ 'Content-Type': blob.type || 'application/octet-stream', 'x-kind':kind, 'x-admin-token':token }, body:blob });
+    if(res.status === 401){ logout(); throw new Error('Session expirée'); }
+    const j = await res.json().catch(() => ({}));
+    if(!j.ok) throw new Error(j.error || 'Envoi du fichier impossible');
+    await apiPost('admin-chat', { action:'send', room:msgView, kind, media:j.id, dur:dur || 0, text:'', k:'a' + Date.now().toString(36), reply: msgReplyTo ? msgReplyTo.id : 0 }); msgReplyCancel();
+    await msgPoll();
+    const el = document.getElementById('msgList'); if(el) el.scrollTop = el.scrollHeight;
+  }catch(e){ alert(e.message); }
+}
+async function msgPickImage(inp){
+  const f = inp.files && inp.files[0]; inp.value = ''; if(!f) return;
+  try{ await msgSendMedia('image', await msgCompress(f), 0); }catch(e){ alert('Photo illisible. Essaie une autre image.'); }
+}
+function msgRecUi(on, secs){
+  const b = document.getElementById('msgMic'), x = document.getElementById('msgMicX');
+  if(b){ b.textContent = on ? '⏹ ' + msgDur(secs || 0) : '🎤'; b.style.background = on ? '#FDE3E8' : '#F0F2F5'; b.style.color = on ? '#C0173F' : ''; }
+  if(x) x.style.display = on ? '' : 'none';
+}
+async function msgRecToggle(){
+  if(msgRec){ if(msgRec.mr.state !== 'inactive') msgRec.mr.stop(); return; }
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)){ alert('Les messages vocaux ne sont pas pris en charge sur ce navigateur.'); return; }
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({ audio:true }); }catch(e){ alert('Autorise le micro pour envoyer un message vocal.'); return; }
+  const mt = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(c => { try{ return MediaRecorder.isTypeSupported(c); }catch(e){ return false; } }) || '';
+  let mr;
+  try{ mr = new MediaRecorder(stream, mt ? { mimeType:mt, audioBitsPerSecond:32000 } : { audioBitsPerSecond:32000 }); }
+  catch(e){ stream.getTracks().forEach(t => t.stop()); alert('Enregistrement impossible sur cet appareil.'); return; }
+  const me = msgRec = { mr, chunks:[], t0:Date.now(), cancel:false, timer:null };
+  mr.ondataavailable = e => { if(e.data && e.data.size) me.chunks.push(e.data); };
+  mr.onstop = () => {
+    stream.getTracks().forEach(t => t.stop()); clearInterval(me.timer); msgRec = null; msgRecUi(false);
+    if(me.cancel) return;
+    const dur = Math.round((Date.now() - me.t0) / 1000), blob = new Blob(me.chunks, { type: mr.mimeType || mt || 'audio/webm' });
+    if(dur < 1 || blob.size < 500){ alert('Message vocal trop court.'); return; }
+    msgSendMedia('voice', blob, dur);
+  };
+  mr.start(); msgRecUi(true, 0);
+  me.timer = setInterval(() => { const s = Math.round((Date.now() - me.t0) / 1000); msgRecUi(true, s); if(s >= 300 && mr.state !== 'inactive') mr.stop(); }, 500);
+}
+function msgRecCancel(){ if(msgRec){ msgRec.cancel = true; if(msgRec.mr.state !== 'inactive') msgRec.mr.stop(); } }
+async function msgMembers(){
+  document.getElementById('msgMembersBox')?.remove();
+  const o = document.createElement('div'); o.id = 'msgMembersBox';
+  o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(16,24,40,.5);display:flex;align-items:center;justify-content:center;padding:14px;';
+  o.onclick = e => { if(e.target === o) o.remove(); };
+  o.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:520px;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;"><div style="padding:14px 16px;font-weight:700;border-bottom:1px solid #e0e6f2;">👥 Membres du groupe</div><div id="msgMembersList" style="overflow-y:auto;padding:6px 0;"><div style="padding:16px;color:#6B7A93;">Chargement…</div></div><button type="button" onclick="document.getElementById(\'msgMembersBox\').remove()" style="border:none;background:#F0F2F5;padding:13px;font-weight:700;cursor:pointer;">Fermer</button></div>';
+  document.body.appendChild(o);
+  try{
+    const d = await apiPost('admin-chat', { action:'members' });
+    msgMuted = (d.members || []).filter(m => m.muted).map(m => m.phone).concat(msgMuted.filter(p => !(d.members || []).some(m => m.phone === p)));
+    msgDrawMembers(d.members || []);
+  }catch(e){ const l = document.getElementById('msgMembersList'); if(l) l.innerHTML = `<div style="padding:16px;color:#C0173F;">${escapeHtml(e.message)}</div>`; }
+}
+let msgMembersData = [];
+function msgDrawMembers(list){
+  if(list) msgMembersData = list;
+  const l = document.getElementById('msgMembersList'); if(!l) return;
+  l.innerHTML = msgMembersData.map(m => `<div style="display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #f0f2f5;">
+    <div style="flex:1;min-width:0;"><b style="display:block;font-size:14px;">${escapeHtml(m.name)}</b><span style="font-size:12px;color:#6B7A93;">${escapeHtml(m.phone)}${m.muted ? ' · 🔇 accès suspendu ' + msgUntilTxt(m.until) : ''}</span></div>
+    <button type="button" onclick="msgMemberMute('${m.phone}')" title="${m.muted ? 'Rétablir l\'accès au groupe' : 'Bloquer l\'accès au groupe pendant une durée'}" style="border:1px solid #d0d7e6;background:#fff;border-radius:9px;padding:6px 9px;cursor:pointer;">${m.muted ? '🔊 Rétablir' : '🔇 Bloquer'}</button>
+    <button type="button" onclick="msgKick('${m.phone}')" title="Retirer du groupe" style="border:1px solid #f0b7c2;background:#fff;color:#C0173F;border-radius:9px;padding:6px 9px;cursor:pointer;">Retirer</button></div>`).join('') || '<div style="padding:16px;color:#6B7A93;">Aucun membre pour le moment.</div>';
+}
+async function msgMemberMute(phone){
+  const m = msgMembersData.find(x => x.phone === phone); if(!m) return;
+  const r = await msgSetBlock(phone, m.name, !m.muted);
+  if(r){ m.muted = r.on; m.until = r.until; msgDrawMembers(); msgDraw(true); }
+}
+async function msgKick(phone){
+  const m = msgMembersData.find(x => x.phone === phone); if(!m) return;
+  if(!confirm('Retirer « ' + m.name + ' » du groupe ? Elle/il pourra le rejoindre à nouveau.')) return;
+  try{ await apiPost('admin-chat', { action:'kick', phone }); msgMembersData = msgMembersData.filter(x => x.phone !== phone); msgDrawMembers(); }catch(e){ alert(e.message); }
 }
 async function msgSend(){
   const ta = document.getElementById('msgTa'); if(!ta || !msgView) return;
-  const text = ta.value.trim(); if(!text) return; ta.value = '';
+  const text = ta.value.trim(); if(!text) return; ta.value = ''; msgTypingStop();
   try{
-    await apiPost('admin-chat', { action:'send', room:msgView, text, k:'a' + Date.now().toString(36) });
+    await apiPost('admin-chat', { action:'send', room:msgView, text, k:'a' + Date.now().toString(36), reply: msgReplyTo ? msgReplyTo.id : 0 }); msgReplyCancel();
     await msgPoll();
     const el = document.getElementById('msgList'); if(el) el.scrollTop = el.scrollHeight;
   }catch(e){ ta.value = text; alert(e.message); }
@@ -2411,13 +2600,95 @@ async function msgDelete(id){
   await apiPost('admin-chat', { action:'delete', id });
   msgData = msgData.filter(m => m.id !== id); msgDraw();
 }
+/* ---- Blocage de l'accès au groupe, pour une durée donnée ou sans limite ---- */
+function msgUntilTxt(until){
+  if(!until) return '(sans limite)';
+  return '(jusqu\'au ' + new Date(until).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) + ')';
+}
+function msgMuteLabel(phone){ return msgMuted.includes(phone) ? '🔊 Rétablir l\'accès ' + msgUntilTxt(msgMutedUntil[phone]) : '🔇 Bloquer dans le groupe'; }
+/* Fenêtre de choix de la durée : renvoie un nombre de minutes (0 = sans limite) ou null si annulé. */
+function msgAskDuration(name){
+  return new Promise(resolve => {
+    document.getElementById('msgDurBox')?.remove();
+    const o = document.createElement('div'); o.id = 'msgDurBox';
+    o.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(16,24,40,.5);display:flex;align-items:center;justify-content:center;padding:14px;';
+    const done = v => { o.remove(); resolve(v); };
+    const presets = [['1 heure', 60], ['6 heures', 360], ['24 heures', 1440], ['3 jours', 4320], ['7 jours', 10080], ['30 jours', 43200]];
+    o.onclick = e => { if(e.target === o) done(null); };
+    o.innerHTML = `<div style="background:#fff;border-radius:16px;width:100%;max-width:420px;padding:16px;">
+      <b style="display:block;font-size:16px;margin-bottom:4px;">🔇 Bloquer l'accès au groupe</b>
+      <div style="font-size:13px;color:#6B7A93;margin-bottom:12px;">${escapeHtml(name || 'Ce compte')} ne pourra plus lire ni écrire dans le groupe. Pendant combien de temps ?</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">${presets.map(p => `<button type="button" data-min="${p[1]}" style="border:1px solid #d0d7e6;background:#fff;color:#0F1B2D;border-radius:10px;padding:10px;font-weight:600;cursor:pointer;">${p[0]}</button>`).join('')}</div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;"><input id="msgDurN" type="number" min="1" max="999" placeholder="Autre durée" style="flex:1;min-width:0;border:1px solid #d0d7e6;border-radius:10px;padding:9px;font:inherit;"><select id="msgDurU" style="border:1px solid #d0d7e6;border-radius:10px;padding:9px;font:inherit;"><option value="1">minutes</option><option value="60" selected>heures</option><option value="1440">jours</option></select><button type="button" id="msgDurGo" style="border:none;background:#0084FF;color:#fff;border-radius:10px;padding:0 14px;font-weight:700;cursor:pointer;">OK</button></div>
+      <button type="button" id="msgDurInf" style="width:100%;border:1px solid #f0b7c2;background:#fff;color:#C0173F;box-shadow:none;border-radius:10px;padding:10px;font-weight:600;cursor:pointer;margin-bottom:8px;">Sans limite (jusqu'à ce que je le rétablisse)</button>
+      <button type="button" id="msgDurNo" style="width:100%;border:none;background:#F0F2F5;color:#0F1B2D;border-radius:10px;padding:10px;font-weight:700;cursor:pointer;">Annuler</button></div>`;
+    document.body.appendChild(o);
+    o.querySelectorAll('[data-min]').forEach(b => b.onclick = () => done(Number(b.dataset.min)));
+    o.querySelector('#msgDurGo').onclick = () => {
+      const n = Number(o.querySelector('#msgDurN').value), u = Number(o.querySelector('#msgDurU').value);
+      if(!(n >= 1)){ o.querySelector('#msgDurN').focus(); return; }
+      done(Math.min(525600, Math.round(n * u)));
+    };
+    o.querySelector('#msgDurInf').onclick = () => done(0);
+    o.querySelector('#msgDurNo').onclick = () => done(null);
+  });
+}
+/* Bloque (on = true, après choix de la durée) ou rétablit un compte ; renvoie { on, until } ou null si annulé. */
+async function msgSetBlock(phone, name, on){
+  try{
+    let minutes = 0;
+    if(on){ minutes = await msgAskDuration(name); if(minutes === null) return null; }
+    const d = await apiPost('admin-chat', { action:'mute', phone, on, minutes });
+    const until = on ? (d.until || 0) : 0;
+    msgMuted = on ? msgMuted.filter(p => p !== phone).concat(phone) : msgMuted.filter(p => p !== phone);
+    if(on) msgMutedUntil[phone] = until; else delete msgMutedUntil[phone];
+    return { on, until };
+  }catch(e){ alert(e.message); return null; }
+}
 async function msgToggleMute(phone){
   const on = !msgMuted.includes(phone);
-  if(on && !confirm('Interdire à ce compte d\'écrire dans le groupe ?')) return;
-  await apiPost('admin-chat', { action:'mute', phone, on });
-  msgMuted = on ? msgMuted.concat(phone) : msgMuted.filter(p => p !== phone);
-  const b = document.getElementById('msgMuteBtn'); if(b) b.textContent = msgMuted.includes(phone) ? '🔊 Autoriser le groupe' : '🔇 Bloquer dans le groupe';
-  msgDraw();
+  const name = ((msgThreads.find(t => t.phone === phone) || {}).name) || ((msgData.find(m => m.phone === phone) || {}).name) || phone;
+  const r = await msgSetBlock(phone, name, on); if(!r) return;
+  const b = document.getElementById('msgMuteBtn'); if(b) b.textContent = msgMuteLabel(phone);
+  msgDraw(true);
+}
+
+/* ---- Sondage : l'administrateur pose une question avec 2 à 6 choix dans le groupe ---- */
+function msgPollNew(){
+  document.getElementById('msgPollBox')?.remove();
+  const o = document.createElement('div'); o.id = 'msgPollBox';
+  o.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(16,24,40,.5);display:flex;align-items:center;justify-content:center;padding:14px;';
+  o.onclick = e => { if(e.target === o) o.remove(); };
+  const inp = (ph, cls) => `<input class="${cls}" maxlength="80" placeholder="${ph}" style="width:100%;box-sizing:border-box;border:1px solid #d0d7e6;border-radius:10px;padding:9px 11px;font:inherit;margin-bottom:6px;">`;
+  o.innerHTML = `<div style="background:#fff;border-radius:16px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;padding:16px;">
+    <b style="display:block;font-size:16px;margin-bottom:10px;">📊 Nouveau sondage pour le groupe</b>
+    <label style="font-size:12px;color:#6B7A93;">Question</label>
+    <textarea id="msgPollQ" rows="2" maxlength="200" placeholder="Ex. : Quel jour pour la prochaine réunion ?" style="width:100%;box-sizing:border-box;border:1px solid #d0d7e6;border-radius:10px;padding:9px 11px;font:inherit;margin-bottom:10px;resize:vertical;"></textarea>
+    <label style="font-size:12px;color:#6B7A93;">Choix (2 à 6)</label>
+    <div id="msgPollOpts">${inp('Choix 1', 'msgPollO')}${inp('Choix 2', 'msgPollO')}</div>
+    <button type="button" id="msgPollAdd" style="border:none;background:none;box-shadow:none;color:#0084FF;font-weight:600;cursor:pointer;padding:4px 0 10px;">＋ Ajouter un choix</button>
+    <div style="display:flex;gap:8px;"><button type="button" id="msgPollNo" style="flex:1;border:none;background:#F0F2F5;color:#0F1B2D;border-radius:10px;padding:11px;font-weight:700;cursor:pointer;">Annuler</button><button type="button" id="msgPollGo" style="flex:1;border:none;background:#0084FF;color:#fff;border-radius:10px;padding:11px;font-weight:700;cursor:pointer;">Envoyer</button></div></div>`;
+  document.body.appendChild(o);
+  const box = o.querySelector('#msgPollOpts'), add = o.querySelector('#msgPollAdd');
+  add.onclick = () => {
+    const n = box.querySelectorAll('.msgPollO').length; if(n >= 6) return;
+    box.insertAdjacentHTML('beforeend', inp('Choix ' + (n + 1), 'msgPollO'));
+    if(n + 1 >= 6) add.style.display = 'none';
+    box.lastElementChild.focus();
+  };
+  o.querySelector('#msgPollNo').onclick = () => o.remove();
+  o.querySelector('#msgPollGo').onclick = async () => {
+    const q = o.querySelector('#msgPollQ').value.trim(), options = [...box.querySelectorAll('.msgPollO')].map(i => i.value.trim()).filter(Boolean);
+    if(!q){ alert('Écris la question du sondage.'); return; }
+    if(options.length < 2){ alert('Il faut au moins 2 choix.'); return; }
+    const go = o.querySelector('#msgPollGo'); go.disabled = true; go.textContent = '…';
+    try{
+      await apiPost('admin-chat', { action:'send', room:'group', kind:'poll', question:q, options, k:'a' + Date.now().toString(36) });
+      o.remove(); await msgPoll();
+      const el = document.getElementById('msgList'); if(el) el.scrollTop = el.scrollHeight;
+    }catch(e){ go.disabled = false; go.textContent = 'Envoyer'; alert(e.message); }
+  };
+  o.querySelector('#msgPollQ').focus();
 }
 
 async function renderSuggestionsTab(box){

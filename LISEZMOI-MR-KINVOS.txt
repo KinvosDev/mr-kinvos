@@ -112,3 +112,36 @@ Fichiers modifiés : messenger.js, service-worker.js, LISEZMOI-MR-KINVOS.txt.
 - Pour voir la nouvelle icône sur l'écran d'accueil du téléphone : désinstaller puis réinstaller l'application (Android met parfois du temps à rafraîchir l'icône).
 - service-worker.js : cache passé à mrkinvos-cache-v13.
 Fichiers modifiés : index.html, manifest.json, service-worker.js, LISEZMOI-MR-KINVOS.txt. Fichiers ajoutés : mk-icon-192.png, mk-icon-512.png, mk-icon-maskable-512.png.
+
+
+=== MISE À JOUR DU 11/12/2026 : NOUVEAU DESIGN DES BULLES ===
+- Bulles du chat de Mr KINVOS, du groupe et de la discussion Administrateur redessinées (messenger.js, bloc « BULLES REDESSINÉES ») :
+  mes messages = dégradé bleu brillant avec ombre colorée ; Mr KINVOS et les collègues = carte blanche douce avec fin liseré ;
+  Administrateur = bulle bleu clair avec contour ; messages à la suite du même auteur = coins resserrés.
+- Fond du chat en dégradé bleu très clair (les bulles blanches ressortent), pastille de jour, heures plus lisibles, photos arrondies.
+- Boutons d'action et questions rapides en pastilles ; « Mr KINVOS écrit… » devient une vraie bulle avec 3 points animés.
+- Zone d'écriture en capsule blanche flottante, bouton d'envoi rond dégradé, en-têtes avec léger relief.
+- Aucune logique modifiée : uniquement du style. service-worker.js : cache passé à mrkinvos-cache-v14 (mise à jour automatique sur les téléphones).
+Fichiers modifiés : messenger.js, service-worker.js, LISEZMOI-MR-KINVOS.txt.
+
+
+=== MISE À JOUR DU 11/12/2026 : PROFIL / PARAMÈTRES / NOTIFICATIONS RESTENT DANS MR KINVOS ===
+- Problème : « Voir mon profil », « Paramètres du compte » et « Notifications » ouvraient l'écran classique avec l'en-tête « FICHEPROBOT ».
+- Écrans classiques (profil, paramètres du compte, mes achats, mes accès…) : l'en-tête FICHEPROBOT est remplacé par un en-tête Mr KINVOS
+  (photo de Mr KINVOS, titre de l'écran, flèche retour vers l'onglet Menu). Le bandeau défilant « parle de moi à tes collègues » est masqué.
+- Notifications : la fenêtre de réglages s'ouvre directement par-dessus l'écran en cours (plus de passage par l'ancien tableau de bord).
+- Fichiers modifiés : messenger.js (fonction topBannerHtml redéfinie, mkNotifSettings, mkGo), service-worker.js (cache v15), LISEZMOI-MR-KINVOS.txt.
+- Reste : les textes « FicheProBot » à l'intérieur de certains écrans classiques (92 mentions dans index.html) — à remplacer à l'étape suivante.
+
+
+=== MISE À JOUR DU 11/12/2026 : PROFIL PROPRE À MR KINVOS (nouveau fichier mk-profil.js) ===
+- « Voir mon profil » et « Paramètres du compte » (onglet Menu) ouvrent maintenant un écran de profil Mr KINVOS, plein écran, style Messenger, SANS quitter
+  l'application : photo de profil (appareil photo), couverture, MODIFICATION DU NOM ET DU PRÉNOM, école / circonscription / classe / Directeur / fonction / ville,
+  e-mail et WhatsApp, présentation, galerie de 8 photos, formule et date d'expiration, déconnexion. Un seul bouton « Enregistrer les modifications ».
+  « Paramètres du compte » ouvre le même écran, déjà positionné sur le nom. Flèche retour = retour au Menu.
+- Nom : modifiable 3 fois par période de 30 jours (compteur affiché). Compte Ambassadeur : nom figé. Le nouveau nom s'affiche partout (groupe, fiches).
+  Serveur : functions/api/profile-update.js (avant : le nom était refusé « contacte l'équipe FicheProBot »). À redéployer (npx wrangler deploy).
+- Les onglets FicheProBot (Accueil / Ressources / Résumés / Épreuves / Historique) sont masqués partout (CSS dans messenger.js : « .appheader .navbar »).
+  Pour les remettre : supprimer cette ligne.
+- Fichiers : mk-profil.js (nouveau), messenger.js, index.html (balise script), service-worker.js (cache v16 + mk-profil.js), functions/api/profile-update.js.
+- Photos : réutilisent les fonctions existantes (profile-photo, R2). Non testées avec le vrai serveur ici (test fait avec un faux serveur).

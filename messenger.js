@@ -46,8 +46,93 @@
   '#mkChat .mc-av{flex:none;width:40px;height:40px;border-radius:50%;background:#E7F3FF;display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden}',
   '#mkChat .mc-av img{width:100%;height:100%;object-fit:cover}',
   '#mkChat .mc-t{min-width:0}',
+  '#mkChat .mc-att,#mkChat .mc-mic{flex:none;width:40px;height:40px;border:none;background:none;color:#0084FF;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:50%}',
+  '#mkChat .mc-att:active,#mkChat .mc-mic:active{background:#F0F2F5}',
+  '#mkChat .mc-att svg,#mkChat .mc-mic svg{width:24px;height:24px}',
+  '#mkChat .mc-form.hastext .mc-mic{display:none}',
+  '#mkChat .mc-form:not(.hastext) .mc-send{display:none}',
+  '#mkChat .mc-rec{display:flex;align-items:center;gap:10px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #E4E6EB;background:#fff}',
+  '#mkChat .mc-rec b{font:700 15px "Inter",sans-serif;color:#1C1E21;min-width:38px}',
+  '#mkChat .mc-rs{flex:1;color:#65676B;font-size:13.5px}',
+  '#mkChat .mc-dot{flex:none;width:11px;height:11px;border-radius:50%;background:#E0245E;animation:mkblink 1s infinite}',
+  '@keyframes mkblink{50%{opacity:.25}}',
+  '#mkChat .mc-rx,#mkChat .mc-rok{flex:none;width:42px;height:42px;border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px}',
+  '#mkChat .mc-rx{background:#F0F2F5}',
+  '#mkChat .mc-rok{background:#0084FF;color:#fff}',
+  '#mkChat .mc-rok svg{width:22px;height:22px}',
+  '#mkChat .mc-img{display:block;max-width:100%;width:240px;max-height:320px;object-fit:cover;border-radius:12px;cursor:zoom-in;background:#D8DADF}',
+  '#mkChat .mc-cap{margin-top:5px}',
+  '#mkChat .mc-aud{display:block;width:230px;max-width:100%;height:40px}',
+  '#mkChat .mc-dur{display:block;font-size:11px;opacity:.75;margin-top:2px}',
+  '#mkChat .mc-pin{display:flex;align-items:center;gap:10px;padding:7px 14px;background:#FFF8E1;border-bottom:1px solid #F1E2A8;cursor:pointer}',
+  '#mkChat .mc-pin[hidden]{display:none}',
+  '#mkChat .mc-pin div{min-width:0}',
+  '#mkChat .mc-pin b{display:block;font:700 12px "Inter",sans-serif;color:#8A6D00}',
+  '#mkChat .mc-pin small{display:block;font-size:13px;color:#3B3B3B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+  '#mkChat .mc-r.mc-hl .mc-b{box-shadow:0 0 0 3px #FFD54F}',
+  '#mkChat .mc-q{display:block;margin:0 0 6px;padding:5px 8px;border-left:3px solid #0084FF;border-radius:6px;background:rgba(0,0,0,.07);cursor:pointer;white-space:normal}',
+  '#mkChat .mc-r.me .mc-q{border-left-color:#fff;background:rgba(255,255,255,.2)}',
+  '#mkChat .mc-poll{min-width:230px;max-width:100%}',
+  '#mkChat .mc-poll>b{display:block;font:700 15px "Inter",sans-serif;margin-bottom:2px}',
+  '#mkChat .mc-poll>small{display:block;font-size:11.5px;opacity:.7;margin-bottom:8px}',
+  '#mkChat .mc-po{position:relative;display:block;width:100%;text-align:left;border:1.5px solid #BFDCFF;background:#fff;color:#0F1B2D;border-radius:12px;padding:8px 10px;margin:0 0 6px;font:500 14px "Inter",sans-serif;cursor:pointer;overflow:hidden}',
+  '#mkChat .mc-po i{position:absolute;left:0;top:0;bottom:0;background:#DCEBFF;z-index:0;transition:width .25s}',
+  '#mkChat .mc-po span{position:relative;z-index:1;display:flex;gap:8px;justify-content:space-between;align-items:center}',
+  '#mkChat .mc-po em{font-style:normal;font-weight:700;color:#0A6CF0;white-space:nowrap}',
+  '#mkChat .mc-po.on{border-color:#0A6CF0;box-shadow:inset 0 0 0 1px #0A6CF0}',
+  '#mkChat .mc-po.on b::before{content:"✓ "}',
+  '#mkChat .mc-b a,#mkChat .mc-po{-webkit-tap-highlight-color:transparent}',
+  '#mkChat .mc-q b{display:block;font:700 12px "Inter",sans-serif;opacity:.9}',
+  '#mkChat .mc-q span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;opacity:.85}',
+  '#mkChat .mc-rp{cursor:pointer;font-size:11.5px;font-weight:600;opacity:.7;margin-right:8px;text-decoration:none!important;user-select:none;-webkit-user-select:none}',
+  '#mkChat .mc-rb{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#F0F2F5;border-top:1px solid #E4E6EB;border-left:4px solid #0084FF}',
+  '#mkChat .mc-rb div{flex:1;min-width:0}',
+  '#mkChat .mc-rb b{display:block;font:700 12.5px "Inter",sans-serif;color:#0A6CF0}',
+  '#mkChat .mc-rb span{display:block;font-size:13px;color:#3B3B3B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+  '#mkChat .mc-rb button{flex:none;width:32px;height:32px;border:none;border-radius:50%;background:#E4E6EB;cursor:pointer;font-size:14px}',
+  '#mkChat .mc-audx{font-size:13px;line-height:1.4}',
+  '#mkChat .mc-audx a{color:inherit;font-weight:700}',
+  '#mkImgView{position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}',
+  '#mkImgView img{max-width:100%;max-height:100%;object-fit:contain}',
+  '#mkImgView button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:40px;height:40px;border:none;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:20px;cursor:pointer}',
+
+     '#mkChat .mc-t{flex:1}',
+     '#mkChat .mc-opt{flex:none;width:40px;height:40px;border:none;background:none;color:#0A6CF0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}',
+     '#mkChat .mc-opt:active{background:#F0F2F5}',
+     '#mkChat .mc-opt svg{width:22px;height:22px}',
+     '#mkGopt{position:fixed;inset:0;z-index:100000;background:rgba(16,24,40,.45);display:flex;align-items:flex-end;justify-content:center}',
+     '#mkGopt .mg-sheet{width:100%;max-width:520px;max-height:82vh;overflow-y:auto;background:#fff;border-radius:20px 20px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));font-family:"Inter",sans-serif}',
+     '#mkGopt .mg-grab{width:40px;height:4px;border-radius:2px;background:#D0D4DA;margin:4px auto 10px}',
+     '#mkGopt h3{margin:0 0 8px;font:700 17px "Inter",sans-serif;color:#1C1E21}',
+     '#mkGopt .mg-it{display:flex;align-items:center;gap:14px;width:100%;border:none;background:none;text-align:left;padding:12px 4px;border-radius:12px;cursor:pointer;font:inherit}',
+     '#mkGopt .mg-it:active{background:#F0F2F5}',
+     '#mkGopt .mg-it i{flex:none;width:42px;height:42px;border-radius:50%;background:#F0F2F5;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px}',
+     '#mkGopt .mg-it b{display:block;font:600 15.5px "Inter",sans-serif;color:#1C1E21}',
+     '#mkGopt .mg-it small{display:block;font-size:12.5px;color:#65676B;margin-top:1px}',
+     '#mkGopt .mg-danger b{color:#D93025}',
+     '#mkGopt .mg-list{max-height:52vh;overflow-y:auto}',
+     '#mkGopt .mg-mb{display:flex;align-items:center;gap:12px;padding:8px 4px}',
+     '#mkGopt .mg-mb b{font:600 15px "Inter",sans-serif;color:#1C1E21}',
+     '#mkGopt .mg-mb em{font-style:normal;font-weight:500;color:#65676B}',
+     '#mkGopt .mg-pic{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font:700 16px "Inter",sans-serif}',
+     '#mkGopt .mg-empty,#mkGopt .mg-p{color:#65676B;font-size:14px;line-height:1.5;padding:10px 4px;margin:0}',
+     '#mkGopt .mg-rules{margin:4px 0 8px;padding-left:20px;color:#1C1E21;font-size:14.5px;line-height:1.55}',
+     '#mkGopt .mg-rules li{margin-bottom:6px}',
+     '#mkGopt .mg-btn,#mkGopt .mg-back{display:block;width:100%;border:none;border-radius:12px;padding:13px;margin-top:8px;font:700 15px "Inter",sans-serif;cursor:pointer}',
+     '#mkGopt .mg-back{background:#F0F2F5;color:#1C1E21}',
+     '#mkGopt .mg-btn{background:#D93025;color:#fff}',
   '#mkChat .mc-t b{display:block;font:700 16px "Inter",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
   '#mkChat .mc-t small{display:block;font-size:12px;color:#65676B}',
+  '#mkChat .mc-t small.on{color:#31A24C;font-weight:600}',
+  '#mkChat .mc-pic{position:relative}',
+  '#mkChat .mc-pic.on::after{content:"";position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;background:#31A24C;border:2px solid #fff}',
+  '#mkChat .mc-tm .mc-vu{font-weight:600;color:#0084FF}',
+  '#mkInbox .mk-new.mk-pres{background:#E7F3FF;color:#0A66C2;font-weight:600;font-size:13.5px}',
+  '#mkInbox .mk-prh{margin:2px 18px 8px;font-size:12px;color:#65676B}',
+  '#mkChat .mc-t small.on::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#31A24C;margin-right:5px;vertical-align:1px}',
+  '#mkGopt .mg-mb .mg-nm{flex:1;min-width:0}',
+  '#mkGopt .mg-mb .mg-pr{display:block;font:500 12px "Inter",sans-serif;color:#65676B}',
+  '#mkGopt .mg-mb .mg-pr.on{color:#31A24C;font-weight:600}',
   '#mkChat .mc-msgs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 10px 6px;display:flex;flex-direction:column;gap:3px;background:#fff}',
   '#mkChat .mc-day{align-self:center;font:600 12px "Inter",sans-serif;color:#65676B;margin:10px 0 6px}',
   '#mkChat .mc-r{display:flex;align-items:flex-end;gap:6px;max-width:100%}',
@@ -110,6 +195,14 @@
   '#mkInbox .mk-conv .mk-row{flex:1;min-width:0;padding-right:6px}',
   '#mkInbox .mk-act{flex:none;width:36px;height:40px;border:none;background:none;font-size:16px;cursor:pointer;opacity:.4}',
   '#mkInbox .mk-act.on{opacity:1}',
+  '#mkInbox .mk-idc{margin:8px 16px;padding:12px 14px;border-radius:16px;background:#EAF3FF;color:#0F1B2D;display:flex;align-items:center;gap:10px}',
+  '#mkInbox .mk-idc div{flex:1;min-width:0;font-size:12.5px;line-height:1.35;color:#4B5B73}',
+  '#mkInbox .mk-idc b{display:block;font:700 17px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.04em;color:#0A4FC4}',
+  '#mkInbox .mk-idc button{flex:none;border:none;border-radius:14px;background:#0A6CF0;color:#fff;font:700 12.5px "Inter",sans-serif;padding:8px 12px;cursor:pointer}',
+  '#mkGopt .mg-in{width:100%;box-sizing:border-box;border:1.5px solid #D0D7E6;border-radius:12px;padding:12px;font:500 15px "Inter",sans-serif;margin:4px 0 8px}',
+  '#mkGopt .mg-go{flex:none;margin-left:auto;border:none;border-radius:14px;background:#0A6CF0;color:#fff;font:700 13px "Inter",sans-serif;padding:8px 14px;cursor:pointer}',
+  '#mkGopt .mg-mb[data-id]{cursor:pointer}',
+  '#mkChat [data-dm]{cursor:pointer}',
   '.hp-head .mk-burger{font-size:22px;flex:none}',
   '#mkInbox h1.mk-brand{color:#0084FF}',
   '#mkInbox .mk-top{min-height:44px}',
@@ -147,7 +240,196 @@
   '#mkChat .mc-b .mc-sn{display:block;font:700 12.5px "Inter",sans-serif;margin-bottom:2px}',
   '#mkChat .mc-b .mc-sn i{font-style:normal;background:#0084FF;color:#fff;border-radius:8px;padding:1px 6px;margin-left:4px;font-size:10px}',
   '#mkChat .mc-r.me .mc-b .mc-sn{color:#fff;opacity:.95}',
-  '#mkInbox .mk-burger-btn{flex:none}'
+  '#mkInbox .mk-burger-btn{flex:none}',
+  /* ===== BULLES REDESSINÉES (12/2026) — chat de Mr KINVOS + groupe + admin ===== */
+  '.hp-msgs,#mkChat .mc-msgs{background:linear-gradient(180deg,#F4F8FF 0%,#EEF3FB 100%)!important;gap:5px!important;padding:14px 12px 8px!important}',
+  '.hp-m,#mkChat .mc-b{font-size:15px!important;line-height:1.45!important;padding:10px 14px 7px!important;border-radius:20px!important;letter-spacing:.005em;transition:box-shadow .2s}',
+  /* Mr KINVOS (IA) et collègues : carte blanche douce, petite queue en bas à gauche */
+  '.hp-m.bot,#mkChat .mc-r:not(.me):not(.adm) .mc-b{background:linear-gradient(180deg,#FFFFFF 0%,#F5F8FD 100%)!important;color:#0F1B2D!important;border-bottom-left-radius:6px!important;box-shadow:0 1px 2px rgba(16,38,63,.06),0 6px 16px rgba(16,38,63,.07),inset 0 0 0 1px #E3EAF5!important}',
+  '.hp-m.bot b{color:#0A4FC4}',
+  '.hp-m.bot a.hp-lnk,#mkChat .mc-r:not(.me) .mc-b a{color:#0A6CF0!important}',
+  /* Mes messages : dégradé bleu brillant, queue en bas à droite */
+  '.hp-m.me,#mkChat .mc-r.me .mc-b{background:linear-gradient(135deg,#34A8FF 0%,#0A6CF0 55%,#0652CC 100%)!important;color:#fff!important;border-bottom-right-radius:6px!important;box-shadow:0 6px 16px rgba(10,108,240,.30),inset 0 1px 0 rgba(255,255,255,.28)!important}',
+  '.hp-m.me .hp-tm,#mkChat .mc-r.me .mc-tm{color:#fff!important;opacity:.78!important}',
+  /* Administrateur : bulle dorée-bleutée avec liseré */
+  '#mkChat .mc-r.adm .mc-b{background:linear-gradient(180deg,#EAF4FF 0%,#DCEBFF 100%)!important;color:#0F1B2D!important;border:none!important;border-bottom-left-radius:6px!important;box-shadow:0 6px 16px rgba(10,108,240,.14),inset 0 0 0 1.5px #9CCBFF!important}',
+  /* messages à la suite du même auteur : coins resserrés */
+  '.hp-m.me + .hp-m.me,#mkChat .mc-r.me + .mc-r.me .mc-b{border-top-right-radius:8px!important}',
+  '.hp-row + .hp-row .hp-m.bot,#mkChat .mc-r:not(.me) + .mc-r:not(.me) .mc-b{border-top-left-radius:8px!important}',
+  /* heure, jour, nom */
+  '.hp-tm,#mkChat .mc-tm{font-size:10.5px!important;font-weight:600;letter-spacing:.02em}',
+  '.hp-day,#mkChat .mc-day{background:rgba(255,255,255,.85)!important;color:#5B6B82!important;border-radius:14px!important;padding:4px 14px!important;box-shadow:0 1px 3px rgba(16,38,63,.08);font:600 11.5px Inter,system-ui,sans-serif!important;margin:12px 0 6px!important}',
+  '#mkChat .mc-b .mc-sn{font-size:12px!important;letter-spacing:.01em}',
+  '#mkChat .mc-pic{width:30px!important;height:30px!important;box-shadow:0 2px 6px rgba(16,38,63,.22)}',
+  '.hp-row .hp-av{width:30px!important;height:30px!important;box-shadow:0 2px 6px rgba(16,38,63,.22)!important}',
+  /* photos dans les bulles */
+  '.hp-m .hp-pic{border-radius:14px!important;margin-bottom:6px;box-shadow:0 2px 8px rgba(0,0,0,.18)}',
+  /* boutons d’action et questions rapides : pastilles */
+  '.hp-go,.hp-chip{border:none!important;background:#fff!important;color:#0A6CF0!important;box-shadow:0 1px 2px rgba(16,38,63,.08),inset 0 0 0 1.5px #BFDCFF!important;border-radius:20px!important;padding:8px 14px!important;font-weight:700!important;transition:transform .12s,box-shadow .12s}',
+  '.hp-go:active,.hp-chip:active{transform:scale(.96);background:#EAF3FF!important}',
+  '.hp-go.wa{color:#128C4A!important;box-shadow:0 1px 2px rgba(16,38,63,.08),inset 0 0 0 1.5px #A8E0C3!important}',
+  '.hp-dl{background:linear-gradient(135deg,#34A8FF,#0A6CF0)!important;border-radius:20px!important;box-shadow:0 4px 12px rgba(10,108,240,.3)}',
+  '.hp-fb button{border:none!important;background:#EEF3FB!important;border-radius:14px!important;padding:3px 10px!important}',
+  /* « Mr KINVOS écrit… » : vraie bulle avec 3 points animés */
+  '.hp-typing{display:inline-flex!important;align-items:center;gap:8px;align-self:flex-start;background:#fff;border-radius:20px 20px 20px 6px;padding:9px 14px!important;font:600 12px Inter,system-ui,sans-serif!important;color:#5B6B82!important;box-shadow:0 1px 2px rgba(16,38,63,.06),0 6px 16px rgba(16,38,63,.07),inset 0 0 0 1px #E3EAF5}',
+  '.hp-typing::after{content:\"\";width:6px;height:6px;border-radius:50%;background:#0A6CF0;box-shadow:11px 0 0 #6FB1FF,22px 0 0 #B9D9FF;animation:mkDots 1s infinite ease-in-out;margin-right:22px}',
+  '@keyframes mkDots{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(-3px);opacity:1}}',
+  '@media (prefers-reduced-motion:reduce){.hp-typing::after{animation:none}}',
+  /* zone d’écriture : capsule flottante + bouton d’envoi dégradé */
+  '.hp-form,#mkChat .mc-form{background:linear-gradient(180deg,rgba(238,243,251,0),#EEF3FB 35%)!important;gap:8px!important;padding:8px 12px calc(10px + env(safe-area-inset-bottom))!important}',
+  '.hp-form textarea,#mkChat .mc-form textarea{background:#fff!important;border-radius:22px!important;padding:11px 16px!important;box-shadow:0 2px 10px rgba(16,38,63,.10),inset 0 0 0 1px #E3EAF5!important;transition:box-shadow .15s}',
+  '.hp-form textarea:focus,#mkChat .mc-form textarea:focus{box-shadow:0 2px 12px rgba(10,108,240,.18),inset 0 0 0 1.5px #5AA9FF!important}',
+  '.hp-send,#mkChat .mc-send{background:linear-gradient(135deg,#34A8FF,#0A6CF0)!important;color:#fff!important;width:44px!important;height:44px!important;border-radius:50%!important;box-shadow:0 4px 12px rgba(10,108,240,.35);transition:transform .12s}',
+  '.hp-send:active,#mkChat .mc-send:active{transform:scale(.92)}',
+  '.hp-send:disabled,#mkChat .mc-send:disabled{background:#C9D3E0!important;box-shadow:none;opacity:1!important}',
+  '.hp-att{background:#fff!important;box-shadow:0 2px 8px rgba(16,38,63,.10)}',
+  /* en-têtes du chat : léger relief */
+  '.hp-head,#mkChat .mc-head{box-shadow:0 2px 12px rgba(16,38,63,.07)!important;border-bottom:none!important}',
+  /* ===== En-tête Mr KINVOS des écrans classiques (Profil, Mes achats…) ===== */
+  '.mk-ch{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 14px 9px 6px;background:#fff;box-shadow:0 2px 12px rgba(16,38,63,.08);position:relative;z-index:2}',
+  '.mk-ch .mk-chb{flex:none;width:40px;height:40px;border:none;background:none;color:#0A6CF0;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer}',
+  '.mk-ch .mk-chb:active{background:#EEF3FB}',
+  '.mk-ch .mk-chb svg{width:26px;height:26px}',
+  '.mk-ch .mk-cha{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;box-shadow:0 2px 8px rgba(10,108,240,.25)}',
+  '.mk-ch .mk-cha img{width:100%;height:100%;object-fit:cover;display:block}',
+  '.mk-ch .mk-cht{min-width:0}',
+  '.mk-ch .mk-cht b{display:block;font:800 17px Poppins,Inter,sans-serif;color:#0F1B2D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+  '.mk-ch .mk-cht small{display:block;font:500 12px Inter,sans-serif;color:#5B6B82}',
+  '.marquee-band{display:none!important}',
+  '.appheader .navbar{display:none!important}'
+  ].join('\n');
+  /* ===== REFONTE DESIGN 12/2026 (une ligne de CSS par ligne ; pour annuler : supprimer ce bloc) ===== */
+  css += '\n' + [
+  "/* ===== REFONTE DESIGN 12/2026 : onglets Conversation / Team / Notifications / Menu, barre du bas, profil, fenêtres ===== */",
+  ":root{--mk-ink:#0E1B33;--mk-mut:#5E6C84;--mk-soft:#7A89A3;--mk-line:#E6ECF5;--mk-bg:#F3F6FC;--mk-b1:#34A8FF;--mk-b2:#0A6CF0;--mk-b3:#0646B8;--mk-ok:#1FA463;--mk-sh1:0 1px 2px rgba(14,27,51,.05),0 6px 18px rgba(14,27,51,.06);--mk-sh2:0 10px 26px rgba(10,108,240,.28)}",
+  "/* ---------- Écran des onglets ---------- */",
+  "#mkInbox{background:var(--mk-bg);color:var(--mk-ink)}",
+  "#mkInbox::before{content:\"\";position:absolute;left:0;right:0;top:0;height:240px;pointer-events:none;background:radial-gradient(110% 100% at 90% -10%,#CFE3FF 0%,rgba(207,227,255,0) 62%),radial-gradient(80% 90% at 0% 0%,#E6F0FF 0%,rgba(230,240,255,0) 70%)}",
+  "#mkInbox .mk-wrap{position:relative;background:transparent;max-width:680px}",
+  "#mkInbox .mk-top{padding:calc(14px + env(safe-area-inset-top)) 18px 8px;gap:12px;min-height:58px}",
+  "#mkInbox h1{font:800 28px/1.1 Poppins,Inter,sans-serif;letter-spacing:-.02em;color:var(--mk-ink)}",
+  "#mkInbox h1.mk-brand{background:linear-gradient(120deg,#0646B8,#0A6CF0 45%,#34A8FF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}",
+  "#mkInbox .mk-ic{width:42px;height:42px;background:#fff;font-size:18px;box-shadow:var(--mk-sh1);transition:transform .12s}",
+  "#mkInbox .mk-ic:active{transform:scale(.92)}",
+  "#mkInbox .mk-search{margin:6px 16px;height:46px;padding:0 16px;border-radius:16px;background:#fff;box-shadow:var(--mk-sh1),inset 0 0 0 1px var(--mk-line);transition:box-shadow .15s}",
+  "#mkInbox .mk-search:focus-within{box-shadow:0 6px 20px rgba(10,108,240,.16),inset 0 0 0 1.5px #5AA9FF}",
+  "#mkInbox .mk-search input{font:500 15.5px Inter,sans-serif}",
+  "#mkInbox .mk-body{padding-bottom:14px}",
+  "/* raccourcis (tâches rapides) */",
+  "#mkInbox .mk-story{gap:10px;padding:10px 16px 12px;scroll-snap-type:x proximity;scroll-padding:0 16px}",
+  "#mkInbox .mk-st{width:84px;padding:12px 4px 10px;border-radius:20px;background:#fff;scroll-snap-align:start;font:600 11px/1.22 Inter,sans-serif;color:var(--mk-ink);overflow-wrap:anywhere;box-shadow:var(--mk-sh1),inset 0 0 0 1px var(--mk-line);transition:transform .12s}",
+  "#mkInbox .mk-st:active{transform:scale(.95)}",
+  "#mkInbox .mk-st i{width:46px;height:46px;margin-bottom:8px;font-size:23px;background:linear-gradient(145deg,#EAF3FF,#D2E5FF);box-shadow:none}",
+  "#mkInbox .mk-st:active i{background:#D2E5FF}",
+  "/* boutons principaux */",
+  "#mkInbox .mk-new{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 32px);margin:8px 16px 10px;padding:14px;border-radius:18px;background:linear-gradient(135deg,var(--mk-b1),var(--mk-b2) 55%,var(--mk-b3));box-shadow:var(--mk-sh2),inset 0 1px 0 rgba(255,255,255,.3);font:700 15px Inter,sans-serif;letter-spacing:.01em;transition:transform .12s}",
+  "#mkInbox .mk-new:active{transform:scale(.98)}",
+  "#mkInbox .mk-new.mk-pres{margin-top:0;padding:11px;background:#fff;color:var(--mk-b2);box-shadow:var(--mk-sh1),inset 0 0 0 1.5px #CFE3FF;font:600 13.5px Inter,sans-serif}",
+  "/* lignes de discussion = cartes */",
+  "#mkInbox .mk-row{position:relative;width:calc(100% - 24px);margin:6px 12px;gap:14px;padding:12px 14px;border-radius:20px;background:#fff;box-shadow:var(--mk-sh1);transition:transform .12s,background .12s}",
+  "#mkInbox .mk-row:active{background:#F5F9FF;transform:scale(.985)}",
+  "#mkInbox .mk-row.un{background:linear-gradient(90deg,#EAF3FF,#fff 70%)}",
+  "#mkInbox .mk-conv{margin:6px 12px;padding:0 6px 0 0;border-radius:20px;background:#fff;box-shadow:var(--mk-sh1)}",
+  "#mkInbox .mk-conv .mk-row{width:auto;margin:0;border-radius:20px;background:transparent;box-shadow:none}",
+  "#mkInbox .mk-conv .mk-row:active{transform:none;background:#F5F9FF}",
+  "#mkInbox .mk-conv.mk-grp{padding-right:12px}",
+  "#mkInbox .mk-av,#mkInbox .mk-av img,#mkInbox .mk-av .mk-ph{width:54px;height:54px}",
+  "#mkInbox .mk-av img,#mkInbox .mk-av .mk-ph{background:linear-gradient(145deg,#EAF3FF,#D2E5FF);box-shadow:0 0 0 2.5px #fff,0 0 0 4px #CFE3FF}",
+  "#mkInbox .mk-av .mk-dot{width:14px;height:14px;right:0;bottom:0;background:var(--mk-ok);border:2.5px solid #fff;box-shadow:0 0 0 3px rgba(31,164,99,.2)}",
+  "#mkInbox .mk-nm{font:700 15.5px Inter,sans-serif;color:var(--mk-ink)}",
+  "#mkInbox .mk-pv{margin-top:3px;font:400 13.5px Inter,sans-serif;color:var(--mk-mut)}",
+  "#mkInbox .mk-row.un .mk-nm{color:var(--mk-ink)}",
+  "#mkInbox .mk-row.un .mk-pv{color:var(--mk-ink);font-weight:600}",
+  "#mkInbox .mk-bd{min-width:22px;height:22px;border-radius:11px;background:linear-gradient(135deg,var(--mk-b1),var(--mk-b2));font:800 11.5px/22px Inter,sans-serif;box-shadow:0 3px 8px rgba(10,108,240,.35)}",
+  "#mkInbox .mk-un{width:12px;height:12px;background:var(--mk-b2);box-shadow:0 0 0 4px rgba(10,108,240,.16)}",
+  "#mkInbox .mk-act{opacity:.45}",
+  "#mkInbox .mk-join{border-radius:16px;padding:10px 18px;background:linear-gradient(135deg,var(--mk-b1),var(--mk-b2));box-shadow:0 4px 12px rgba(10,108,240,.3)}",
+  "/* titres de section */",
+  "#mkInbox .mk-gt{padding:18px 20px 6px;font:700 11.5px Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mk-soft)}",
+  "#mkInbox .mk-gt[style]{padding:24px 20px 4px;font:800 18px/1.2 Poppins,Inter,sans-serif!important;letter-spacing:-.01em!important;text-transform:none!important;color:var(--mk-ink)!important}",
+  "#mkInbox hr{height:0;margin:0;border:none}",
+  "/* carte identifiant (Team) */",
+  "#mkInbox .mk-idc{margin:8px 12px;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,#fff,#E9F2FF);box-shadow:var(--mk-sh1),inset 0 0 0 1px #D6E6FF}",
+  "#mkInbox .mk-idc div{font-size:12.5px;line-height:1.4;color:var(--mk-mut)}",
+  "#mkInbox .mk-idc b{margin:3px 0 4px;font:700 20px \"IBM Plex Mono\",ui-monospace,monospace;letter-spacing:.08em;color:var(--mk-b3)}",
+  "#mkInbox .mk-idc button{padding:9px 14px;border-radius:12px;background:linear-gradient(135deg,var(--mk-b1),var(--mk-b2));box-shadow:0 4px 10px rgba(10,108,240,.28)}",
+  "#mkInbox .mk-prh{margin:2px 22px 10px;font-size:12px;line-height:1.45;color:var(--mk-mut)}",
+  "/* menu : carte profil + groupes de réglages */",
+  "#mkInbox .mk-pcard{position:relative;overflow:hidden;width:calc(100% - 24px);margin:8px 12px 4px;padding:18px 16px;border-radius:24px;background:linear-gradient(135deg,#1B7FF2 0%,#0A5AD6 55%,#0A3FA3 100%);box-shadow:0 14px 30px rgba(10,90,214,.32);color:#fff;transition:transform .12s}",
+  "#mkInbox .mk-pcard:active{background:linear-gradient(135deg,#1B7FF2 0%,#0A5AD6 55%,#0A3FA3 100%);transform:scale(.985)}",
+  "#mkInbox .mk-pcard::before{content:\"\";position:absolute;right:-46px;top:-56px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.26),rgba(255,255,255,0) 70%)}",
+  "#mkInbox .mk-pcard::after{content:\"\";position:absolute;left:-30px;bottom:-70px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(0,0,0,.2),rgba(0,0,0,0) 70%)}",
+  "#mkInbox .mk-pcard>*{position:relative;z-index:1}",
+  "#mkInbox .mk-pph{width:72px;height:72px;background:rgba(255,255,255,.18);box-shadow:0 0 0 3px rgba(255,255,255,.9),0 6px 16px rgba(0,0,0,.22)}",
+  "#mkInbox .mk-pnm{color:#fff;font:800 19px/1.2 Poppins,Inter,sans-serif}",
+  "#mkInbox .mk-psub{color:rgba(255,255,255,.84)}",
+  "#mkInbox .mk-plk{display:inline-block;margin-top:9px;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.2);color:#fff;font:700 12.5px Inter,sans-serif}",
+  "#mkInbox .mk-card{margin:6px 12px;border-radius:20px;background:#fff;box-shadow:var(--mk-sh1);overflow:hidden}",
+  "#mkInbox .mk-it{position:relative;gap:14px;padding:12px 16px;background:#fff;font:600 15px Inter,sans-serif;color:var(--mk-ink);transition:background .12s}",
+  "#mkInbox .mk-it:active{background:#F5F9FF}",
+  "#mkInbox .mk-it i{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:#EAF3FF;font-size:19px}",
+  "#mkInbox .mk-it + .mk-it::before{content:\"\";position:absolute;top:0;left:68px;right:0;border-top:1px solid #EEF2F8}",
+  "#mkInbox .mk-body>.mk-it{width:calc(100% - 24px);margin:6px 12px;border-radius:18px;box-shadow:var(--mk-sh1)}",
+  "#mkInbox .mk-card .mk-it:nth-child(4n+2) i{background:#FFF3DF}",
+  "#mkInbox .mk-card .mk-it:nth-child(4n+3) i{background:#E6F7EE}",
+  "#mkInbox .mk-card .mk-it:nth-child(4n+4) i{background:#F2EAFE}",
+  "#mkInbox .mk-it .mk-ar{font-size:22px;font-weight:400;color:#B3BFD3}",
+  "#mkInbox .mk-it.mk-out{color:#E41E3F}",
+  "#mkInbox .mk-it.mk-out i{background:#FFEAEE}",
+  "/* états vides */",
+  "#mkInbox .mk-empty{margin:18px 16px;padding:30px 20px;border-radius:22px;background:#fff;box-shadow:var(--mk-sh1);font:500 14px/1.5 Inter,sans-serif;color:var(--mk-mut)}",
+  "#mkInbox .mk-empty i{display:flex;align-items:center;justify-content:center;width:64px;height:64px;margin:0 auto 12px;border-radius:50%;background:linear-gradient(145deg,#EAF3FF,#D2E5FF);font-style:normal;font-size:28px}",
+  "#mkInbox .mk-empty b{display:block;margin-bottom:4px;font:700 16px Poppins,Inter,sans-serif;color:var(--mk-ink)}",
+  "/* ---------- Barre d'onglets du bas ---------- */",
+  "#mkBar{padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:none;box-shadow:0 -1px 0 rgba(14,27,51,.06),0 -10px 30px rgba(14,27,51,.07)}",
+  "#mkBar .mk-tab{gap:3px;font:600 10.5px/1.15 Inter,sans-serif;color:var(--mk-soft);transition:color .2s}",
+  "#mkBar .mk-tab span{display:flex;align-items:center;justify-content:center;width:60px;height:32px;border-radius:16px;transition:background .25s,transform .2s}",
+  "#mkBar .mk-tab.on{color:var(--mk-b2);font-weight:800}",
+  "#mkBar .mk-tab.on span{background:linear-gradient(135deg,#E3EFFF,#D0E4FF);box-shadow:inset 0 0 0 1px rgba(10,108,240,.08)}",
+  "#mkBar .mk-tab:active span{transform:scale(.92)}",
+  "#mkBar .mk-tab em{top:-3px;left:auto;right:5px;min-width:18px;height:18px;border-radius:9px;background:linear-gradient(135deg,#FF6A6A,#E41E3F);box-shadow:0 0 0 2px #fff,0 3px 8px rgba(228,30,63,.35);font:800 10.5px/18px Inter,sans-serif}",
+  "/* ---------- En-têtes du chat ---------- */",
+  ".hp-head .hp-av,#mkChat .mc-av{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #BFDCFF!important}",
+  ".hp-head b,#mkChat .mc-t b{font:700 16px Poppins,Inter,sans-serif!important;color:var(--mk-ink)}",
+  "#mkChat .mc-pin{background:linear-gradient(90deg,#FFF8E1,#FFFBEF);border-bottom:none;box-shadow:0 2px 8px rgba(138,109,0,.08)}",
+  "#mkChat .mc-rb{background:#fff;border-top:none;border-left:4px solid var(--mk-b2);border-radius:14px 14px 0 0;box-shadow:0 -4px 14px rgba(14,27,51,.06)}",
+  ".hp-head .mk-newc{background:linear-gradient(135deg,var(--mk-b1),var(--mk-b2));box-shadow:0 4px 10px rgba(10,108,240,.3)}",
+  "/* ---------- Fenêtres du bas (options, membres, recherche) ---------- */",
+  "#mkGopt{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}",
+  "#mkGopt .mg-sheet{padding:10px 18px calc(20px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;box-shadow:0 -12px 40px rgba(14,27,51,.22)}",
+  "#mkGopt .mg-grab{width:44px;height:5px;background:#D5DCE8}",
+  "#mkGopt h3{margin:6px 0 10px;font:800 19px Poppins,Inter,sans-serif;color:var(--mk-ink)}",
+  "#mkGopt .mg-it{padding:12px 8px;border-radius:16px}",
+  "#mkGopt .mg-it i{border-radius:14px;background:#EAF3FF}",
+  "#mkGopt .mg-in{border:none;background:#F0F4FA;border-radius:14px;box-shadow:inset 0 0 0 1px var(--mk-line)}",
+  "#mkGopt .mg-in:focus{outline:none;background:#fff;box-shadow:inset 0 0 0 1.5px #5AA9FF}",
+  "#mkGopt .mg-go{background:linear-gradient(135deg,var(--mk-b1),var(--mk-b2));box-shadow:0 4px 10px rgba(10,108,240,.28)}",
+  "#mkGopt .mg-back{border-radius:14px;background:#EEF3FB;color:var(--mk-ink)}",
+  "#mkGopt .mg-btn{border-radius:14px}",
+  "/* ---------- Profil ---------- */",
+  "body #mkProf,body #mkProf .mkp-wrap{background:var(--mk-bg)}",
+  "body #mkProf .mkp-head b{font:800 18px Poppins,Inter,sans-serif;color:var(--mk-ink)}",
+  "body #mkProf .mkp-hero{border-radius:0 0 28px 28px;box-shadow:var(--mk-sh1)}",
+  "body #mkProf .mkp-cover{height:132px}",
+  "body #mkProf .mkp-cover::after{content:\"\";position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;background:radial-gradient(circle at 88% 0%,rgba(255,255,255,.28),transparent 55%),radial-gradient(circle at 0% 100%,rgba(0,0,0,.2),transparent 55%)}",
+  "body #mkProf .mkp-cbtn{z-index:2}",
+  "body #mkProf .mkp-av{box-shadow:0 0 0 2px #CFE3FF,0 10px 24px rgba(10,108,240,.28)}",
+  "body #mkProf .mkp-bar{height:8px}",
+  "body #mkProf .mkp-bar i{height:8px;background:linear-gradient(90deg,var(--mk-b1),var(--mk-b2),var(--mk-b3))}",
+  "body #mkProf .mkp-card{margin:0 12px 12px;padding:16px 16px 8px;border-radius:22px;box-shadow:var(--mk-sh1)}",
+  "body #mkProf .mkp-card h3::before{content:\"\";display:inline-block;width:4px;height:15px;margin-right:8px;border-radius:2px;vertical-align:-2px;background:linear-gradient(var(--mk-b1),var(--mk-b3))}",
+  "body #mkProf .mkp-f input,body #mkProf .mkp-f select,body #mkProf .mkp-f textarea{border-radius:14px;background:#F2F6FC}",
+  "body #mkProf .mkp-out{border-radius:16px;box-shadow:var(--mk-sh1)}",
+  "body #mkProf .mkp-foot{background:linear-gradient(180deg,rgba(243,246,252,0),var(--mk-bg) 30%)}",
+  "body #mkProf .mkp-save{border-radius:18px;background:linear-gradient(135deg,var(--mk-b1),var(--mk-b2) 55%,var(--mk-b3));box-shadow:var(--mk-sh2)}",
+  "/* ---------- Écran de connexion par email ---------- */",
+  ".mk-panel{padding:8px 2px}",
+  ".mk-panel p{color:var(--mk-mut)}",
+  ".mk-panel label{font:700 12.5px Inter,sans-serif;color:var(--mk-ink);letter-spacing:.01em}",
+  ".mk-panel input{padding:13px 14px;border:none;border-radius:14px;background:#F2F6FC;box-shadow:inset 0 0 0 1px var(--mk-line);transition:box-shadow .15s,background .15s}",
+  ".mk-panel input:focus{outline:none;background:#fff;box-shadow:0 0 0 4px rgba(10,108,240,.12),inset 0 0 0 1.5px #5AA9FF}",
+  ".mk-panel button:not([hidden]){border-radius:16px;font-weight:700}",
+  "@media (prefers-reduced-motion:reduce){#mkInbox *,#mkBar *{transition:none!important}}"
   ].join('\n');
   var st = document.createElement('style'); st.id = 'mkCss'; st.textContent = css; document.head.appendChild(st);
 
@@ -191,7 +473,7 @@
   };
   function barHtml(){
     var un = false; try{ un = !!fpbHelpUnread; }catch(e){}
-    var team = ru('group') + ru('admin');
+    var team = ru('group') + ru('admin') + dmUnread();
     var act = document.getElementById('mkChat') ? 'team' : (document.getElementById('hpOv') ? 'chat' : tab);
     return [['chat','Conversation Mr KINVOS',un ? 1 : 0], ['team','Team Mr KINVOS',team], ['notif','Notifications',team + (un ? 1 : 0)], ['menu','Menu',0]].map(function(t){
       return '<button type="button" class="mk-tab' + (act === t[0] ? ' on' : '') + '" onclick="mkBarGo(\'' + t[0] + '\')"><span><svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true">' + ICO[t[0]] + '</svg>' + (t[2] ? '<em>' + (t[2] > 9 ? '9+' : t[2]) + '</em>' : '') + '</span>' + t[1] + '</button>';
@@ -207,6 +489,77 @@
   window.addEventListener('resize', function(){ try{ updateBar(); }catch(e){} });
   if(window.visualViewport) visualViewport.addEventListener('resize', function(){ document.body.classList.toggle('mk-kb', visualViewport.height < window.innerHeight * 0.75); });
   function mrRow(p, un){ return rowHtml({ name:'Mr KINVOS', img:'mr-kinvos.jpg', online:true, prev:p.txt, when:when(p.t), unread:un, act:'mkAsk(\'\')' }); }
+  /* ===== Discussions privées entre enseignants ===== */
+  var dmNames = {};
+  function dmList(){ var l = (sum && sum.dms) || []; l.forEach(function(d){ dmNames[d.id] = d.name; }); return l; }
+  function dmUnread(){ return dmList().reduce(function(a, d){ return a + (d.unread || 0); }, 0); }
+  function dmRows(onlyUnread){
+    return dmList().filter(function(d){ return !onlyUnread || d.unread; }).sort(function(a, b){ return ((b.last && b.last.ts) || 0) - ((a.last && a.last.ts) || 0); }).map(function(d){
+      return rowHtml({ name:d.name, ic:esc(String(d.name || '?').charAt(0).toUpperCase()), prev: d.last ? (d.last.mine ? 'Toi : ' : '') + d.last.text.replace(/\s+/g, ' ') : 'Dis bonjour 👋', when: d.last ? when(d.last.ts) : '', online:presOn(liveAgo(d.ago, sum && sum.at)), unread:d.unread, badge:d.unread, act:'mkOpenRoom(\'dm:' + d.id + '\')' });
+    }).join('');
+  }
+  function idCard(){
+    var id = (sum && sum.uid) || '';
+    return '<div class="mk-idc"><div>Mon identifiant<b>' + esc(id || '…') + '</b>Partage-le : tes collègues peuvent te retrouver avec. Seul l’administrateur peut le modifier.</div>'
+      + (id ? '<button type="button" onclick="mkCopyId()">Copier</button>' : '') + '</div>'
+      + '<button type="button" class="mk-new" onclick="mkFindTeacher()">＋ Ajouter un enseignant</button>'
+      + '<button type="button" class="mk-new mk-pres" onclick="mkPresToggle()">' + (sum && sum.hidden ? '👁️ Statut en ligne masqué · Afficher' : '🟢 Statut en ligne visible · Masquer') + '</button>'
+      + '<div class="mk-prh">' + (sum && sum.hidden ? 'Personne ne voit quand tu es en ligne, ni « écrit… » ni « Vu ». Tu ne vois pas non plus ceux des autres.' : 'Tes collègues voient quand tu es en ligne, quand tu écris et quand tu as lu leur message.') + '</div>';
+  }
+  window.mkPresToggle = function(){
+    var want = !(sum && sum.hidden);
+    api('presence-set', { hidden:want }).then(function(j){
+      if(!(j && j.ok)){ alert('Impossible. Vérifie ta connexion.'); return; }
+      if(sum) sum.hidden = want; gClose();
+      var b = document.getElementById('mkInbox'), s = session(); if(b && s) paint(b, s);
+      refreshSummary();
+    }).catch(function(){ alert('Impossible. Vérifie ta connexion.'); });
+  };
+  window.mkCopyId = function(){
+    var id = (sum && sum.uid) || ''; if(!id) return;
+    try{ navigator.clipboard.writeText(id).then(function(){ alert('Identifiant copié : ' + id); }, function(){ prompt('Ton identifiant :', id); }); }catch(e){ prompt('Ton identifiant :', id); }
+  };
+  window.mkFindTeacher = function(){
+    gSheet('Ajouter un enseignant', '<p class="mg-p">Écris son identifiant (ex. MK-7K3P9Q) ou son nom (s’il est dans le groupe).</p><input class="mg-in" id="mgQ" type="search" placeholder="Identifiant ou nom" autocomplete="off" oninput="mkFindGo(this.value)"><div class="mg-list" id="mgRes"></div><button type="button" class="mg-back" onclick="mkGClose()">Fermer</button>');
+    var q = document.getElementById('mgQ'); if(q) q.focus();
+  };
+  var findT = null;
+  window.mkFindGo = function(v){
+    clearTimeout(findT); var box = document.getElementById('mgRes'); if(!box) return;
+    v = String(v || '').trim();
+    if(v.length < 3){ box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="mg-empty">Recherche…</div>';
+    findT = setTimeout(function(){
+      api('find', { q:v }).then(function(j){
+        var b = document.getElementById('mgRes'); if(!b) return; var fAt = Date.now();
+        if(!(j && j.ok)){ b.innerHTML = '<div class="mg-empty">' + esc((j && j.error) || 'Recherche impossible. Vérifie ta connexion.') + '</div>'; return; }
+        b.innerHTML = (j.results || []).map(function(r){
+          return '<div class="mg-mb"><span class="mg-pic" style="background:' + colorFor(r.name) + '">' + esc(r.name.charAt(0).toUpperCase()) + '</span><b>' + esc(r.name) + '<br><em>' + esc(r.id) + '</em>' + (presTxt(liveAgo(r.ago, fAt)) ? '<small class="mg-pr' + (presOn(liveAgo(r.ago, fAt)) ? ' on' : '') + '">' + presTxt(liveAgo(r.ago, fAt)) + '</small>' : '') + '</b><button type="button" class="mg-go" data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '" onclick="mkDmGo(this)">' + (r.contact ? 'Ouvrir' : 'Écrire') + '</button></div>';
+        }).join('') || '<div class="mg-empty">Aucun enseignant trouvé. Vérifie l’identifiant, ou rejoins le groupe pour chercher par nom.</div>';
+      }).catch(function(){ var b = document.getElementById('mgRes'); if(b) b.innerHTML = '<div class="mg-empty">Recherche impossible. Vérifie ta connexion.</div>'; });
+    }, 350);
+  };
+  /* Ajoute l'enseignant aux contacts puis ouvre la discussion privée (depuis la recherche, la liste des membres ou un message du groupe). */
+  window.mkDmGo = function(el){
+    var id = el && el.getAttribute('data-id'); if(!id) return;
+    if(sum && sum.uid === id) return;
+    api('contact-add', { uid:id }).then(function(j){
+      if(j && j.ok && j.contact){ dmNames[j.contact.id] = j.contact.name; gClose(); window.mkOpenRoom('dm:' + j.contact.id); refreshSummary(); }
+      else alert((j && j.error) || 'Impossible d’ajouter cet enseignant. Vérifie ta connexion.');
+    }).catch(function(){ alert('Impossible d’ajouter cet enseignant. Vérifie ta connexion.'); });
+  };
+  window.mkDmOpts = function(){
+    if(!cur || cur.room.indexOf('dm:') !== 0) return;
+    var id = cur.room.slice(3);
+    gSheet(dmNames[id] || 'Discussion privée', '<p class="mg-p">Identifiant : <b>' + esc(id) + '</b></p><button type="button" class="mg-btn" onclick="mkPresToggle()">' + (sum && sum.hidden ? '👁️ Afficher mon statut en ligne' : '🟢 Masquer mon statut en ligne') + '</button><button type="button" class="mg-btn mg-danger" onclick="mkDmRemove()">Retirer de mes contacts</button><button type="button" class="mg-back" onclick="mkGClose()">Fermer</button>');
+  };
+  window.mkDmRemove = function(){
+    if(!cur) return; var id = cur.room.slice(3);
+    api('contact-remove', { uid:id }).then(function(j){
+      if(j && j.ok){ gClose(); if(sum && sum.dms) sum.dms = sum.dms.filter(function(d){ return d.id !== id; }); window.mkCloseRoom(); }
+      else alert((j && j.error) || 'Impossible. Vérifie ta connexion.');
+    }).catch(function(){ alert('Impossible. Vérifie ta connexion.'); });
+  };
   function isJoined(){ return !!(sum && sum.joined); }
   function groupRow(){
     if(isJoined()) return rowHtml({ name:'Groupe Mr KINVOS', ic:'👥', prev:rp('group', 'Tous les enseignants — dis bonjour !'), when:rw('group'), unread:ru('group'), badge:ru('group'), act:'mkOpenRoom(\'group\')' });
@@ -219,7 +572,7 @@
       else { if(b){ b.disabled = false; b.textContent = 'Rejoindre'; } alert((j && j.error) || 'Impossible de rejoindre le groupe. Vérifie ta connexion.'); }
     }).catch(function(){ if(b){ b.disabled = false; b.textContent = 'Rejoindre'; } alert('Impossible de rejoindre le groupe. Vérifie ta connexion.'); });
   };
-  function adminRow(){ return rowHtml({ name:'Administrateur', ic:'🛟', online:true, prev:rp('admin', 'Écris à l\u2019administrateur'), when:rw('admin'), unread:ru('admin'), badge:ru('admin'), act:'mkOpenRoom(\'admin\')' }); }
+  function adminRow(){ return rowHtml({ name:'Administrateur', ic:'🛟', online:presOn(liveAgo(sum && sum.adminAgo, sum && sum.at)), prev:rp('admin', 'Écris à l\u2019administrateur'), when:rw('admin'), unread:ru('admin'), badge:ru('admin'), act:'mkOpenRoom(\'admin\')' }); }
   function item(ic, label, act){ return '<button type="button" class="mk-it" data-q="' + esc(label.toLowerCase()) + '" onclick="' + act + '"><i>' + ic + '</i>' + esc(label) + '</button>'; }
   function avatarSrc(s){
     if(!s.avatar) return '';
@@ -235,19 +588,19 @@
   function menuHtml(s){
     var name = ((s.prenom || '') + ' ' + (s.nom || '')).trim() || 'Mon compte';
     var sub = [pi('fonction'), pi('classe'), pi('ecole')].filter(Boolean).join(' · ') || (pi('ville') || 'Complète ton profil pour retrouver tes infos ici');
-    var h = '<button type="button" class="mk-pcard" onclick="mkGo(\'profile\')"><span class="mk-pph">' + myAvatar(s) + '</span>'
+    var h = '<button type="button" class="mk-pcard" onclick="mkProfile()"><span class="mk-pph">' + myAvatar(s) + '</span>'
       + '<span class="mk-tx"><div class="mk-pnm">' + esc(name) + '</div><div class="mk-psub">' + esc(sub) + '</div><div class="mk-plk">' + (s.avatar ? 'Voir mon profil ›' : '📷 Ajouter ma photo ›') + '</div></span></button>';
-    h += '<div class="mk-gt">Paramètres</div>'
-      + itemAr('⚙️', 'Paramètres du compte', "mkGo('profile')")
-      + itemAr('🔔', 'Notifications', 'mkNotifSettings()')
-      + itemAr('🔢', 'Mes accès et mon abonnement', "mkGo('access')")
+    h += '<div class="mk-gt">Paramètres</div><div class="mk-card">'
+      + itemAr('⚙️', 'Paramètres du compte', "mkProfile('edit')")
       + itemAr('🧾', 'Mes achats', "mkGo('purchases')")
-      + itemAr('🧰', 'Mon travail', 'mkClassic()')
-      + itemAr('🚪', 'Me déconnecter', 'mkLogout()', 'mk-out')
+      + itemAr('🚪', 'Me déconnecter', 'mkLogout()', 'mk-out') + '</div>'
       + '<hr><div class="mk-gt" style="font-size:16px;color:#050505;font-weight:700">Ce que Mr KINVOS fait pour toi</div>';
     var g = []; try{ g = fpbHelpGroups(); }catch(e){}
+    /* Lignes retirées du menu ☰ (elles restent disponibles en écrivant à Mr KINVOS) ; on garde les numéros d'origine pour mkTask */
+    var MENU_HIDE = ['Mes rappels du mois', 'Historique des fiches', 'Créer un compte', 'Mon abonnement', 'Mes accès restants', 'Payer (compte, achats)'];
     g.forEach(function(x, gi){
-      h += '<div class="mk-gt">' + esc(x.t) + '</div>' + x.items.map(function(it, ii){ return itemAr(it[0], it[1], 'mkTask(' + gi + ',' + ii + ')'); }).join('');
+      var rows = x.items.map(function(it, ii){ return MENU_HIDE.indexOf(it[1]) >= 0 ? '' : itemAr(it[0], it[1], 'mkTask(' + gi + ',' + ii + ')'); }).join('');
+      if(rows) h += '<div class="mk-gt">' + esc(x.t) + '</div><div class="mk-card">' + rows + '</div>';
     });
     return h + '<div class="mk-pad"></div>';
   }
@@ -285,7 +638,8 @@
     return '<div class="mk-conv" data-q="' + esc((c.title + ' ' + c.all).toLowerCase()) + '">'
       + '<button type="button" class="mk-row" onclick="mkConvOpen(' + id + ')"><span class="mk-av"><img src="mr-kinvos.jpg" alt=""></span><span class="mk-tx"><div class="mk-nm">' + (c.pin ? '📌 ' : '') + esc(c.title) + '</div><div class="mk-pv">' + esc(c.prev) + (c.t ? ' · ' + esc(when(c.t)) : '') + '</div></span></button>'
       + '<button type="button" class="mk-act' + (c.pin ? ' on' : '') + '" onclick="mkConvPin(' + id + ')" aria-label="' + (c.pin ? 'Désépingler' : 'Épingler') + '">📌</button>'
-      + '<button type="button" class="mk-act" onclick="mkConvRename(' + id + ')" aria-label="Renommer">✏️</button></div>';
+      + '<button type="button" class="mk-act" onclick="mkConvRename(' + id + ')" aria-label="Renommer">✏️</button>'
+      + (c.id ? '<button type="button" class="mk-act" onclick="mkConvDelete(' + id + ')" aria-label="Supprimer cette discussion">🗑</button>' : '') + '</div>';
   }
   function convRows(){
     var all = convList().map(convInfo).sort(function(a, b){ return (b.pin - a.pin) || (b.t - a.t); });
@@ -305,9 +659,11 @@
     return true;
   }
   window.mkConvOpen = function(id){ if(switchTo(id)){ if(document.getElementById('hpOv')){ try{ fpbHelpRender(); }catch(e){} } else { mkAsk(''); } } };
+  var MAX_CONV = 5; /* nombre maximum de discussions avec Mr KINVOS par compte */
   window.mkConvNew = function(){
     if(!session()){ try{ fpbHelpNew(); }catch(e){} return; }
     var l = convList(), free = l.map(convInfo).filter(function(c){ return c.empty; })[0];
+    if(!free && l.length >= MAX_CONV){ alert('Tu peux avoir ' + MAX_CONV + ' discussions au maximum avec Mr KINVOS.\nSupprime-en une avec le bouton 🗑 pour en ouvrir une nouvelle.'); return; }
     var id = free ? free.id : 'c' + Date.now().toString(36);
     if(!free){ l.push({ id:id, t:Date.now() }); convSave(l); }
     mkConvOpen(id);
@@ -317,6 +673,16 @@
     var l = convList(); l.forEach(function(c){ if(c.id === id) fn(c); }); convSave(l); mkTab('chat');
     if(q){ try{ document.getElementById('mkQ').value = q; mkFilter(q); }catch(e){} }
   }
+  window.mkConvDelete = function(id){
+    if(!id) return;
+    var c = convList().filter(function(x){ return x.id === id; })[0]; if(!c) return;
+    if(!confirm('Supprimer la discussion « ' + convInfo(c).title + ' » ? Cette action est définitive.')) return;
+    try{ if(fpbHelpBusy && curId() === id){ alert('Attends la fin de la réponse de Mr KINVOS.'); return; } }catch(e){}
+    if(curId() === id) lsSet('mkCur:' + baseKey(), '');
+    try{ localStorage.removeItem(baseKey() + '__' + id); }catch(e){}
+    convSave(convList().filter(function(x){ return x.id !== id; }));
+    mkTab('chat');
+  };
   window.mkConvPin = function(id){ convEdit(id, function(c){ c.pin = !c.pin; }); };
   window.mkConvRename = function(id){
     var c = convList().filter(function(x){ return x.id === id; })[0]; if(!c) return;
@@ -336,9 +702,9 @@
   function inboxHtml(s){
     var p = lastPreview(), un = false; try{ un = !!fpbHelpUnread; }catch(e){}
     var title = { chat:'Mr KINVOS', team:'Team Mr KINVOS', notif:'Notifications', menu:'Menu' }[tab], body;
-    if(tab === 'chat') body = '<div class="mk-story" id="mkStories">' + stories() + '</div><button type="button" class="mk-new" onclick="mkConvNew()">＋ Nouvelle discussion</button>' + convRows();
-    else if(tab === 'team') body = groupRow() + adminRow();
-    else if(tab === 'notif') body = ((un ? mrRow(p, true) : '') + (ru('group') ? groupRow() : '') + (ru('admin') ? adminRow() : '') || '<div class="mk-empty">Aucune nouvelle notification</div>') + item('🔔', 'Réglages des notifications', 'mkNotifSettings()');
+    if(tab === 'chat') body = '<div class="mk-story" id="mkStories">' + stories() + '</div><button type="button" class="mk-new" onclick="mkConvNew()">＋ Nouvelle discussion (' + Math.min(convList().length, MAX_CONV) + '/' + MAX_CONV + ')</button>' + convRows();
+    else if(tab === 'team') body = idCard() + '<div class="mk-gt">Discussions</div>' + groupRow() + adminRow() + dmRows();
+    else if(tab === 'notif') body = ((un ? mrRow(p, true) : '') + (ru('group') ? groupRow() : '') + (ru('admin') ? adminRow() : '') + dmRows(true) || '<div class="mk-empty"><i>🔔</i><b>Tout est à jour</b>Aucune nouvelle notification pour le moment.</div>') + item('🔔', 'Réglages des notifications', 'mkNotifSettings()');
     else body = menuHtml(s);
     return '<div class="mk-wrap"><div class="mk-top"><h1' + (tab === 'chat' ? ' class="mk-brand"' : '') + '>' + title + '</h1>'
       + (tab === 'chat' ? '<button type="button" class="mk-ic" onclick="mkConvNew()" aria-label="Nouvelle discussion">✏️</button>' : '') + '</div>'
@@ -367,7 +733,7 @@
     }
     if(document.getElementById('mkChat')) window.mkCloseRoom();
     var inChat = !!document.getElementById('hpOv');
-    tab = t; window.__mkClassic = false;
+    tab = t; window.__mkClassic = false; window.__mkTitle = '';
     if(inChat){ try{ fpbHelpClose(); }catch(e){} }
     if(!(state && state.view === 'list')){ try{ state = { view:'list' }; render(); }catch(e){} }
     setTimeout(function(){ try{ sync(); var box = document.getElementById('mkInbox'); if(box) box.innerHTML = inboxHtml(s); updateBar(); if(t === 'menu') refreshProfile(); }catch(e){} }, 80);
@@ -376,7 +742,15 @@
     var it; try{ it = fpbHelpGroups()[gi].items[ii]; fpbHelpOpen(); }catch(e){ return; }
     setTimeout(function(){ try{ MKT.menu(it[2]); if(MKT.bar) MKT.bar(); }catch(e){ try{ fpbHelpAsk(it[2]); }catch(e2){} } }, 350);
   };
-  window.mkNotifSettings = function(){ mkClassic(); try{ fpbNotifSettings(); }catch(e){} };
+  /* En-tête des écrans classiques : Mr KINVOS (photo + titre + flèche retour vers le Menu) à la place de « FICHEPROBOT ». */
+  window.topBannerHtml = function(){
+    var s = session(), v = (typeof state !== 'undefined' && state) ? state.view : '';
+    var titles = { profile:'Mon profil', login:'Connexion', subscribe:'Mes accès', purchases:'Mes achats', dlHistory:'Mes téléchargements', history:'Historique', legal:'Mentions légales', privacy:'Confidentialité' };
+    var title = titles[v] || window.__mkTitle || 'Mr KINVOS';
+    var back = s ? '<button type="button" class="mk-chb" aria-label="Retour" onclick="mkBarGo(\'menu\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' : '';
+    return '<div class="mk-ch">' + back + '<span class="mk-cha"><img src="mr-kinvos.jpg" alt="Mr KINVOS"></span><div class="mk-cht"><b>' + esc(title) + '</b><small>Mr KINVOS · IA pédagogique</small></div></div>';
+  };
+  window.mkNotifSettings = function(){ try{ fpbNotifSettings(); }catch(e){} };   /* fenêtre Mr KINVOS par-dessus l'écran en cours : on ne quitte plus l'application */
 
   /* ================= Messagerie : groupe de tous les utilisateurs + discussion avec l'administrateur ================= */
   var ROOM = { group:{ title:'Groupe Mr KINVOS', ic:'👥' }, admin:{ title:'Administrateur', ic:'🛟' } };
@@ -392,14 +766,17 @@
   function rp(room, dflt){
     var r = sum && sum.rooms && sum.rooms[room]; if(!r || !r.last) return dflt;
     var who = r.last.role === 'admin' ? 'Admin : ' : (String(r.last.phone) === String((session() || {}).phone) ? 'Toi : ' : (room === 'group' ? r.last.name + ' : ' : ''));
-    return who + String(r.last.text || '').replace(/\s+/g, ' ');
+    return who + previewTxt(r.last).replace(/\s+/g, ' ');
   }
   function rw(room){ var r = sum && sum.rooms && sum.rooms[room]; return (r && r.last) ? when(r.last.ts) : ''; }
-  function ru(room){ var r = sum && sum.rooms && sum.rooms[room]; return (r && r.unread) || 0; }
+  function groupSilent(){ try{ var s = session(); return !!s && localStorage.getItem('mkSilent:' + s.phone) === '1'; }catch(e){ return false; } }
+  function ru(room){ if(room === 'group' && groupSilent()) return 0; var r = sum && sum.rooms && sum.rooms[room]; return (r && r.unread) || 0; }
   function refreshSummary(){
     var s = session(); if(!s) return Promise.resolve();
-    return api('summary', { seen:{ group:getSeen('group'), admin:getSeen('admin') } }).then(function(j){
-      if(!j || !j.ok) return; sum = j; sumAt = Date.now();
+    var seen = { group:getSeen('group'), admin:getSeen('admin') };
+    ((sum && sum.dms) || []).forEach(function(d){ seen['dm:' + d.id] = getSeen('dm:' + d.id); });
+    return api('summary', { seen:seen }).then(function(j){
+      if(!j || !j.ok) return; sum = j; sumAt = Date.now(); sum.at = sumAt;
       var box = document.getElementById('mkInbox'); if(box && !(document.getElementById('mkQ') || {}).value){ paint(box, s); } updateBar();
     }).catch(function(){});
   }
@@ -412,39 +789,98 @@
     return d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' });
   }
   function hm(ts){ return new Date(ts).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }); }
+  /* ===== Statut de présence des enseignants : « En ligne » / « Actif il y a 3 s, 3 min, 3 h, 3 j » =====
+     Le serveur donne l'âge (en secondes) de la dernière activité ; on y ajoute le temps écoulé depuis la réponse. */
+  var ONLINE_MAX = 40;
+  function liveAgo(ago, at){ if(ago === null || ago === undefined) return null; ago = Number(ago); if(ago < 0) return -1; return Math.max(0, Math.floor(ago + (Date.now() - (at || Date.now())) / 1000)); }
+  function presOn(a){ return a !== null && a >= 0 && a <= ONLINE_MAX; }
+  function presTxt(a){
+    if(a === -1) return '';
+    if(a === null) return 'Hors ligne';
+    if(a <= ONLINE_MAX) return 'En ligne';
+    if(a < 60) return 'Actif il y a ' + a + ' s';
+    var m = Math.floor(a / 60); if(m < 60) return 'Actif il y a ' + m + ' min';
+    var h = Math.floor(m / 60); if(h < 24) return 'Actif il y a ' + h + ' h';
+    return 'Actif il y a ' + Math.floor(h / 24) + ' j';
+  }
 
   function myName(){
     if(sum && sum.me) return sum.me;
     var s = session() || {}, p = String(s.prenom || '').trim(), n = String(s.nom || '').trim();
     return (p && n) ? p + ' ' + n.charAt(0).toUpperCase() + '.' : (p || n || 'Moi');
   }
-  function renderMsgs(){
+  function renderMsgs(force){
     if(!cur) return;
     var box = document.getElementById('mcMsgs'); if(!box) return;
-    var me = String((session() || {}).phone), near = box.scrollHeight - box.scrollTop - box.clientHeight < 140, h = '', lastDay = '', prev = null;
+    if(!force && playingAudio(box)){ cur.dirty = true; return; }
+    var me = String((session() || {}).phone), near = box.scrollHeight - box.scrollTop - box.clientHeight < 140, h = '', lastDay = '', prev = null, lastMine = 0;
+    if(cur.room !== 'group') cur.msgs.forEach(function(x){ if(x.role === 'user' && String(x.phone) === me && x.id && !x.pending) lastMine = x.id; });
     cur.msgs.forEach(function(m){
       var mine = m.role === 'user' && String(m.phone) === me, adm = m.role === 'admin', day = dayLabel(m.ts);
       if(day !== lastDay){ h += '<div class="mc-day">' + esc(day) + '</div>'; lastDay = day; prev = null; }
       var grp = (cur.room === 'group');
       var nm = adm ? 'Administrateur' : (mine ? myName() : m.name);
-      h += '<div class="mc-r' + (mine ? ' me' : (adm ? ' adm' : '')) + (m.pending ? ' pend' : '') + '">';
-      if(!mine && grp) h += '<span class="mc-pic" style="background:' + (adm ? '#0084FF' : colorFor(m.name)) + '">' + esc(adm ? 'A' : String(m.name || '?').charAt(0).toUpperCase()) + '</span>';
-      h += '<div class="mc-b">' + (grp ? '<span class="mc-sn"' + (mine || adm ? '' : ' style="color:' + colorFor(m.name) + '"') + '>' + esc(nm) + (adm ? '<i>Admin</i>' : '') + '</span>' : '') + linkify(m.text) + '<span class="mc-tm">' + hm(m.ts) + (m.pending ? ' ⏳' : '') + '</span></div></div>';
+      h += '<div class="mc-r' + (mine ? ' me' : (adm ? ' adm' : '')) + (m.pending ? ' pend' : '') + '" data-id="' + (m.id || 0) + '">';
+      var dmAttr = (!mine && !adm && grp && /^u:MK/.test(String(m.phone || ''))) ? ' data-dm="1" data-id="' + esc(String(m.phone).slice(2)) + '" data-n="' + esc(m.name) + '" title="Écrire en privé"' : '';
+      var onl = false; if(!mine && grp && !adm && cur.pres && /^u:MK/.test(String(m.phone || ''))){ var pa = cur.pres[String(m.phone).slice(2)]; onl = pa !== undefined && presOn(liveAgo(pa, cur.presAt)); }
+      if(!mine && grp) h += '<span class="mc-pic' + (onl ? ' on' : '') + '"' + dmAttr + ' style="background:' + (adm ? '#0084FF' : colorFor(m.name)) + '">' + esc(adm ? 'A' : String(m.name || '?').charAt(0).toUpperCase()) + '</span>';
+      h += '<div class="mc-b">' + (grp ? '<span class="mc-sn"' + dmAttr + (mine || adm ? '' : ' style="color:' + colorFor(m.name) + '"') + '>' + esc(nm) + (adm ? '<i>Admin</i>' : '') + '</span>' : '') + quoteHtml(m) + bodyHtml(m) + '<span class="mc-tm">' + ((m.id && !m.pending) ? '<a class="mc-rp" data-rp="' + m.id + '" role="button" aria-label="Répondre">↩ Répondre</a> ' : '') + ((cur.pinned && cur.pinned.id === m.id) ? '📌 ' : '') + hm(m.ts) + (m.pending ? ' ⏳' : '') + ((m.id && m.id === lastMine && cur.peerRead !== undefined && cur.peerRead >= 0) ? (cur.peerRead >= m.id ? ' · <span class="mc-vu">✓✓ Vu</span>' : ' · ✓ Envoyé') : '') + '</span></div></div>';
       prev = m;
     });
-    if(!cur.msgs.length) h = '<div class="mc-empty">' + (cur.room === 'group' ? 'Aucun message pour le moment.<br>Sois le premier à saluer les collègues 👋' : 'Écris ici à l’administrateur : question, problème de paiement, suggestion…<br>Il te répondra dans cette discussion.') + '</div>';
+    if(!cur.msgs.length) h = '<div class="mc-empty">' + (cur.room === 'group' ? 'Aucun message pour le moment.<br>Sois le premier à saluer les collègues 👋' : (cur.room.indexOf('dm:') === 0 ? 'Écris ton premier message à ' + esc(dmNames[cur.room.slice(3)] || 'ce collègue') + ' 👋<br>Cette discussion est privée.' : 'Écris ici à l’administrateur : question, problème de paiement, suggestion…<br>Il te répondra dans cette discussion.')) + '</div>';
     box.innerHTML = h;
     if(near || cur.stick){ box.scrollTop = box.scrollHeight; cur.stick = false; }
   }
+  var presTimer = null;
+  function setPeer(j){
+    if(!cur || !j) return;
+    var now = Date.now();
+    if(j.peer){ cur.peerAgo = (j.peer.ago === undefined ? null : j.peer.ago); cur.peerRead = (j.peer.read === undefined ? -1 : j.peer.read); cur.peerAt = now; cur.peerKnown = true; }
+    cur.typing = j.typing || []; cur.typingAt = now;
+    if(cur.room === 'group' && j.pres){
+      var key = Object.keys(j.pres).filter(function(k){ return j.pres[k] <= ONLINE_MAX; }).sort().join(',');
+      cur.pres = j.pres; cur.presAt = now;
+      if(key !== cur.presKey){ cur.presKey = key; renderMsgs(); }
+    }
+    if(j.peer && cur.peerRead !== cur.readKey){ cur.readKey = cur.peerRead; renderMsgs(); }
+    updPres();
+  }
+  function typingTxt(){
+    if(!cur || !cur.typing || !cur.typing.length || Date.now() - (cur.typingAt || 0) > 9000) return '';
+    if(cur.room.indexOf('dm:') === 0) return 'écrit…';
+    if(cur.room === 'admin') return 'L’équipe écrit…';
+    return cur.typing.length === 1 ? cur.typing[0] + ' écrit…' : cur.typing.slice(0, 2).join(' et ') + ' écrivent…';
+  }
+  function updPres(){
+    if(!cur) return;
+    var el = document.getElementById('mcSub'); if(!el) return;
+    var base = cur.baseSub || '', t = base, on = false;
+    if((cur.room.indexOf('dm:') === 0 || cur.room === 'admin') && cur.peerKnown){
+      var a = liveAgo(cur.peerAgo, cur.peerAt), pt = presTxt(a);
+      if(pt && !(cur.room === 'admin' && a === null)){ t = pt; on = presOn(a); }
+    }
+    var ty = typingTxt(); if(ty){ t = ty; on = true; }
+    if(el.textContent !== t) el.textContent = t;
+    el.className = on ? 'on' : '';
+  }
+  /* « écrit… » : on prévient le serveur toutes les 3 s au plus pendant la frappe, et on l'arrête à l'envoi */
+  var lastTy = 0;
+  function typingPing(){ var t = Date.now(); if(!cur || (sum && sum.hidden) || t - lastTy < 3000) return; lastTy = t; api('typing', { room:cur.room }).catch(function(){}); }
+  function typingStop(room){ if(!lastTy) return; lastTy = 0; api('typing', { room:room, stop:true }).catch(function(){}); }
   function poll(){
     if(!cur || busy || document.hidden) return;
     busy = true;
     var after = 0; cur.msgs.forEach(function(m){ if(!m.pending && m.id > after) after = m.id; });
     var room = cur.room;
     api('list', { room:room, after:after }).then(function(j){
-      busy = false; if(!cur || cur.room !== room || !j || !j.ok) return;
+      busy = false; if(!cur || cur.room !== room || !j) return;
+      if(j.reason === 'blocked'){ if(!cur.blocked) showBlocked(j); return; }
+      if(!j.ok) return;
+      setPeer(j);
       var known = {}; cur.msgs.forEach(function(m){ if(m.id) known[m.id] = 1; });
       var changed = false;
+      if(room === 'group' && j.polls){ var ps = JSON.stringify(j.polls); if(ps !== cur.pollsJson){ cur.pollsJson = ps; cur.polls = j.polls; changed = true; } }
+      if(room === 'group'){ var np = j.pinned || null; if(((np && np.id) || 0) !== ((cur.pinned && cur.pinned.id) || 0)){ cur.pinned = np; showPin(); changed = true; } }
       (j.messages || []).forEach(function(m){
         if(known[m.id]) return;
         var i = -1; cur.msgs.forEach(function(x, n){ if(x.pending && x.k && x.k === m.k && String(x.phone) === String(m.phone)) i = n; });
@@ -456,54 +892,337 @@
       var mx = 0; cur.msgs.forEach(function(m){ if(m.id > mx) mx = m.id; }); setSeen(room, mx);
     }).catch(function(){ busy = false; });
   }
+  /* ===== Sondages ===== */
+  function vote(v){
+    var a = String(v).split(':'), id = Number(a[0]), opt = Number(a[1]); if(!cur || !id) return;
+    var st = (cur.polls && cur.polls[id]) || { counts:[], total:0, mine:-1 }, room = cur.room;
+    if(st.mine === opt) opt = -1; /* retoucher son choix = retirer son vote */
+    /* affichage immédiat, puis on remplace par le résultat du serveur */
+    var c = (st.counts || []).slice(), tot = st.total || 0;
+    if(st.mine >= 0 && c[st.mine] > 0){ c[st.mine]--; tot--; }
+    if(opt >= 0){ c[opt] = (c[opt] || 0) + 1; tot++; }
+    cur.polls = cur.polls || {}; cur.polls[id] = { counts:c, total:tot, mine:opt };
+    renderMsgs(true);
+    api('vote', { room:room, id:id, opt:opt }).then(function(j){
+      if(!cur || cur.room !== room) return;
+      if(j && j.ok && j.poll){ cur.polls[id] = j.poll; renderMsgs(true); }
+      else if(j && j.reason === 'blocked'){ showBlocked(j); }
+      else { cur.polls[id] = st; renderMsgs(true); alert((j && j.error) || 'Vote non enregistré. Vérifie ta connexion.'); }
+    }).catch(function(){ if(cur){ cur.polls[id] = st; renderMsgs(true); } alert('Vote non enregistré. Vérifie ta connexion.'); });
+  }
+  /* Accès au groupe suspendu par l'administrateur : on remplace la discussion par un message clair. */
+  function showBlocked(j){
+    if(!cur) return;
+    cur.blocked = true; cur.msgs = [];
+    var box = document.getElementById('mcMsgs'); if(box) box.innerHTML = '<div class="mc-empty">🚫 ' + esc((j && j.error) || 'Ton accès au groupe est suspendu par l’administrateur.') + '<br>Tu pourras revenir dès la fin de la suspension.</div>';
+    var fo = document.getElementById('mcForm'); if(fo){ var n = document.createElement('div'); n.className = 'mc-note'; n.textContent = 'Écriture indisponible : accès au groupe suspendu.'; fo.parentNode.replaceChild(n, fo); }
+    var pn = document.getElementById('mcPin'); if(pn) pn.hidden = true;
+  }
   function send(){
     var ta = document.getElementById('mcTa'); if(!ta || !cur) return;
     var text = ta.value.trim(); if(!text) return;
+    typingStop(cur.room);
     var s = session(), k = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), room = cur.room;
-    ta.value = ''; ta.style.height = ''; document.getElementById('mcSend').disabled = true;
-    var tmp = { id:0, k:k, phone:s.phone, role:'user', name:myName(), text:text, ts:Date.now(), pending:true };
+    ta.value = ''; ta.style.height = ''; document.getElementById('mcSend').disabled = true; var fo0 = document.getElementById('mcForm'); if(fo0) fo0.classList.remove('hastext');
+    var rp = cur.reply || null, tmp = { id:0, k:k, phone:s.phone, role:'user', name:myName(), text:text, ts:Date.now(), pending:true, reply:rp };
+    clearReply();
     cur.msgs.push(tmp); cur.stick = true; renderMsgs();
-    api('send', { room:room, text:text, k:k }).then(function(j){
+    api('send', { room:room, text:text, k:k, reply: rp ? rp.id : 0 }).then(function(j){
       if(j && j.ok && j.message){ var i = cur.msgs.indexOf(tmp); if(i >= 0 && !cur.msgs.some(function(m){ return m.id === j.message.id; })) cur.msgs[i] = j.message; else if(i >= 0) cur.msgs.splice(i, 1); setSeen(room, j.message.id); renderMsgs(); }
-      else { cur.msgs.splice(cur.msgs.indexOf(tmp), 1); ta.value = text; renderMsgs(); alert((j && j.error) || 'Message non envoyé. Vérifie ta connexion.'); }
-    }).catch(function(){ cur.msgs.splice(cur.msgs.indexOf(tmp), 1); ta.value = text; renderMsgs(); alert('Message non envoyé. Vérifie ta connexion.'); });
+      else if(j && j.reason === 'blocked'){ showBlocked(j); }
+      else { cur.msgs.splice(cur.msgs.indexOf(tmp), 1); ta.value = text; ta.dispatchEvent(new Event('input')); renderMsgs(); alert((j && j.error) || 'Message non envoyé. Vérifie ta connexion.'); }
+    }).catch(function(){ cur.msgs.splice(cur.msgs.indexOf(tmp), 1); ta.value = text; ta.dispatchEvent(new Event('input')); renderMsgs(); alert('Message non envoyé. Vérifie ta connexion.'); });
   }
+  /* ===== Options du groupe : membres, notifications, règles, quitter ===== */
+  function gClose(){ var o = document.getElementById('mkGopt'); if(o) o.remove(); }
+  window.mkGClose = gClose;
+  function gSheet(title, inner){
+    gClose();
+    var o = document.createElement('div'); o.id = 'mkGopt';
+    o.onclick = function(e){ if(e.target === o) gClose(); };
+    o.innerHTML = '<div class="mg-sheet"><div class="mg-grab"></div><h3>' + esc(title) + '</h3>' + inner + '</div>';
+    document.body.appendChild(o);
+  }
+  function gItem(ic, label, sub, act, danger){
+    return '<button type="button" class="mg-it' + (danger ? ' mg-danger' : '') + '" onclick="' + act + '"><i>' + ic + '</i><span><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></button>';
+  }
+  window.mkGroupOpts = function(){
+    var n = (sum && sum.members) ? sum.members : 0, sil = groupSilent();
+    gSheet('Groupe Mr KINVOS',
+      gItem('👥', 'Membres', n ? n + ' enseignant' + (n > 1 ? 's' : '') : 'Voir qui est dans le groupe', 'mkGroupMembers()')
+      + gItem(sil ? '🔕' : '🔔', 'Notifications du groupe', sil ? 'Silencieux : touche pour réactiver' : 'Actives : touche pour mettre en silencieux', 'mkGroupSilent()')
+      + gItem('🟢', 'Statut en ligne', sum && sum.hidden ? 'Masqué : touche pour l’afficher' : 'Visible : touche pour le masquer', 'mkPresToggle()')
+      + gItem('📜', 'Règles du groupe', 'Ce qui est permis et ce qui ne l’est pas', 'mkGroupRules()')
+      + gItem('🚪', 'Quitter le groupe', 'Tu pourras le rejoindre à nouveau', 'mkGroupLeave()', true));
+  };
+  window.mkGroupMembers = function(){
+    gSheet('Membres', '<div class="mg-empty">Chargement…</div>');
+    api('members').then(function(j){
+      var o = document.getElementById('mkGopt'); if(!o) return; var mAt = Date.now();
+      var h = o.querySelector('.mg-sheet');
+      if(!(j && j.ok)){ h.innerHTML = '<div class="mg-grab"></div><h3>Membres</h3><div class="mg-empty">' + esc((j && j.error) || 'Impossible de charger la liste.') + '</div><button type="button" class="mg-back" onclick="mkGroupOpts()">Retour</button>'; return; }
+      var rows = (j.members || []).map(function(m){
+        var ini = (m.name.trim().charAt(0) || '?').toUpperCase();
+        return '<div class="mg-mb"' + ((!m.me && m.id) ? ' data-id="' + esc(m.id) + '" data-n="' + esc(m.name) + '" onclick="mkDmGo(this)"' : '') + '><span class="mg-pic" style="background:' + colorFor(m.name) + '">' + esc(ini) + '</span><span class="mg-nm"><b>' + esc(m.name) + (m.me ? ' <em>(toi)</em>' : '') + '</b>' + (m.me ? '' : '<small class="mg-pr' + (presOn(liveAgo(m.ago, mAt)) ? ' on' : '') + '">' + presTxt(liveAgo(m.ago, mAt)) + '</small>') + '</span>' + ((!m.me && m.id) ? '<span class="mg-go">Écrire</span>' : '') + '</div>';
+      }).join('');
+      h.innerHTML = '<div class="mg-grab"></div><h3>Membres (' + (j.total || 0) + ')</h3><div class="mg-list">' + (rows || '<div class="mg-empty">Aucun membre.</div>') + '</div><button type="button" class="mg-back" onclick="mkGroupOpts()">Retour</button>';
+    }).catch(function(){ var o = document.getElementById('mkGopt'); if(o) o.querySelector('.mg-sheet').innerHTML = '<div class="mg-grab"></div><h3>Membres</h3><div class="mg-empty">Impossible de charger la liste. Vérifie ta connexion.</div><button type="button" class="mg-back" onclick="mkGroupOpts()">Retour</button>'; });
+  };
+  window.mkGroupSilent = function(){
+    var s = session(); if(!s) return;
+    try{ if(groupSilent()) localStorage.removeItem('mkSilent:' + s.phone); else localStorage.setItem('mkSilent:' + s.phone, '1'); }catch(e){}
+    window.mkGroupOpts(); try{ updateBar(); var b = document.getElementById('mkInbox'); if(b) paint(b, s); }catch(e){}
+  };
+  window.mkGroupRules = function(){
+    gSheet('Règles du groupe',
+      '<ul class="mg-rules"><li>Reste respectueux(se) envers tous les collègues.</li><li>Partage des astuces, des questions et des retours utiles sur l’enseignement.</li><li>Pas de publicité, de spam ni de liens sans rapport avec l’école.</li><li>Ne partage pas d’informations personnelles (numéro, code d’accès) ni de données d’élèves.</li><li>L’administrateur peut suspendre l’accès au groupe (durée limitée ou définitive) en cas de non-respect.</li></ul><button type="button" class="mg-back" onclick="mkGroupOpts()">Retour</button>');
+  };
+  window.mkGroupLeave = function(){
+    gSheet('Quitter le groupe ?',
+      '<p class="mg-p">Tu ne verras plus les messages du groupe. Tu pourras le rejoindre à nouveau depuis l’onglet Team.</p><button type="button" class="mg-btn mg-danger" id="mgLeave" onclick="mkGroupLeaveGo()">Quitter</button><button type="button" class="mg-back" onclick="mkGroupOpts()">Annuler</button>');
+  };
+  window.mkGroupLeaveGo = function(){
+    var b = document.getElementById('mgLeave'); if(b){ b.disabled = true; b.textContent = '…'; }
+    api('leave').then(function(j){
+      if(j && j.ok){
+        gClose();
+        if(sum){ sum.joined = false; sum.members = Math.max(0, (sum.members || 1) - 1); if(sum.rooms) sum.rooms.group = { latest:0, last:null, unread:0 }; }
+        window.mkCloseRoom(); window.mkTab && window.mkTab('team');
+      } else { if(b){ b.disabled = false; b.textContent = 'Quitter'; } alert((j && j.error) || 'Impossible de quitter le groupe. Vérifie ta connexion.'); }
+    }).catch(function(){ if(b){ b.disabled = false; b.textContent = 'Quitter'; } alert('Impossible de quitter le groupe. Vérifie ta connexion.'); });
+  };
+  /* ===== Photos, messages vocaux, message épinglé ===== */
+  function previewTxt(m){ return m && m.kind === 'poll' ? '📊 Sondage : ' + String((m.poll && m.poll.q) || m.text || '') : m && m.kind === 'image' ? '📷 Photo' : (m && m.kind === 'voice' ? '🎤 Message vocal' : String((m && m.text) || '')); }
+  function fmtDur(n){ n = Math.max(0, Math.round(n || 0)); return Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2); }
+  function mediaUrl(m){ return m.local || ('/api/chat-media?id=' + encodeURIComponent(m.media)); }
+  function quoteHtml(m){
+    var q = m.reply; if(!q || !q.id) return '';
+    return '<div class="mc-q" data-qid="' + q.id + '"><b>' + esc(q.name || '') + '</b><span>' + esc(q.text || '') + '</span></div>';
+  }
+  function setReply(m){
+    if(!cur || !m || !m.id) return;
+    cur.reply = { id:m.id, name: m.role === 'admin' ? 'Administrateur' : m.name, text: previewTxt(m).replace(/\s+/g, ' ').slice(0, 140) };
+    var bar = document.getElementById('mcRb'), fo = document.getElementById('mcForm'); if(!fo) return;
+    if(!bar){ bar = document.createElement('div'); bar.id = 'mcRb'; bar.className = 'mc-rb'; fo.parentNode.insertBefore(bar, fo); }
+    bar.innerHTML = '<div><b>Réponse à ' + esc(cur.reply.name || '') + '</b><span>' + esc(cur.reply.text) + '</span></div><button type="button" aria-label="Annuler la réponse" onclick="mkReplyCancel()">✕</button>';
+    var ta = document.getElementById('mcTa'); if(ta) ta.focus();
+  }
+  function clearReply(){ if(cur) cur.reply = null; var bar = document.getElementById('mcRb'); if(bar) bar.remove(); }
+  window.mkReplyCancel = clearReply;
+  function jumpTo(id){
+    var el = document.querySelector('#mcMsgs [data-id="' + id + '"]');
+    if(!el){ return; }
+    el.scrollIntoView({ block:'center' }); el.classList.add('mc-hl'); setTimeout(function(){ el.classList.remove('mc-hl'); }, 1600);
+  }
+  function pollHtml(m){
+    var pl = m.poll || { q:m.text || '', o:[] }, st = (cur && cur.polls && cur.polls[m.id]) || { counts:[], total:0, mine:-1 }, h = '<div class="mc-poll"><b>📊 ' + esc(pl.q) + '</b><small>' + (st.total ? st.total + ' vote' + (st.total > 1 ? 's' : '') : 'Aucun vote pour le moment') + ' · touche un choix pour voter</small>';
+    pl.o.forEach(function(o, i){
+      var n = st.counts[i] || 0, pc = st.total ? Math.round(n * 100 / st.total) : 0;
+      h += '<button type="button" class="mc-po' + (st.mine === i ? ' on' : '') + '" data-vote="' + m.id + ':' + i + '" aria-pressed="' + (st.mine === i) + '"><i style="width:' + pc + '%"></i><span><b>' + esc(o) + '</b><em>' + (st.total ? pc + ' % · ' + n : '') + '</em></span></button>';
+    });
+    return h + '</div>';
+  }
+  function bodyHtml(m){
+    if(m.kind === 'poll') return pollHtml(m);
+    if(m.kind === 'image') return '<img class="mc-img" alt="Photo" src="' + esc(mediaUrl(m)) + '" onclick="mkViewImg(this.src)">' + (m.text ? '<div class="mc-cap">' + linkify(m.text) + '</div>' : '');
+    if(m.kind === 'voice') return '<audio class="mc-aud" controls playsinline preload="metadata" src="' + esc(mediaUrl(m)) + '" onerror="mkAudErr(this)"></audio>' + (m.dur ? '<small class="mc-dur">🎤 ' + fmtDur(m.dur) + '</small>' : '');
+    return linkify(m.text);
+  }
+  window.mkAudErr = function(a){
+    if(!a || !a.parentNode || a.getAttribute('data-err')) return;
+    var u = a.getAttribute('src'), d = document.createElement('div');
+    d.className = 'mc-audx'; d.innerHTML = '🎤 Ce vocal ne peut pas être lu sur cet appareil.<br><a href="' + esc(u) + '" target="_blank" rel="noopener" download>Ouvrir / télécharger le vocal</a>';
+    a.setAttribute('data-err', '1'); a.parentNode.replaceChild(d, a);
+  };
+  function playingAudio(box){ var a = box.querySelectorAll('audio'); for(var i = 0; i < a.length; i++){ if(!a[i].paused && !a[i].ended) return true; } return false; }
+  function showPin(){
+    var b = document.getElementById('mcPin'); if(!b) return;
+    var p = cur && cur.pinned;
+    if(!p){ b.hidden = true; b.innerHTML = ''; b.onclick = null; return; }
+    b.hidden = false;
+    b.innerHTML = '<span>📌</span><div><b>Message épinglé</b><small>' + esc(previewTxt(p).slice(0, 120)) + '</small></div>';
+    b.onclick = function(){
+      var el = document.querySelector('#mcMsgs [data-id="' + p.id + '"]');
+      if(el){ el.scrollIntoView({ block:'center' }); el.classList.add('mc-hl'); setTimeout(function(){ el.classList.remove('mc-hl'); }, 1600); }
+    };
+  }
+  window.mkViewImg = function(src){
+    var o = document.createElement('div'); o.id = 'mkImgView';
+    o.onclick = function(){ o.remove(); };
+    o.innerHTML = '<img src="' + esc(src) + '" alt="Photo"><button type="button" aria-label="Fermer">✕</button>';
+    document.body.appendChild(o);
+  };
+  function compressImage(file){
+    return new Promise(function(res, rej){
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function(){
+        var w = img.naturalWidth, h = img.naturalHeight, r = Math.min(1, 1280 / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * r)); c.height = Math.max(1, Math.round(h * r));
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function(b){ b ? res(b) : rej(new Error('compress')); }, 'image/jpeg', 0.72);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('image')); };
+      img.src = url;
+    });
+  }
+  function upload(blob, kind){
+    var s = session();
+    return fetch('/api/chat-media', { method:'POST', headers:{ 'Content-Type': blob.type || 'application/octet-stream', 'x-kind':kind, 'x-phone':s.phone, 'x-code':s.code }, body:blob })
+      .then(function(r){ return r.json().catch(function(){ return { ok:false }; }); });
+  }
+  function sendMedia(kind, blob, dur){
+    if(!cur) return;
+    var s = session(), room = cur.room, k = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    var rp = cur.reply || null, tmp = { id:0, k:k, phone:s.phone, role:'user', name:myName(), text:'', ts:Date.now(), pending:true, kind:kind, dur:dur || 0, local:URL.createObjectURL(blob), reply:rp };
+    clearReply();
+    cur.msgs.push(tmp); cur.stick = true; renderMsgs(true);
+    function fail(msg){
+      if(cur && cur.room === room){ var i = cur.msgs.indexOf(tmp); if(i >= 0) cur.msgs.splice(i, 1); renderMsgs(true); }
+      alert(msg || 'Envoi impossible. Vérifie ta connexion.');
+    }
+    upload(blob, kind).then(function(j){
+      if(!(j && j.ok)) return fail(j && j.error);
+      return api('send', { room:room, kind:kind, media:j.id, dur:dur || 0, k:k, text:'', reply: rp ? rp.id : 0 }).then(function(r){
+        if(r && r.ok && r.message){
+          if(cur && cur.room === room){
+            var i = cur.msgs.indexOf(tmp);
+            if(i >= 0 && !cur.msgs.some(function(m){ return m.id === r.message.id; })) cur.msgs[i] = r.message; else if(i >= 0) cur.msgs.splice(i, 1);
+            setSeen(room, r.message.id); renderMsgs(true);
+          }
+        } else fail(r && r.error);
+      });
+    }).catch(function(){ fail(); });
+  }
+  function sendImage(file){
+    if(!cur) return;
+    compressImage(file).then(function(b){ sendMedia('image', b, 0); }).catch(function(){ alert('Photo illisible. Essaie une autre image.'); });
+  }
+  /* --- message vocal : touche le micro pour démarrer, puis ➤ pour envoyer ou 🗑 pour annuler (5 minutes maximum) --- */
+  var REC_MAX = 300, rec = null;
+  function recMime(){
+    var c = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+    for(var i = 0; i < c.length; i++){ try{ if(window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c[i])) return c[i]; }catch(e){} }
+    return '';
+  }
+  function recStart(){
+    if(rec || !cur) return;
+    if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)){ alert('Les messages vocaux ne sont pas pris en charge sur ce navigateur.'); return; }
+    navigator.mediaDevices.getUserMedia({ audio:true }).then(function(stream){
+      if(!cur){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
+      var mt = recMime(), mr;
+      try{ mr = new MediaRecorder(stream, mt ? { mimeType:mt, audioBitsPerSecond:32000 } : { audioBitsPerSecond:32000 }); }
+      catch(e){ stream.getTracks().forEach(function(t){ t.stop(); }); alert('Enregistrement impossible sur cet appareil.'); return; }
+      rec = { mr:mr, stream:stream, chunks:[], t0:Date.now(), cancel:false, timer:null };
+      var me = rec;
+      mr.ondataavailable = function(e){ if(e.data && e.data.size) me.chunks.push(e.data); };
+      mr.onstop = function(){
+        me.stream.getTracks().forEach(function(t){ t.stop(); });
+        clearInterval(me.timer); recUi(false); if(rec === me) rec = null;
+        if(me.cancel) return;
+        var dur = Math.round((Date.now() - me.t0) / 1000), blob = new Blob(me.chunks, { type: mr.mimeType || mt || 'audio/webm' });
+        if(dur < 1 || blob.size < 500){ alert('Message vocal trop court.'); return; }
+        sendMedia('voice', blob, dur);
+      };
+      mr.start();
+      recUi(true);
+      me.timer = setInterval(function(){
+        var s = Math.round((Date.now() - me.t0) / 1000), t = document.getElementById('mcRecT'); if(t) t.textContent = fmtDur(s);
+        if(REC_MAX - s <= 30){ var rs = document.querySelector('#mcRec .mc-rs'); if(rs) rs.textContent = 'Encore ' + Math.max(0, REC_MAX - s) + ' s'; }
+        if(s >= REC_MAX) recSend();
+      }, 500);
+    }).catch(function(){ alert('Autorise le micro pour envoyer un message vocal.'); });
+  }
+  function recUi(on){
+    var fo = document.getElementById('mcForm'), old = document.getElementById('mcRec'); if(old) old.remove();
+    if(!fo) return;
+    fo.style.display = on ? 'none' : '';
+    if(on) fo.insertAdjacentHTML('afterend', '<div class="mc-rec" id="mcRec"><button type="button" class="mc-rx" aria-label="Annuler" onclick="mkRecCancel()">🗑</button><span class="mc-dot"></span><b id="mcRecT">0:00</b><span class="mc-rs">Enregistrement…</span><button type="button" class="mc-rok" aria-label="Envoyer" onclick="mkRecSend()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 20.5l19-8.5-19-8.5v6.6l13 1.9-13 1.9z"/></svg></button></div>');
+  }
+  function recSend(){ if(rec && rec.mr && rec.mr.state !== 'inactive'){ try{ rec.mr.stop(); }catch(e){} } }
+  function recCancel(quiet){
+    if(!rec) return; rec.cancel = true;
+    try{ if(rec.mr.state !== 'inactive') rec.mr.stop(); else { rec.stream.getTracks().forEach(function(t){ t.stop(); }); } }catch(e){}
+    clearInterval(rec.timer); rec = null; recUi(false);
+  }
+  window.mkRecSend = recSend; window.mkRecCancel = function(){ recCancel(); };
+
   window.mkCloseRoom = function(){
-    var el = document.getElementById('mkChat'); if(el) el.remove();
-    cur = null; if(timer){ clearInterval(timer); timer = null; }
+    var el = document.getElementById('mkChat'); if(el) el.remove(); gClose(); if(rec) recCancel(true);
+    cur = null; if(timer){ clearInterval(timer); timer = null; } if(presTimer){ clearInterval(presTimer); presTimer = null; }
     refreshSummary();
   };
   window.mkOpenRoom = function(room){
-    var s = session(); if(!s || !ROOM[room]) return;
-    var r = ROOM[room], el = document.getElementById('mkChat'); if(el) el.remove();
+    var s = session(), isDm = /^dm:/.test(String(room)); if(!s || !(ROOM[room] || isDm)) return;
+    var r = isDm ? { title: dmNames[room.slice(3)] || 'Enseignant', ic:'👤' } : ROOM[room], el = document.getElementById('mkChat'); if(el) el.remove();
     el = document.createElement('div'); el.id = 'mkChat';
-    var sub = room === 'group' ? ((sum && sum.members) ? sum.members + ' membre' + (sum.members > 1 ? 's' : '') : 'Groupe des enseignants') : 'Réponse de l’équipe';
-    var muted = room === 'group' && sum && sum.muted;
+    var sub = room === 'group' ? ((sum && sum.members) ? sum.members + ' membre' + (sum.members > 1 ? 's' : '') : 'Groupe des enseignants') : (isDm ? 'Discussion privée' : 'Réponse de l’équipe');
+    var muted = false; /* la suspension est détectée par le serveur à l'ouverture (showBlocked) */
     el.innerHTML = '<div class="mc-wrap"><div class="mc-head"><button type="button" class="mc-bk" aria-label="Retour" onclick="mkCloseRoom()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>'
-      + '<span class="mc-av">' + r.ic + '</span><div class="mc-t"><b>' + esc(r.title) + '</b><small>' + esc(sub) + '</small></div></div>'
-      + '<div class="mc-msgs" id="mcMsgs"><div class="mc-empty">Chargement…</div></div>'
+      + '<span class="mc-av">' + r.ic + '</span><div class="mc-t"><b>' + esc(r.title) + '</b><small id="mcSub">' + esc(sub) + '</small></div>' + ((room === 'group' || isDm) ? '<button type="button" class="mc-opt" aria-label="Options" onclick="' + (isDm ? 'mkDmOpts()' : 'mkGroupOpts()') + '"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>' : '') + '</div>'
+      + (room === 'group' ? '<div class="mc-pin" id="mcPin" hidden></div>' : '') + '<div class="mc-msgs" id="mcMsgs"><div class="mc-empty">Chargement…</div></div>'
       + (muted ? '<div class="mc-note">L’administrateur a désactivé l’écriture pour ton compte dans ce groupe.</div>'
-        : '<div class="mc-form"><textarea id="mcTa" rows="1" placeholder="Écrire un message" maxlength="2000"></textarea><button type="button" class="mc-send" id="mcSend" aria-label="Envoyer" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 20.5l19-8.5-19-8.5v6.6l13 1.9-13 1.9z"/></svg></button></div>')
+        : '<div class="mc-form" id="mcForm"><button type="button" class="mc-att" id="mcAtt" aria-label="Envoyer une photo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3L7.2 5H4a2 2 0 00-2 2v11a2 2 0 002 2h16a2 2 0 002-2V7a2 2 0 00-2-2h-3.2L15 3H9zm3 5.5a4.5 4.5 0 110 9 4.5 4.5 0 010-9zm0 2a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/></svg></button><input type="file" id="mcFile" accept="image/*" hidden><textarea id="mcTa" rows="1" placeholder="Écrire un message" maxlength="2000"></textarea><button type="button" class="mc-mic" id="mcMic" aria-label="Message vocal"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3.5 3.5 0 003.5-3.5v-6a3.5 3.5 0 10-7 0v6A3.5 3.5 0 0012 14zm6-3.5a1 1 0 10-2 0 4 4 0 01-8 0 1 1 0 10-2 0 6 6 0 005 5.9V19H8.5a1 1 0 100 2h7a1 1 0 100-2H13v-2.6a6 6 0 005-5.9z"/></svg></button><button type="button" class="mc-send" id="mcSend" aria-label="Envoyer" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 20.5l19-8.5-19-8.5v6.6l13 1.9-13 1.9z"/></svg></button></div>')
       + '</div>';
     document.body.appendChild(el);
-    cur = { room:room, msgs:[], stick:true };
+    cur = { room:room, msgs:[], stick:true, baseSub:sub };
     var ta = document.getElementById('mcTa'), sb = document.getElementById('mcSend');
     if(ta){
-      ta.addEventListener('input', function(){ sb.disabled = !ta.value.trim(); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; });
+      ta.addEventListener('input', function(){ if(ta.value.trim()) typingPing(); sb.disabled = !ta.value.trim(); var fo2 = document.getElementById('mcForm'); if(fo2) fo2.classList.toggle('hastext', !!ta.value.trim()); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; });
       ta.addEventListener('keydown', function(e){ if(e.key === 'Enter' && !e.shiftKey && window.matchMedia('(min-width:700px)').matches){ e.preventDefault(); send(); } });
       sb.onclick = send;
+      var att = document.getElementById('mcAtt'), fi = document.getElementById('mcFile'), mic = document.getElementById('mcMic');
+      if(att && fi){ att.onclick = function(){ fi.click(); }; fi.onchange = function(){ var f = fi.files && fi.files[0]; fi.value = ''; if(f) sendImage(f); }; }
+      if(mic) mic.onclick = recStart;
     }
+    var mbox = document.getElementById('mcMsgs');
+    if(mbox){
+      mbox.addEventListener('click', function(e){
+        var t = e.target, rp = t.closest && t.closest('[data-rp]'), q = t.closest && t.closest('[data-qid]'), vt = t.closest && t.closest('[data-vote]'), dmEl = t.closest && t.closest('[data-dm]');
+        if(dmEl){ e.preventDefault(); gSheet('Discussion privée', '<p class="mg-p">Écrire en privé à <b>' + esc(dmEl.getAttribute('data-n')) + '</b> ?</p><button type="button" class="mg-go" style="display:block;width:100%;padding:13px;margin-top:4px" data-id="' + esc(dmEl.getAttribute('data-id')) + '" data-n="' + esc(dmEl.getAttribute('data-n')) + '" onclick="mkDmGo(this)">Écrire</button><button type="button" class="mg-back" onclick="mkGClose()">Annuler</button>'); }
+        else if(vt){ e.preventDefault(); vote(vt.getAttribute('data-vote')); }
+        else if(rp){ e.preventDefault(); var id = Number(rp.getAttribute('data-rp')); var m = cur && cur.msgs.filter(function(x){ return x.id === id; })[0]; if(m) setReply(m); }
+        else if(q){ jumpTo(Number(q.getAttribute('data-qid'))); }
+      });
+      /* glisser un message vers la droite = y répondre */
+      var sw = null;
+      mbox.addEventListener('touchstart', function(e){
+        var r = e.target.closest && e.target.closest('.mc-r[data-id]'); if(!r || e.target.closest('audio') || e.touches.length !== 1 || !Number(r.getAttribute('data-id'))){ sw = null; return; }
+        sw = { r:r, x:e.touches[0].clientX, y:e.touches[0].clientY, dx:0, on:false };
+      }, { passive:true });
+      mbox.addEventListener('touchmove', function(e){
+        if(!sw) return; var dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+        if(!sw.on && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)){ sw = null; return; }
+        if(dx > 12){ sw.on = true; sw.dx = Math.min(dx, 80); var b = sw.r.querySelector('.mc-b'); if(b) b.style.transform = 'translateX(' + sw.dx + 'px)'; }
+      }, { passive:true });
+      var swEnd = function(){
+        if(!sw) return; var b = sw.r.querySelector('.mc-b'); if(b){ b.style.transition = 'transform .15s'; b.style.transform = ''; setTimeout(function(){ b.style.transition = ''; }, 170); }
+        if(sw.on && sw.dx >= 60){ var id = Number(sw.r.getAttribute('data-id')), m = cur && cur.msgs.filter(function(x){ return x.id === id; })[0]; if(m) setReply(m); }
+        sw = null;
+      };
+      mbox.addEventListener('touchend', swEnd); mbox.addEventListener('touchcancel', swEnd);
+    }
+    if(mbox){ var rr = function(){ if(cur && cur.dirty){ cur.dirty = false; renderMsgs(); } }; mbox.addEventListener('pause', rr, true); mbox.addEventListener('ended', rr, true); }
     api('list', { room:room, after:0 }).then(function(j){
       if(!cur || cur.room !== room) return;
+      if(j && j.reason === 'blocked'){ showBlocked(j); return; }
+      cur.polls = (j && j.polls) || {}; cur.pollsJson = JSON.stringify(cur.polls);
+      if(j && j.ok) setPeer(j);
       cur.msgs = (j && j.ok) ? (j.messages || []) : [];
-      cur.stick = true; renderMsgs();
+      cur.pinned = (j && j.ok && j.pinned) || null; showPin();
+      cur.stick = true; renderMsgs(true);
       var mx = 0; cur.msgs.forEach(function(m){ if(m.id > mx) mx = m.id; }); setSeen(room, mx);
       if(!(j && j.ok)){ var b = document.getElementById('mcMsgs'); if(b) b.innerHTML = '<div class="mc-empty">Impossible de charger la discussion.<br>Vérifie ta connexion puis réessaie.</div>'; }
     }).catch(function(){ var b = document.getElementById('mcMsgs'); if(b) b.innerHTML = '<div class="mc-empty">Impossible de charger la discussion.<br>Vérifie ta connexion puis réessaie.</div>'; });
     if(timer) clearInterval(timer);
     timer = setInterval(poll, 3500);
+    if(presTimer) clearInterval(presTimer);
+    presTimer = setInterval(updPres, 1000);
   };
   document.addEventListener('visibilitychange', function(){ if(!document.hidden){ poll(); refreshSummary(); } });
+  /* Présence : tant que l'application est ouverte et visible, on signale « en ligne » toutes les 20 s */
+  function ping(){ if(document.hidden || !session()) return; api('ping').catch(function(){}); }
+  setInterval(ping, 20000); setTimeout(ping, 3000);
   setInterval(function(){ if(!document.hidden && !cur && document.getElementById('mkInbox')) refreshSummary(); }, 12000);
 
   window.mkFilter = function(v){
@@ -515,7 +1234,7 @@
     try{ fpbHelpOpen(); }catch(e){ return; }
     if(phrase) setTimeout(function(){ try{ fpbHelpAsk(phrase); }catch(e){} }, 350);
   };
-  window.mkGo = function(k){ try{ __mkClassic = true; }catch(e){} window.__mkClassic = true; try{ FPB_HELP_GO[k][1](); }catch(e){ try{ state = { view:'list' }; render(); }catch(e2){} } };
+  window.mkGo = function(k){ try{ __mkClassic = true; }catch(e){} window.__mkClassic = true; try{ window.__mkTitle = FPB_HELP_GO[k][0]; }catch(e){} try{ FPB_HELP_GO[k][1](); }catch(e){ try{ state = { view:'list' }; render(); }catch(e2){} } };
   window.mkClassic = function(){ window.__mkClassic = true; try{ state = { view:'list' }; render(); }catch(e){} };
   window.mkInbox = function(){ window.__mkClassic = false; try{ state = { view:'list' }; render(); }catch(e){} };
 

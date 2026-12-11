@@ -12,6 +12,7 @@ import * as paymentStatus from './functions/api/payment-status.js';
 import * as userLogin from './functions/api/user-login.js';
 import * as emailAuth from './functions/api/email-auth.js';
 import * as chatRoom from './functions/api/chat-room.js';
+import * as chatMedia from './functions/api/chat-media.js';
 import * as adminChat from './functions/api/admin-chat.js';
 import * as recordUsage from './functions/api/record-usage.js';
 import * as webhook from './functions/api/webhook.js';
@@ -147,6 +148,7 @@ const routes = {
   '/api/user-login': userLogin,
   '/api/email-auth': emailAuth,
   '/api/chat-room': chatRoom,
+  '/api/chat-media': chatMedia,
   '/api/admin-chat': adminChat,
   '/api/record-usage': recordUsage,
   '/api/webhook': webhook,
