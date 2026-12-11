@@ -603,7 +603,7 @@
   /* ---------- Aide Mr KINVOS (support automatique) ---------- */
   .hp-fab{ position:fixed; right:12px; bottom:calc(88px + env(safe-area-inset-bottom)); z-index:520; display:flex; align-items:center; gap:8px; border:none; border-radius:28px; padding:13px 18px 13px 14px; background:linear-gradient(135deg,#0A72E0,#0757B0); color:#fff; font:700 14.5px 'Poppins',sans-serif; box-shadow:0 6px 18px rgba(7,87,176,.40); cursor:pointer; }
   .hp-fab svg{ width:19px; height:19px; flex:none; }
-  .hp-ov{ position:fixed; inset:0; z-index:9000; background:rgba(16,38,63,.55); display:flex; align-items:flex-end; justify-content:center; }
+  .hp-ov{ position:fixed; inset:0; z-index:9000; background:#EEF3F9; display:flex; align-items:flex-end; justify-content:center; }
   .hp-sheet{ width:100%; max-width:560px; height:86vh; max-height:86dvh; background:#fff; border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 -8px 30px rgba(0,0,0,.25); }
   .hp-head{ display:flex; align-items:center; gap:10px; padding:13px 16px; background:linear-gradient(135deg,#0A72E0,#0757B0); color:#fff; }
   .hp-head b{ font:800 15px 'Poppins',sans-serif; flex:1; }
@@ -14057,6 +14057,9 @@ function fpbHelpInit(){
   document.addEventListener('visibilitychange', function(){ if(!document.hidden && document.getElementById('hpOv')) fpbHelpSyncNow(); });
   window.addEventListener('online', function(){ fpbHelpNetPaint(); fpbHelpFlush(); try{ if(window.MKT && MKT.netBack) MKT.netBack(); }catch(e){} });
   window.addEventListener('offline', fpbHelpNetPaint);
+  /* Démarrage : l'application s'ouvre directement sur le chat de Mr KINVOS (l'écran d'accueil FicheProBot n'apparaît plus).
+     Pas d'ouverture automatique pour un retour de paiement / lien spécial (paramètres dans l'adresse). */
+  setTimeout(function(){ try{ if(!location.search && !document.getElementById('hpOv')) fpbHelpOpen(); }catch(e){} }, 0);
   setTimeout(fpbHelpFlush, 4000);   // messages gardés lors d'une visite précédente : envoyés dès l'ouverture de l'application
 }
 /* Pastille rouge sur le bouton de Mr KINVOS : un rappel d'expiration d'abonnement l'attend (une fois par jour). */

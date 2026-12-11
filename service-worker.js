@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mrkinvos-cache-v2';
+const CACHE_NAME = 'mrkinvos-cache-v3';
 const FILES_TO_CACHE = [
   './index.html',
   './exercices-structuraux-data.js',
