@@ -14185,7 +14185,6 @@ function fpbHelpOpen(){
   if(fpbHelpKeyCur !== fpbHelpKey()) fpbHelpLoad();
   const o = document.createElement('div');
   o.id = 'hpOv'; o.className = 'hp-ov';
-  o.onclick = e => { if(e.target === o) fpbHelpClose(); };
   o.innerHTML = `<div class="hp-sheet" role="dialog" aria-label="Mr KINVOS, IA pédagogique">
     <div class="hp-head">${fpbHelpAvatar()}<b>${FPB_HELP_NAME}<small id="hpStat"><i class="hp-on"></i>En ligne · réponses 24 h/24</small></b><button type="button" class="hp-x" onclick="fpbHelpNew()" aria-label="Effacer la conversation" title="Effacer la conversation" style="font-size:15px">🗑️</button><button type="button" class="hp-x" onclick="fpbHelpClose()" aria-label="Fermer">×</button></div>
     <div class="hp-msgs" id="hpMsgs"></div>

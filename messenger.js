@@ -119,7 +119,16 @@
   '#mkInbox .mk-it{display:flex;align-items:center;gap:14px;width:100%;padding:13px 16px;border:none;background:#fff;text-align:left;font:500 16px "Inter",sans-serif;color:#050505;cursor:pointer}',
   '#mkInbox .mk-it i{font-style:normal;font-size:22px;width:32px;text-align:center;flex:none}',
   '#mkInbox hr{border:none;border-top:1px solid #E4E6EB;margin:6px 0}',
-  '#mkInbox .mk-gt{padding:12px 16px 4px;font:600 14px "Inter",sans-serif;color:#65676B}'
+  '#mkInbox .mk-gt{padding:12px 16px 4px;font:600 14px "Inter",sans-serif;color:#65676B}',
+  '#mkBar{position:fixed;left:0;right:0;bottom:0;z-index:9500;display:flex;justify-content:center;background:#fff;border-top:1px solid #E4E6EB;padding:6px 0 calc(6px + env(safe-area-inset-bottom));font-family:"Inter",system-ui,sans-serif}',
+  '#mkBar .mk-tab{flex:1;max-width:210px;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11px/1.15 "Inter",sans-serif;color:#65676B;cursor:pointer;padding:4px 0;text-align:center;min-width:0}',
+  '#mkBar .mk-tab.on{color:#0084FF}',
+  '#mkBar .mk-tab span{position:relative;height:27px}',
+  '#mkBar .mk-tab em{position:absolute;top:-4px;left:16px;min-width:17px;height:17px;border-radius:9px;background:#E41E3F;color:#fff;font:700 10.5px/17px sans-serif;font-style:normal;padding:0 4px}',
+  'body.mk-has-bar:not(.mk-kb) #mkInbox,body.mk-has-bar:not(.mk-kb) #mkChat{bottom:calc(64px + env(safe-area-inset-bottom))}',
+  'body.mk-has-bar:not(.mk-kb) #hpOv{top:0!important;bottom:auto!important;height:calc(100% - 64px - env(safe-area-inset-bottom))!important}',
+  'body.mk-kb #mkBar{display:none}',
+  '#mkInbox .mk-burger-btn{flex:none}'
   ].join('\n');
   var st = document.createElement('style'); st.id = 'mkCss'; st.textContent = css; document.head.appendChild(st);
 
@@ -165,12 +174,22 @@
     notif:'<path d="M12 2.500c-4 0-6.500 3-6.500 7V14l-2 3.500h17l-2-3.500V9.500c0-4-2.500-7-6.500-7zM9.500 19a2.500 2.500 0 005 0z"/>',
     menu:'<path d="M3 5h18v2.600H3zM3 10.700h18v2.600H3zM3 16.400h18V19H3z"/>'
   };
-  function tabsHtml(chatUn){
+  function barHtml(){
+    var un = false; try{ un = !!fpbHelpUnread; }catch(e){}
     var team = ru('group') + ru('admin');
-    return '<div class="mk-tabs">' + [['chat','Conversation Mr KINVOS',chatUn ? 1 : 0], ['team','Team Mr KINVOS',team], ['notif','Notifications',team + (chatUn ? 1 : 0)], ['menu','Menu',0]].map(function(t){
-      return '<button type="button" class="mk-tab' + (tab === t[0] ? ' on' : '') + '" onclick="mkTab(\'' + t[0] + '\')"><span><svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true">' + ICO[t[0]] + '</svg>' + (t[2] ? '<em>' + (t[2] > 9 ? '9+' : t[2]) + '</em>' : '') + '</span>' + t[1] + '</button>';
-    }).join('') + '</div>';
+    var act = document.getElementById('mkChat') ? 'team' : (document.getElementById('hpOv') ? 'chat' : tab);
+    return [['chat','Conversation Mr KINVOS',un ? 1 : 0], ['team','Team Mr KINVOS',team], ['notif','Notifications',team + (un ? 1 : 0)]].map(function(t){
+      return '<button type="button" class="mk-tab' + (act === t[0] ? ' on' : '') + '" onclick="mkBarGo(\'' + t[0] + '\')"><span><svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true">' + ICO[t[0]] + '</svg>' + (t[2] ? '<em>' + (t[2] > 9 ? '9+' : t[2]) + '</em>' : '') + '</span>' + t[1] + '</button>';
+    }).join('');
   }
+  function updateBar(){
+    var s = session(), el = document.getElementById('mkBar');
+    var show = !!s && !!(document.getElementById('hpOv') || document.getElementById('mkChat') || document.getElementById('mkInbox'));
+    document.body.classList.toggle('mk-has-bar', show);
+    if(show){ if(!el){ el = document.createElement('div'); el.id = 'mkBar'; document.body.appendChild(el); } el.innerHTML = barHtml(); }
+    else if(el){ el.remove(); }
+  }
+  if(window.visualViewport) visualViewport.addEventListener('resize', function(){ document.body.classList.toggle('mk-kb', visualViewport.height < window.innerHeight * 0.75); });
   function mrRow(p, un){ return rowHtml({ name:'Mr KINVOS', img:'mr-kinvos.jpg', online:true, prev:p.txt, when:when(p.t), unread:un, act:'mkAsk(\'\')' }); }
   function groupRow(){ return rowHtml({ name:'Groupe Mr KINVOS', ic:'👥', prev:rp('group', 'Tous les enseignants — dis bonjour !'), when:rw('group'), unread:ru('group'), badge:ru('group'), act:'mkOpenRoom(\'group\')' }); }
   function adminRow(){ return rowHtml({ name:'Administrateur', ic:'🛟', online:true, prev:rp('admin', 'Écris à l\u2019administrateur'), when:rw('admin'), unread:ru('admin'), badge:ru('admin'), act:'mkOpenRoom(\'admin\')' }); }
@@ -255,17 +274,27 @@
     else if(tab === 'team') body = groupRow() + adminRow();
     else if(tab === 'notif') body = ((un ? mrRow(p, true) : '') + (ru('group') ? groupRow() : '') + (ru('admin') ? adminRow() : '') || '<div class="mk-empty">Aucune nouvelle notification</div>') + item('🔔', 'Réglages des notifications', 'mkNotifSettings()');
     else body = menuHtml(s);
-    return '<div class="mk-wrap"><div class="mk-top"><h1' + (tab === 'chat' ? ' class="mk-brand"' : '') + '>' + title + '</h1>'
+    return '<div class="mk-wrap"><div class="mk-top"><button type="button" class="mk-ic mk-burger-btn" onclick="mkMenuToggle()" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">' + ICO.menu + '</svg></button><h1' + (tab === 'chat' ? ' class="mk-brand"' : '') + '>' + title + '</h1>'
       + (tab === 'chat' ? '<button type="button" class="mk-ic" onclick="mkConvNew()" aria-label="Nouvelle discussion">✏️</button>' : '') + '</div>'
       + (tab === 'chat' ? '<div class="mk-search"><span aria-hidden="true">🔍</span><input id="mkQ" type="search" placeholder="Rechercher une discussion" oninput="mkFilter(this.value)" autocomplete="off"></div>' : '')
-      + '<div class="mk-body">' + body + '<div class="mk-empty" id="mkNone" hidden>Aucun résultat</div></div>' + tabsHtml(un) + '</div>';
+      + '<div class="mk-body">' + body + '<div class="mk-empty" id="mkNone" hidden>Aucun résultat</div></div>' + '</div>';
   }
   function paint(box, s){
     var b = box.querySelector('.mk-body'), y = b ? b.scrollTop : 0;
     box.innerHTML = inboxHtml(s);
     box.querySelector('.mk-body').scrollTop = y;
   }
-  window.mkTab = function(t){ var box = document.getElementById('mkInbox'), s = session(); if(!box || !s) return; tab = t; box.innerHTML = inboxHtml(s); };
+  window.mkTab = function(t){ var box = document.getElementById('mkInbox'), s = session(); if(!box || !s) return; tab = t; box.innerHTML = inboxHtml(s); updateBar(); };
+  window.mkMenuToggle = function(){ window.mkTab(tab === 'menu' ? 'chat' : 'menu'); };
+  window.mkBarGo = function(t){
+    var s = session(); if(!s) return;
+    if(document.getElementById('mkChat')) window.mkCloseRoom();
+    var inChat = !!document.getElementById('hpOv');
+    tab = t; window.__mkClassic = false;
+    if(inChat){ try{ fpbHelpClose(); }catch(e){} }
+    if(!(state && state.view === 'list')){ try{ state = { view:'list' }; render(); }catch(e){} }
+    setTimeout(function(){ try{ sync(); var box = document.getElementById('mkInbox'); if(box) box.innerHTML = inboxHtml(s); updateBar(); }catch(e){} }, 80);
+  };
   window.mkTask = function(gi, ii){
     var it; try{ it = fpbHelpGroups()[gi].items[ii]; fpbHelpOpen(); }catch(e){ return; }
     setTimeout(function(){ try{ MKT.menu(it[2]); if(MKT.bar) MKT.bar(); }catch(e){ try{ fpbHelpAsk(it[2]); }catch(e2){} } }, 350);
@@ -294,7 +323,7 @@
     var s = session(); if(!s) return Promise.resolve();
     return api('summary', { seen:{ group:getSeen('group'), admin:getSeen('admin') } }).then(function(j){
       if(!j || !j.ok) return; sum = j; sumAt = Date.now();
-      var box = document.getElementById('mkInbox'); if(box && !(document.getElementById('mkQ') || {}).value){ paint(box, s); }
+      var box = document.getElementById('mkInbox'); if(box && !(document.getElementById('mkQ') || {}).value){ paint(box, s); } updateBar();
     }).catch(function(){});
   }
   function colorFor(name){ var h = 0, t = String(name || ''); for(var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 360; return 'hsl(' + h + ',48%,46%)'; }
@@ -424,6 +453,7 @@
     var showPill = !!s && !want && !document.getElementById('hpOv');
     if(showPill && !pill){ pill = document.createElement('button'); pill.id = 'mkBackFab'; pill.type = 'button'; pill.className = 'mk-back-fab'; pill.textContent = '💬 Discussions'; pill.onclick = window.mkInbox; document.body.appendChild(pill); }
     else if(!showPill && pill){ pill.remove(); }
+    updateBar();
   }
   /* Après chaque dessin de l'application, on remet (ou on retire) l'écran de discussions. */
   var r0 = window.render;
@@ -433,17 +463,17 @@
   var o0 = window.fpbHelpOpen;
   if(o0) window.fpbHelpOpen = function(){ var r = o0.apply(this, arguments); try{ sync(); }catch(e){} return r; };
 
-  /* Flèche de retour dans l'en-tête du chat (créée à chaque ouverture). */
+  /* Plus de flèche de retour dans l'en-tête du chat : seul le menu (☰) est placé en tête. */
   new MutationObserver(function(){
     var h = document.querySelector('#hpOv .hp-head');
-    if(h && !h.querySelector('.mk-bk')){
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'mk-bk'; b.setAttribute('aria-label', 'Retour');
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-      b.onclick = function(){ try{ fpbHelpClose(); }catch(e){} };
-      h.insertBefore(b, h.firstChild);
+    if(h && !h.querySelector('.mk-burger')){
       var m = document.querySelector('#hpOv [onclick="fpbHelpMenu()"]');
-      if(m){ m.classList.add('mk-burger'); h.insertBefore(m, b.nextSibling); }
+      if(m){ m.classList.add('mk-burger'); h.insertBefore(m, h.firstChild); }
     }
+    var old = document.querySelector('#hpOv .hp-head .mk-bk'); if(old) old.remove();
   }).observe(document.body, { childList:true });
+  var oR = window.mkOpenRoom, cR = window.mkCloseRoom;
+  window.mkOpenRoom = function(){ var r = oR.apply(this, arguments); updateBar(); return r; };
+  window.mkCloseRoom = function(){ var r = cR.apply(this, arguments); updateBar(); return r; };
   try{ sync(); }catch(e){}
 })();
