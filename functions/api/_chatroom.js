@@ -22,6 +22,7 @@ export async function ensureChatTables(db) {
   await db.prepare('CREATE INDEX IF NOT EXISTS mk_msgs_room ON mk_msgs (room, id)').run();
   await db.prepare('CREATE INDEX IF NOT EXISTS mk_msgs_k ON mk_msgs (room, phone, k)').run();
   await db.prepare('CREATE TABLE IF NOT EXISTS mk_reads (who TEXT NOT NULL, room TEXT NOT NULL, last_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (who, room))').run();
+  await db.prepare('CREATE TABLE IF NOT EXISTS mk_members (phone TEXT PRIMARY KEY, ts INTEGER NOT NULL)').run();
   await db.prepare('CREATE TABLE IF NOT EXISTS mk_mutes (phone TEXT PRIMARY KEY, ts INTEGER NOT NULL)').run();
   ready = true;
 }

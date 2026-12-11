@@ -6,6 +6,7 @@ import { GROUP, ensureChatTables, adminRoom, displayName, cleanText, rowOut, ins
      action « summary » : aperçu des deux salons (dernier message, dernier id) -> sert à la liste des discussions
      action « list »    : messages d'un salon (room = 'group' | 'admin'), depuis l'id « after »
      action « send »    : envoie un message (k = identifiant unique côté téléphone, évite les doublons)
+     action « join » / « leave » : rejoindre / quitter le groupe (il faut avoir rejoint pour lire et écrire dans le groupe)
    Authentification : même principe que sync-chat (identifiant + code d'accès du compte). */
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -22,22 +23,34 @@ export async function onRequestPost(context) {
 
     const rooms = { group: GROUP, admin: adminRoom(phone) };
     const action = body.action || 'list';
+    const joined = !!(await db.prepare('SELECT 1 AS m FROM mk_members WHERE phone = ?').bind(phone).first());
+
+    if (action === 'join') {
+      await db.prepare('INSERT OR IGNORE INTO mk_members (phone, ts) VALUES (?, ?)').bind(phone, Date.now()).run();
+      return json({ ok: true, joined: true });
+    }
+    if (action === 'leave') {
+      await db.prepare('DELETE FROM mk_members WHERE phone = ?').bind(phone).run();
+      return json({ ok: true, joined: false });
+    }
 
     if (action === 'summary') {
       const out = {};
       for (const key of ['group', 'admin']) {
+        if (key === 'group' && !joined) { out[key] = { latest: 0, last: null, unread: 0 }; continue; }
         const last = await db.prepare('SELECT * FROM mk_msgs WHERE room = ? AND deleted = 0 ORDER BY id DESC LIMIT 1').bind(rooms[key]).first();
         const seen = Number(body.seen && body.seen[key]) || 0;
         const un = await db.prepare('SELECT COUNT(*) AS n FROM mk_msgs WHERE room = ? AND id > ? AND deleted = 0 AND phone != ?').bind(rooms[key], seen, phone).first();
         out[key] = last ? { latest: last.id, last: rowOut(last), unread: Math.min(un ? un.n : 0, 99) } : { latest: 0, last: null, unread: 0 };
       }
-      const members = await db.prepare('SELECT COUNT(*) AS n FROM users WHERE active = 1').first().catch(() => null);
+      const members = await db.prepare('SELECT COUNT(*) AS n FROM mk_members').first().catch(() => null);
       const muted = await db.prepare('SELECT 1 AS m FROM mk_mutes WHERE phone = ?').bind(phone).first();
-      return json({ ok: true, rooms: out, members: members ? members.n : 0, muted: !!muted, me: displayName(user) });
+      return json({ ok: true, rooms: out, members: members ? members.n : 0, joined, muted: !!muted, me: displayName(user) });
     }
 
     const room = rooms[body.room];
     if (!room) return json({ ok: false, reason: 'room' }, 400);
+    if (body.room === 'group' && !joined) return json({ ok: false, reason: 'not-member', error: 'Rejoins d\u2019abord le groupe.' }, 403);
 
     if (action === 'list') {
       const rows = (await listAfter(db, room, body.after)).filter(r => !r.deleted);
