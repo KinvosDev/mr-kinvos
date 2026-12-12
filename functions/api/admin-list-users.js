@@ -16,6 +16,12 @@ export async function onRequestPost(context) {
       for (const x of (r.results || [])) emails[x.phone] = x.email;
     } catch (e) { /* table absente */ }
     for (const u of users) u.email = emails[u.phone] || '';
+    // numéro matricule saisi à la création du compte
+    try {
+      const m = {};
+      for (const x of ((await db.prepare('SELECT account_id, matricule FROM mk_credentials WHERE matricule IS NOT NULL').all()).results || [])) m[x.account_id] = x.matricule;
+      for (const u of users) u.matricule = m[u.phone] || '';
+    } catch (e) { /* colonne pas encore créée */ }
     // identifiant public (MK-…) de chaque compte : créé ici pour ceux qui n'en ont pas encore
     try {
       await ensureChatTables(db);

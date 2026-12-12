@@ -11,7 +11,7 @@ import { ensureNotifTables, channelsStatus, deliverToRecipients, RECIPIENT_FROM,
    audience : { status: all|payant|gratuit|bientot, classe: ''|maternelle|ci-cp|ce1-cm2, only: [numéros] (test) } */
 const DEFAULT_BATCH = 12;
 
-function audienceSql(aud, afterPhone) {
+export function audienceSql(aud, afterPhone) {
   const where = ['(COALESCE(c.opt_email,1) = 1 OR COALESCE(c.opt_whatsapp,1) = 1 OR COALESCE(c.opt_push,1) = 1)'];
   const binds = [];
   const now = Date.now();
@@ -77,7 +77,6 @@ export async function onRequestPost(context) {
       const text = String(body.body || '').trim().slice(0, 1500);
       const url = String(body.url || '').trim().slice(0, 300);
       if (!text) return json({ error: 'Le message est vide.' }, 400);
-      if (!channels.push && !channels.email && !channels.whatsapp) return json({ error: 'Choisis au moins un canal.' }, 400);
 
       let id = String(body.broadcastId || '');
       if (!id) {

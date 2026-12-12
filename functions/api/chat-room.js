@@ -1,5 +1,7 @@
 import { normalizePhone, json, getUser, getUserOrOwner } from './_shared.js';
 import { notifyChat } from './_chatpush.js';
+import { audienceSql } from './admin-notify.js';
+import { RECIPIENT_FROM } from './_notify.js';
 import { handleGroupAction } from './_groupactions.js';
 import { ensureGroupTables, ensureOfficial, groupByRoom, groupCtx, parseGroupRoom, roomOfGroup, groupRoom, memberCount, groupCard, settingsOut } from './_groups.js';
 import { GROUP, ensureChatTables, adminRoom, displayName, cleanText, rowOut, insertMsg, listAfter, checkMedia, previewOf, buildReply, getBlock, blockMessage, pollStates, parsePoll, ensureUid, uidsFor, userByUid, dmRoom, outFor, touchPresence, agoOf, presenceOf, setHidden, presInfo, ADMIN_PRES, setTyping, typingIn } from './_chatroom.js';
@@ -100,8 +102,8 @@ export async function onRequestPost(context) {
       if (action === 'status-viewers') {
         if (myHidden) return json({ ok: true, hidden: true, viewers: [] });
         // seul l'auteur du statut peut voir la liste
-        const vr = (await db.prepare('SELECT v.ts AS ts, u.prenom AS prenom, u.nom AS nom FROM mk_status_views v JOIN mk_status s ON s.id = v.status_id JOIN users u ON u.phone = v.phone WHERE v.status_id = ? AND s.phone = ? ORDER BY v.ts DESC LIMIT 500').bind(parseInt(body.id, 10) || 0, phone).all()).results || [];
-        return json({ ok: true, viewers: vr.map(r => ({ name: displayName(r), ts: r.ts })) });
+        const vr = (await db.prepare('SELECT v.ts AS ts, u.prenom AS prenom, u.nom AS nom, u.mk_id AS mk_id FROM mk_status_views v JOIN mk_status s ON s.id = v.status_id JOIN users u ON u.phone = v.phone WHERE v.status_id = ? AND s.phone = ? ORDER BY v.ts DESC LIMIT 500').bind(parseInt(body.id, 10) || 0, phone).all()).results || [];
+        return json({ ok: true, viewers: vr.map(r => ({ name: displayName(r), uid: r.mk_id || '', ts: r.ts })) });
       }
       if (action === 'status-post') {
         const kind = body.kind === 'image' ? 'image' : 'text';
@@ -140,6 +142,18 @@ export async function onRequestPost(context) {
     if (/^g-/.test(action)) {
       const gr = await handleGroupAction({ db, body, phone, user, isOwner, ownerPhone, myUid, vis });
       if (gr) return gr;
+    }
+
+    if (action === 'avatars') {
+      const ids = (Array.isArray(body.uids) ? body.uids : []).map(String).filter(u => /^MK-[A-Z0-9]{4,10}$/.test(u)).slice(0, 90);
+      const avatars = {};
+      if (ids.length) {
+        try {
+          const r = (await db.prepare(`SELECT u.mk_id AS id, p.avatar AS avatar FROM users u JOIN user_profiles p ON p.phone = u.phone WHERE u.mk_id IN (${ids.map(() => '?').join(',')}) AND p.avatar IS NOT NULL`).bind(...ids).all()).results || [];
+          for (const x of r) if (x.avatar) avatars[x.id] = '/api/get-image?key=' + encodeURIComponent(x.avatar);
+        } catch (e) { /* aucun profil enregistré */ }
+      }
+      return json({ ok: true, avatars });
     }
 
     if (action === 'members') {
@@ -223,6 +237,21 @@ export async function onRequestPost(context) {
     }
 
     // historique des notifications (onglet « Notifications ») : derniers messages reçus des autres, tous salons confondus, sur 14 jours
+    if (action === 'annonces') {
+      // messages de l'administrateur (outil Notifications), affichés dans l'application aux destinataires visés
+      const items = [];
+      try {
+        const last = (await db.prepare('SELECT id, title, body, url, audience, created_at FROM broadcasts WHERE created_at > ? ORDER BY created_at DESC LIMIT 10').bind(Date.now() - 30 * 86400000).all()).results || [];
+        for (const b of last) {
+          let aud = {};
+          try { aud = JSON.parse(b.audience || '{}'); } catch (e) { /* audience illisible : tout le monde */ }
+          const q = audienceSql(aud, '');
+          if (await db.prepare('SELECT 1 AS ok ' + RECIPIENT_FROM + ' WHERE ' + q.where + ' AND p.phone = ?').bind(...q.binds, phone).first()) items.push({ id: b.id, title: b.title || '', text: b.body || '', url: b.url || '', ts: b.created_at });
+        }
+      } catch (e) { /* aucune annonce envoyée pour le moment */ }
+      return json({ ok: true, items });
+    }
+
     if (action === 'notifs') {
       const keyOf = {};
       if (joined && !block) keyOf[GROUP] = 'group';
@@ -236,7 +265,24 @@ export async function onRequestPost(context) {
       const rows = (await db.prepare('SELECT id, room, phone, name, role, kind, text, ts FROM mk_msgs WHERE room IN (' + names.map(() => '?').join(',') + ') AND phone != ? AND deleted = 0 AND ts > ? ORDER BY id DESC LIMIT 40')
         .bind(...names, phone, since).all()).results || [];
       const items = rows.map(r => ({ id: r.id, room: keyOf[r.room], name: r.role === 'admin' ? 'Administrateur' : r.name, admin: r.role === 'admin', text: previewOf(r), ts: r.ts }));
-      return json({ ok: true, items });
+      // activités : contacts, groupes, demandes, statuts (30 jours) ; chaque requête est isolée
+      const from = Date.now() - 30 * 86400000;
+      const ev = async (sql, args, make) => {
+        try { for (const r of ((await db.prepare(sql).bind(...args).all()).results || [])) items.push(Object.assign({ ev: true, ts: r.ts }, make(r))); }
+        catch (e) { /* table pas encore créée */ }
+      };
+      await ev('SELECT c.ts AS ts, u.prenom AS prenom, u.nom AS nom, u.mk_id AS mk_id FROM mk_contacts c JOIN users u ON u.mk_id = c.uid WHERE c.other = ? AND c.ts > ? ORDER BY c.ts DESC LIMIT 20', [myUid, from],
+        r => ({ kind: 'contact', uid: r.mk_id, name: displayName(r), text: 'Vous êtes maintenant en contact' }));
+      await ev("SELECT gm.ts AS ts, g.id AS gid, g.name AS g, g.creator AS creator FROM mk_gmembers gm JOIN mk_groups g ON g.id = gm.gid WHERE gm.phone = ? AND gm.st = 'in' AND g.official = 0 AND gm.ts > ? ORDER BY gm.ts DESC LIMIT 20", [phone, from],
+        r => ({ kind: 'group', room: groupRoom(r.gid), name: r.g, text: r.creator === phone ? 'Tu as créé ce groupe' : 'Tu fais maintenant partie de ce groupe' }));
+      await ev("SELECT g.created AS ts, g.name AS g FROM mk_groups g WHERE g.official = 0 AND g.vis = 'public' AND g.creator <> ? AND g.created > ? AND NOT EXISTS (SELECT 1 FROM mk_gmembers m WHERE m.gid = g.id AND m.phone = ?) ORDER BY g.created DESC LIMIT 15", [phone, from, phone],
+        r => ({ kind: 'newgroup', name: r.g, text: 'Nouveau groupe : touche pour le trouver' }));
+      await ev("SELECT m.ts AS ts, g.id AS gid, g.name AS g, m.st AS st, u.prenom AS prenom, u.nom AS nom FROM mk_gmembers a JOIN mk_gmembers m ON m.gid = a.gid AND m.phone <> a.phone JOIN mk_groups g ON g.id = a.gid JOIN users u ON u.phone = m.phone WHERE a.phone = ? AND a.st = 'in' AND a.role = 'admin' AND m.st IN ('in','pending') AND m.ts > ? ORDER BY m.ts DESC LIMIT 25", [phone, from],
+        r => ({ kind: 'group', room: groupRoom(r.gid), name: r.g, text: displayName(r) + (r.st === 'pending' ? ' demande à rejoindre le groupe' : ' a rejoint le groupe') }));
+      await ev('SELECT s.ts AS ts, u.prenom AS prenom, u.nom AS nom, u.mk_id AS mk_id FROM mk_status s JOIN users u ON u.phone = s.phone WHERE s.phone <> ? AND s.ts > ? ORDER BY s.ts DESC LIMIT 10', [phone, Date.now() - 86400000],
+        r => ({ kind: 'status', uid: r.mk_id, name: displayName(r), text: 'a publié un statut' }));
+      items.sort((a, b) => b.ts - a.ts);
+      return json({ ok: true, items: items.slice(0, 80) });
     }
 
     let room = rooms[body.room], peer = null, gctx = null;
