@@ -25,6 +25,7 @@ export async function ensureMkTables(db) {
     pwd TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
     fails INTEGER DEFAULT 0, fail_ts INTEGER DEFAULT 0,
     tx_id TEXT, created_at INTEGER, paid_at INTEGER)`).run();
+  try { await db.prepare('ALTER TABLE mk_credentials ADD COLUMN matricule TEXT').run(); } catch (e) { /* colonne déjà présente */ }
   await ensureVerifTables(db);
   tablesReady = true;
 }

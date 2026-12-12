@@ -135,6 +135,8 @@ export async function onRequestPost(context) {
       if (!prenom) return bad('Indique tes prénoms.', 'prenom');
       if (!email) return bad('Adresse email invalide.', 'email');
       if (email === String(ADMIN_EMAIL_HARDCODED).trim().toLowerCase()) return bad('Un compte existe déjà avec cet email. Connecte-toi.', 'exists', 409);
+      const matricule = String(body.matricule || '').trim().slice(0, 40);
+      if (matricule.length < 3) return bad('Indique ton numéro matricule ou ton identifiant enseignant. Actualise l\u2019application si le champ n\u2019apparaît pas.', 'matricule');
       if (tel.length < 8 || tel.length > 15) return bad('Numéro de téléphone invalide.', 'phone');
       const pwErr = checkNewPassword(body.password, body.password2);
       if (pwErr) return bad(pwErr, 'password');
@@ -152,6 +154,7 @@ export async function onRequestPost(context) {
         VALUES (?,?,?,?,?,?, 'pending', 0, 0, ?)
         ON CONFLICT(email) DO UPDATE SET nom=excluded.nom, prenom=excluded.prenom, tel=excluded.tel, pwd=excluded.pwd, status='pending', fails=0, fail_ts=0`)
         .bind(email, id, nom, prenom, tel, await hashPassword(body.password), Date.now()).run();
+      await db.prepare('UPDATE mk_credentials SET matricule = ? WHERE email = ?').bind(matricule, email).run();
       return json({ ok: true, status: 'pending', amount: MK_ACCESS_AMOUNT });
     }
 

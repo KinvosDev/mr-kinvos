@@ -1,5 +1,7 @@
 import { normalizePhone, json, getUser, getUserOrOwner } from './_shared.js';
 import { notifyChat } from './_chatpush.js';
+import { handleGroupAction } from './_groupactions.js';
+import { ensureGroupTables, ensureOfficial, groupByRoom, groupCtx, parseGroupRoom, roomOfGroup, groupRoom, memberCount, groupCard, settingsOut } from './_groups.js';
 import { GROUP, ensureChatTables, adminRoom, displayName, cleanText, rowOut, insertMsg, listAfter, checkMedia, previewOf, buildReply, getBlock, blockMessage, pollStates, parsePoll, ensureUid, uidsFor, userByUid, dmRoom, outFor, touchPresence, agoOf, presenceOf, setHidden, presInfo, ADMIN_PRES, setTyping, typingIn } from './_chatroom.js';
 
 /* /api/chat-room — messagerie côté utilisateur (Mr KINVOS).
@@ -19,6 +21,23 @@ import { GROUP, ensureChatTables, adminRoom, displayName, cleanText, rowOut, ins
      action « join » / « leave » : rejoindre / quitter le groupe (il faut avoir rejoint pour lire et écrire dans le groupe)
    Authentification : même principe que sync-chat (identifiant + code d'accès du compte). */
 let reactsReady = false;
+const OWNER_UID = 'MK-AAAAAA';
+async function takeOwnerUid(db, phone, old) {
+  const other = await db.prepare('SELECT 1 AS x FROM users WHERE mk_id = ? AND phone <> ?').bind(OWNER_UID, phone).first();
+  if (other) return old;
+  const rooms = (await db.prepare("SELECT DISTINCT room FROM mk_msgs WHERE room LIKE 'dm:%' AND instr(room || ':', ?) > 0").bind(':' + old + ':').all()).results || [];
+  const q = [
+    db.prepare('UPDATE users SET mk_id = ? WHERE phone = ?').bind(OWNER_UID, phone),
+    db.prepare('UPDATE mk_contacts SET uid = ? WHERE uid = ?').bind(OWNER_UID, old),
+    db.prepare('UPDATE mk_contacts SET other = ? WHERE other = ?').bind(OWNER_UID, old)
+  ];
+  for (const r of rooms) {
+    const peer = r.room.slice(3).split(':').find(u => u !== old);
+    if (peer) q.push(db.prepare('UPDATE mk_msgs SET room = ? WHERE room = ?').bind(dmRoom(OWNER_UID, peer), r.room));
+  }
+  await db.batch(q);
+  return OWNER_UID;
+}
 export async function onRequestPost(context) {
   const { request, env } = context;
   const db = env.FPB_DB;
@@ -31,25 +50,30 @@ export async function onRequestPost(context) {
     if (!user || String(user.code || '').toUpperCase() !== code) return json({ ok: false, reason: 'invalid' }, 401);
     if (!user.active) return json({ ok: false, reason: 'inactive' }, 403);
     await ensureChatTables(db);
+    await ensureGroupTables(db);
     if (!reactsReady) { await db.prepare('CREATE TABLE IF NOT EXISTS mk_reacts (msg_id INTEGER NOT NULL, phone TEXT NOT NULL, emoji TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (msg_id, phone))').run(); reactsReady = true; }
     await touchPresence(db, phone).catch(() => {});
     if (body.action === 'ping') return json({ ok: true });
-    const isOwner = phone === normalizePhone('0166661846') && code === 'KINVOS';
-    const myUid = await ensureUid(db, phone);
+    const ownerPhone = normalizePhone('0166661846');
+    const isOwner = phone === ownerPhone && code === 'KINVOS';
+    let myUid = await ensureUid(db, phone);
+    // identifiant réservé au compte propriétaire ; ses contacts et discussions privées suivent
+    if (isOwner && myUid && myUid !== OWNER_UID) myUid = await takeOwnerUid(db, phone, myUid);
     const myHidden = (await presInfo(db, phone)).hidden;
     const vis = (ago, hid) => (myHidden || hid) ? -1 : ago;   // -1 = statut non visible
 
     const rooms = { group: GROUP, admin: adminRoom(phone) };
     const action = body.action || 'list';
-    const joined = !!(await db.prepare('SELECT 1 AS m FROM mk_members WHERE phone = ?').bind(phone).first());
+    let joined = !!(await db.prepare('SELECT 1 AS m FROM mk_members WHERE phone = ?').bind(phone).first());
+    // le groupe officiel est dans tous les profils : chaque compte actif en devient membre automatiquement (et ne peut plus le quitter)
+    if (!joined) { await db.prepare('INSERT OR IGNORE INTO mk_members (phone, ts) VALUES (?, ?)').bind(phone, Date.now()).run(); joined = true; }
 
     if (action === 'join') {
       await db.prepare('INSERT OR IGNORE INTO mk_members (phone, ts) VALUES (?, ?)').bind(phone, Date.now()).run();
       return json({ ok: true, joined: true });
     }
     if (action === 'leave') {
-      await db.prepare('DELETE FROM mk_members WHERE phone = ?').bind(phone).run();
-      return json({ ok: true, joined: false });
+      return json({ ok: false, error: 'Le groupe officiel Mr KINVOS ne se quitte pas : tu peux mettre ses notifications en silencieux.' }, 403);
     }
 
     if (action === 'presence-set') {
@@ -64,9 +88,21 @@ export async function onRequestPost(context) {
     }
 
     /* ===== Statuts (façon Messenger) : visibles 24 h par tous les comptes actifs ===== */
-    if (action === 'status-list' || action === 'status-post' || action === 'status-delete') {
+    if (/^status-(list|post|delete|view|viewers)$/.test(action)) {
       await db.prepare('CREATE TABLE IF NOT EXISTS mk_status (id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT, kind TEXT, text TEXT, bg INTEGER, media TEXT, ts INTEGER)').run();
+      await db.prepare('CREATE TABLE IF NOT EXISTS mk_status_views (status_id INTEGER NOT NULL, phone TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (status_id, phone))').run();
       const DAY = 86400000, nowS = Date.now();
+      if (action === 'status-view') {
+        // statut en ligne masqué : la vue n'est pas enregistrée (même règle que « Vu »)
+        if (!myHidden) await db.prepare('INSERT OR IGNORE INTO mk_status_views (status_id, phone, ts) SELECT id, ?, ? FROM mk_status WHERE id = ? AND phone <> ? AND ts > ?').bind(phone, nowS, parseInt(body.id, 10) || 0, phone, nowS - DAY).run();
+        return json({ ok: true });
+      }
+      if (action === 'status-viewers') {
+        if (myHidden) return json({ ok: true, hidden: true, viewers: [] });
+        // seul l'auteur du statut peut voir la liste
+        const vr = (await db.prepare('SELECT v.ts AS ts, u.prenom AS prenom, u.nom AS nom FROM mk_status_views v JOIN mk_status s ON s.id = v.status_id JOIN users u ON u.phone = v.phone WHERE v.status_id = ? AND s.phone = ? ORDER BY v.ts DESC LIMIT 500').bind(parseInt(body.id, 10) || 0, phone).all()).results || [];
+        return json({ ok: true, viewers: vr.map(r => ({ name: displayName(r), ts: r.ts })) });
+      }
       if (action === 'status-post') {
         const kind = body.kind === 'image' ? 'image' : 'text';
         const txt = cleanText(body.text).slice(0, kind === 'image' ? 140 : 300);
@@ -82,18 +118,28 @@ export async function onRequestPost(context) {
         return json({ ok: true });
       }
       if (action === 'status-delete') {
-        await db.prepare('DELETE FROM mk_status WHERE id = ? AND phone = ?').bind(parseInt(body.id, 10) || 0, phone).run();
+        const sid = parseInt(body.id, 10) || 0;
+        await db.prepare('DELETE FROM mk_status_views WHERE status_id IN (SELECT id FROM mk_status WHERE id = ? AND phone = ?)').bind(sid, phone).run();
+        await db.prepare('DELETE FROM mk_status WHERE id = ? AND phone = ?').bind(sid, phone).run();
         return json({ ok: true });
       }
       await db.prepare('DELETE FROM mk_status WHERE ts < ?').bind(nowS - DAY).run().catch(() => {});
+      await db.prepare('DELETE FROM mk_status_views WHERE status_id NOT IN (SELECT id FROM mk_status)').run().catch(() => {});
+      const views = {};
+      if (!myHidden) for (const r of (await db.prepare('SELECT v.status_id AS id, COUNT(*) AS n FROM mk_status_views v JOIN mk_status s ON s.id = v.status_id WHERE s.phone = ? GROUP BY v.status_id').bind(phone).all()).results || []) views[r.id] = r.n;
       const rowsS = (await db.prepare('SELECT s.id AS id, s.phone AS phone, s.kind AS kind, s.text AS text, s.bg AS bg, s.media AS media, s.ts AS ts, u.prenom AS prenom, u.nom AS nom, u.mk_id AS mk_id FROM mk_status s JOIN users u ON u.phone = s.phone WHERE s.ts > ? AND u.active = 1 ORDER BY s.ts ASC LIMIT 400').bind(nowS - DAY).all()).results || [];
       const by = new Map();
       for (const r of rowsS) {
         if (!by.has(r.phone)) by.set(r.phone, { name: displayName(r), me: r.phone === phone, uid: r.phone === phone ? myUid : (r.mk_id || ''), items: [] });
-        by.get(r.phone).items.push({ id: r.id, kind: r.kind, text: r.text, bg: r.bg, media: r.media, ts: r.ts });
+        by.get(r.phone).items.push({ id: r.id, kind: r.kind, text: r.text, bg: r.bg, media: r.media, ts: r.ts, views: views[r.id] || 0 });
       }
       const groups = Array.from(by.values()).sort((a, b) => (b.me - a.me) || (b.items[b.items.length - 1].ts - a.items[a.items.length - 1].ts));
       return json({ ok: true, groups });
+    }
+
+    if (/^g-/.test(action)) {
+      const gr = await handleGroupAction({ db, body, phone, user, isOwner, ownerPhone, myUid, vis });
+      if (gr) return gr;
     }
 
     if (action === 'members') {
@@ -159,7 +205,21 @@ export async function onRequestPost(context) {
         dms.push({ id: c.other, name: displayName(c), ago: vis(agoOf(c.seen), c.hid), latest: last ? last.id : 0, last: last ? { text: previewOf(last), ts: last.ts, mine: last.phone === phone } : null, unread: Math.min(un ? un.n : 0, 99) });
       }
       const members = await db.prepare('SELECT COUNT(*) AS n FROM mk_members').first().catch(() => null);
-      return json({ ok: true, rooms: out, dms, uid: myUid, owner: isOwner, members: members ? members.n : 0, joined, muted: !!block, mutedUntil: block ? block.until : 0, me: displayName(user), hidden: myHidden, adminAgo: myHidden ? -1 : await presenceOf(db, ADMIN_PRES) });
+      // groupe officiel (nom / photo / description modifiables) + les autres groupes dont je fais partie
+      const off = await ensureOfficial(db);
+      const offCtx = await groupCtx(db, off, phone, isOwner);
+      const groups = [];
+      const grows = (await db.prepare("SELECT g.* FROM mk_gmembers gm JOIN mk_groups g ON g.id = gm.gid WHERE gm.phone = ? AND gm.st = 'in' AND g.official = 0 ORDER BY g.created DESC LIMIT 100").bind(phone).all()).results || [];
+      for (const g of grows) {
+        const r = groupRoom(g.id);
+        const last = await db.prepare('SELECT * FROM mk_msgs WHERE room = ? AND deleted = 0 ORDER BY id DESC LIMIT 1').bind(r).first();
+        const seen = Number(body.seen && body.seen[r]) || 0;
+        const un = last ? await db.prepare('SELECT COUNT(*) AS n FROM mk_msgs WHERE room = ? AND id > ? AND deleted = 0 AND phone != ?').bind(r, seen, phone).first() : null;
+        const entry = { ...groupCard(g, 0), latest: last ? last.id : 0, unread: Math.min(un ? un.n : 0, 99), last: null };
+        if (last) { const lo = outFor(last, phone, await uidsFor(db, last.role === 'user' && last.phone !== phone ? [last.phone] : [])); entry.last = lo; }
+        groups.push(entry);
+      }
+      return json({ ok: true, groups, official: groupCard(off, members ? members.n : 0), officialCan: offCtx.can, rooms: out, dms, uid: myUid, owner: isOwner, members: members ? members.n : 0, joined, muted: !!block, mutedUntil: block ? block.until : 0, me: displayName(user), hidden: myHidden, adminAgo: myHidden ? -1 : await presenceOf(db, ADMIN_PRES) });
     }
 
     // historique des notifications (onglet « Notifications ») : derniers messages reçus des autres, tous salons confondus, sur 14 jours
@@ -167,6 +227,8 @@ export async function onRequestPost(context) {
       const keyOf = {};
       if (joined && !block) keyOf[GROUP] = 'group';
       keyOf[rooms.admin] = 'admin';
+      const gmine = (await db.prepare("SELECT gm.gid AS gid FROM mk_gmembers gm JOIN mk_groups g ON g.id = gm.gid WHERE gm.phone = ? AND gm.st = 'in' AND g.official = 0 LIMIT 60").bind(phone).all()).results || [];
+      for (const gm of gmine) keyOf[groupRoom(gm.gid)] = groupRoom(gm.gid);
       const crow = (await db.prepare('SELECT other FROM mk_contacts WHERE uid = ? ORDER BY ts DESC LIMIT 60').bind(myUid).all()).results || [];
       for (const c of crow) keyOf[dmRoom(myUid, c.other)] = 'dm:' + c.other;
       const names = Object.keys(keyOf);
@@ -177,7 +239,16 @@ export async function onRequestPost(context) {
       return json({ ok: true, items });
     }
 
-    let room = rooms[body.room], peer = null;
+    let room = rooms[body.room], peer = null, gctx = null;
+    if (!room && parseGroupRoom(body.room)) {
+      const gg = await groupByRoom(db, body.room);
+      if (!gg) return json({ ok: false, reason: 'room', error: 'Ce groupe n\u2019existe plus.' }, 404);
+      gctx = await groupCtx(db, gg, phone, isOwner);
+      if (!gctx.access) return json({ ok: false, reason: 'not-member', error: 'Tu n\u2019es plus dans ce groupe.' }, 403);
+      room = groupRoom(gg.id);
+    }
+    if (body.room === 'group' && room) { gctx = await groupCtx(db, await ensureOfficial(db), phone, isOwner); }
+    const isGrp = body.room === 'group' || !!gctx;
     if (!room && /^dm:/i.test(String(body.room || ''))) {
       peer = await userByUid(db, String(body.room).slice(3));
       const ok = peer && peer.active && peer.phone !== phone && await db.prepare('SELECT 1 AS c FROM mk_contacts WHERE uid = ? AND other = ?').bind(myUid, peer.mk_id).first();
@@ -187,16 +258,16 @@ export async function onRequestPost(context) {
     if (!room) return json({ ok: false, reason: 'room' }, 400);
 
     if (action === 'vote') {
-      if (body.room !== 'group') return json({ ok: false, reason: 'room' }, 400);
+      if (!isGrp) return json({ ok: false, reason: 'room' }, 400);
       if (!joined) return json({ ok: false, reason: 'not-member', error: 'Rejoins d\u2019abord le groupe.' }, 403);
       const id = Number(body.id) || 0, opt = Math.trunc(Number(body.opt));
-      const pm = await db.prepare("SELECT id, text FROM mk_msgs WHERE id = ? AND room = ? AND kind = 'poll' AND deleted = 0").bind(id, GROUP).first();
+      const pm = await db.prepare("SELECT id, text FROM mk_msgs WHERE id = ? AND room = ? AND kind = 'poll' AND deleted = 0").bind(id, room).first();
       if (!pm) return json({ ok: false, reason: 'notfound', error: 'Ce sondage n\u2019existe plus.' }, 404);
       const n = parsePoll(pm.text).o.length;
       if (opt === -1) await db.prepare('DELETE FROM mk_votes WHERE msg_id = ? AND phone = ?').bind(id, phone).run();
       else if (opt >= 0 && opt < n) await db.prepare('INSERT OR REPLACE INTO mk_votes (msg_id, phone, opt, ts) VALUES (?,?,?,?)').bind(id, phone, opt, Date.now()).run();
       else return json({ ok: false, reason: 'opt' }, 400);
-      const st = (await pollStates(db, GROUP, phone, false))[id];
+      const st = (await pollStates(db, room, phone, false))[id];
       return json({ ok: true, id, poll: st || null });
     }
     if (body.room === 'group' && !joined) return json({ ok: false, reason: 'not-member', error: 'Rejoins d\u2019abord le groupe.' }, 403);
@@ -213,11 +284,11 @@ export async function onRequestPost(context) {
         ? ((await db.prepare('SELECT id FROM mk_msgs WHERE room = ? AND deleted = 1 ORDER BY id DESC LIMIT 30').bind(room).all()).results || []).map(r => r.id)
         : [];
       let pinned = null, pr0 = null;
-      if (body.room === 'group') {
-        const pr = await db.prepare('SELECT * FROM mk_msgs WHERE room = ? AND pinned = 1 AND deleted = 0 ORDER BY id DESC LIMIT 1').bind(GROUP).first();
+      if (isGrp) {
+        const pr = await db.prepare('SELECT * FROM mk_msgs WHERE room = ? AND pinned = 1 AND deleted = 0 ORDER BY id DESC LIMIT 1').bind(room).first();
         pr0 = pr; pinned = pr ? true : null;
       }
-      const polls = body.room === 'group' ? await pollStates(db, GROUP, phone, false) : {};
+      const polls = isGrp ? await pollStates(db, room, phone, false) : {};
       const uids = await uidsFor(db, rows.filter(r => r.role === 'user' && r.phone !== phone).map(r => r.phone));
       // présence, « Vu » et « écrit… » : discussions privées et discussion avec l'administrateur ; présence des membres dans le groupe
       let peerOut = null, pres = null, typing = [];
@@ -229,18 +300,21 @@ export async function onRequestPost(context) {
         peerOut = { ago: vis(pi.ago, pi.hidden), read: (myHidden || pi.hidden) ? -1 : (rd ? rd.last_id : 0) };
       }
       if (!myHidden) typing = await typingIn(db, room, phone);
-      if (body.room === 'group' && !myHidden) {
-        const pr = (await db.prepare('SELECT u.mk_id AS id, p.ts AS ts FROM mk_presence p JOIN mk_members m ON m.phone = p.phone JOIN users u ON u.phone = p.phone WHERE p.ts > ? AND COALESCE(p.hidden, 0) = 0 AND u.mk_id IS NOT NULL AND p.phone != ? LIMIT 300').bind(now - 120000, phone).all()).results || [];
+      if (isGrp && !myHidden) {
+        const pr = body.room === 'group'
+          ? (await db.prepare('SELECT u.mk_id AS id, p.ts AS ts FROM mk_presence p JOIN mk_members m ON m.phone = p.phone JOIN users u ON u.phone = p.phone WHERE p.ts > ? AND COALESCE(p.hidden, 0) = 0 AND u.mk_id IS NOT NULL AND p.phone != ? LIMIT 300').bind(now - 120000, phone).all()).results || []
+          : (await db.prepare("SELECT u.mk_id AS id, p.ts AS ts FROM mk_presence p JOIN mk_gmembers m ON m.phone = p.phone AND m.gid = ? AND m.st = 'in' JOIN users u ON u.phone = p.phone WHERE p.ts > ? AND COALESCE(p.hidden, 0) = 0 AND u.mk_id IS NOT NULL AND p.phone != ? LIMIT 300").bind(gctx.g.id, now - 120000, phone).all()).results || [];
         pres = {}; for (const r of pr) pres[r.id] = agoOf(r.ts, now);
       }
       const rxRows = (await db.prepare('SELECT r.msg_id AS id, r.emoji AS e, r.phone AS p FROM mk_reacts r JOIN mk_msgs m ON m.id = r.msg_id WHERE m.room = ? AND m.id > (SELECT COALESCE(MAX(id), 0) - 300 FROM mk_msgs WHERE room = ?)').bind(room, room).all()).results || [];
       const reacts = {};
       for (const r of rxRows) { const o = reacts[r.id] || (reacts[r.id] = { c: {}, mine: '' }); o.c[r.e] = (o.c[r.e] || 0) + 1; if (r.p === phone) o.mine = r.e; }
-      return json({ ok: true, reacts, peer: peerOut, pres, typing, messages: rows.map(r => outFor(r, phone, uids)), deleted: delRows, pinned: pinned ? outFor(pr0, phone, await uidsFor(db, [pr0.phone])) : null, polls });
+      return json({ ok: true, reacts, peer: peerOut, pres, typing, messages: rows.map(r => outFor(r, phone, uids)), deleted: delRows, pinned: pinned ? outFor(pr0, phone, await uidsFor(db, [pr0.phone])) : null, polls,
+        gperm: gctx ? { can: gctx.can, admin: gctx.admin, owner: gctx.owner, name: gctx.g.name, photo: gctx.g.photo || '', members: await memberCount(db, gctx.g) } : null });
     }
 
     if (action === 'react') {
-      const id = Number(body.id) || 0, emo = String(body.emoji || '').trim().slice(0, 8);
+      const id = Number(body.id) || 0, emo = String(body.emoji || '').trim().slice(0, 16);
       const okMsg = await db.prepare('SELECT id FROM mk_msgs WHERE id = ? AND room = ? AND deleted = 0').bind(id, room).first();
       if (!okMsg || !emo) return json({ ok: false, reason: 'msg' }, 400);
       const had = await db.prepare('SELECT emoji FROM mk_reacts WHERE msg_id = ? AND phone = ?').bind(id, phone).first();
@@ -249,15 +323,15 @@ export async function onRequestPost(context) {
       return json({ ok: true });
     }
     if (action === 'msg-delete') {
-      if (isOwner) await db.prepare('UPDATE mk_msgs SET deleted = 1 WHERE id = ? AND room = ?').bind(Number(body.id) || 0, room).run();
+      if (isOwner || (gctx && gctx.can.del)) await db.prepare('UPDATE mk_msgs SET deleted = 1 WHERE id = ? AND room = ?').bind(Number(body.id) || 0, room).run();
       else await db.prepare("UPDATE mk_msgs SET deleted = 1 WHERE id = ? AND room = ? AND phone = ? AND role = 'user'").bind(Number(body.id) || 0, room, phone).run();
       return json({ ok: true });
     }
     if (action === 'msg-pin') {
-      if (!isOwner || room !== GROUP) return json({ ok: false, error: 'Réservé à l\u2019administrateur.' }, 403);
+      if (!gctx || !gctx.can.pin) return json({ ok: false, error: 'Réservé à l\u2019administrateur du groupe.' }, 403);
       const pid = Number(body.id) || 0;
-      await db.prepare('UPDATE mk_msgs SET pinned = 0 WHERE room = ?').bind(GROUP).run();
-      if (body.on && pid) await db.prepare('UPDATE mk_msgs SET pinned = 1 WHERE id = ? AND room = ?').bind(pid, GROUP).run();
+      await db.prepare('UPDATE mk_msgs SET pinned = 0 WHERE room = ?').bind(room).run();
+      if (body.on && pid) await db.prepare('UPDATE mk_msgs SET pinned = 1 WHERE id = ? AND room = ?').bind(pid, room).run();
       return json({ ok: true });
     }
 
@@ -266,9 +340,9 @@ export async function onRequestPost(context) {
       let text = cleanText(body.text);
       let media = '';
       if (kind === 'poll') {
-        if (body.room !== 'group') return json({ ok: false, reason: 'room', error: 'Un sondage ne peut être envoyé que dans le groupe.' }, 400);
-        const q = String(body.question || '').replace(/\\s+/g, ' ').trim().slice(0, 200);
-        const opts = (Array.isArray(body.options) ? body.options : []).map(o => String(o == null ? '' : o).replace(/\\s+/g, ' ').trim().slice(0, 80)).filter(Boolean).slice(0, 6);
+        if (!isGrp) return json({ ok: false, reason: 'room', error: 'Un sondage ne peut être envoyé que dans un groupe.' }, 400);
+        const q = String(body.question || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+        const opts = (Array.isArray(body.options) ? body.options : []).map(o => String(o == null ? '' : o).replace(/\s+/g, ' ').trim().slice(0, 80)).filter(Boolean).slice(0, 6);
         if (!q || opts.length < 2) return json({ ok: false, reason: 'empty', error: 'Écris la question et au moins 2 choix.' }, 400);
         text = JSON.stringify({ q, o: opts });
       } else if (kind === 'text') {
@@ -277,6 +351,10 @@ export async function onRequestPost(context) {
         media = String(body.media || '');
         if (!(await checkMedia(db, media, phone, kind))) return json({ ok: false, reason: 'media', error: 'Fichier introuvable. Réessaie l\u2019envoi.' }, 400);
       }
+      if (gctx) {
+        const okSend = kind === 'poll' ? gctx.can.poll : (kind === 'text' ? gctx.can.send : gctx.can.media);
+        if (!okSend) return json({ ok: false, reason: 'rights', error: kind === 'text' ? 'Seuls les administrateurs peuvent écrire dans ce groupe.' : (kind === 'poll' ? 'Seuls les administrateurs peuvent créer un sondage dans ce groupe.' : 'Seuls les administrateurs peuvent envoyer des photos, documents ou vocaux dans ce groupe.') }, 403);
+      }
       const now = Date.now();
       const recent = await db.prepare('SELECT COUNT(*) AS n FROM mk_msgs WHERE phone = ? AND role = ? AND ts > ?').bind(phone, 'user', now - 60000).first();
       if (recent && recent.n >= 20) return json({ ok: false, reason: 'rate', error: 'Trop de messages en une minute. Patiente un instant.' }, 429);
@@ -284,8 +362,8 @@ export async function onRequestPost(context) {
       const m = await insertMsg(db, { room, phone, name: isOwner ? 'Administrateur' : displayName(user), role: 'user', text: kind === 'voice' ? '' : text, ts: now, k: String(body.k || '').slice(0, 60), kind, media, dur: body.dur, reply });
       if (peer) await db.prepare('INSERT OR IGNORE INTO mk_contacts (uid, other, ts) VALUES (?,?,?)').bind(peer.mk_id, myUid, now).run();
       // notification push (bandeau sur le téléphone du destinataire) ; pas pour un renvoi déjà enregistré (m.deleted défini = doublon)
-      if (m.deleted === undefined && (body.room === 'group' || peer)) {
-        const job = notifyChat(env, db, m, { room: body.room === 'group' ? 'group' : 'dm', senderPhone: phone, senderName: displayName(user), toPhone: peer ? peer.phone : '', roomKey: peer ? 'dm:' + myUid : 'group' });
+      if (m.deleted === undefined && (isGrp || peer)) {
+        const job = notifyChat(env, db, m, { room: body.room === 'group' ? 'group' : (gctx ? 'g' : 'dm'), gid: gctx ? gctx.g.id : 0, groupName: gctx ? gctx.g.name : '', senderPhone: phone, senderName: isOwner ? 'Administrateur' : displayName(user), toPhone: peer ? peer.phone : '', roomKey: peer ? 'dm:' + myUid : (gctx && !gctx.g.official ? groupRoom(gctx.g.id) : 'group') });
         if (context.waitUntil) context.waitUntil(job);
       }
       return json({ ok: true, message: outFor(m, phone, {}) });
