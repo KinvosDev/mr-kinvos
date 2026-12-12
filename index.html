@@ -14722,6 +14722,7 @@ function mkaBody(){
         ${mkaField('maNom', 'nom', 'Nom', 'text', 'autocomplete="family-name" autocapitalize="words"')}
         ${mkaField('maPrenom', 'prenom', 'Prénoms', 'text', 'autocomplete="given-name" autocapitalize="words"')}
         ${mkaField('maEmail', 'email', 'Email', 'email', 'inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="exemple@gmail.com"')}
+        ${mkaField('maMat', 'matricule', 'Numéro matricule ou identifiant enseignant', 'text', 'autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"')}
         ${mkaField('maPhone', 'phone', 'Numéro de téléphone', 'tel', 'inputmode="tel" autocomplete="tel" placeholder="Ex : 0197001234"')}
         ${mkaPwField('maPw', 'pw', 'Mot de passe', 'new-password')}
         ${mkaPwField('maPw2', 'pw2', 'Répéter le mot de passe', 'new-password', 'mkaRegister()')}
@@ -14882,12 +14883,14 @@ async function mkaRegister(){
   if(!nom){ mkaMsg('Indique ton nom.'); return; }
   if(!prenom){ mkaMsg('Indique tes prénoms.'); return; }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ mkaMsg('Entre une adresse email valide.'); return; }
+  const matricule = String(f.matricule || '').trim();
+  if(matricule.length < 3){ mkaMsg('Indique ton numéro matricule ou ton identifiant enseignant.'); return; }
   if(phone.replace(/\D/g, '').length < 8){ mkaMsg('Entre ton numéro de téléphone.'); return; }
   if(f.pw.length < 6){ mkaMsg('Le mot de passe doit avoir au moins 6 caractères.'); return; }
   if(f.pw !== f.pw2){ mkaMsg('Les deux mots de passe ne sont pas identiques.'); return; }
   mkA.busy = true; mkaBtn('maRegBtn', true, 'Validation…');
   try{
-    const r = await mkaApi({ action:'register', nom, prenom, email, phone, password: f.pw, password2: f.pw2 });
+    const r = await mkaApi({ action:'register', nom, prenom, email, matricule, phone, password: f.pw, password2: f.pw2 });
     if(r.ok){
       if(r.amount) mkA.amount = r.amount;
       f.nom = nom; f.prenom = prenom; f.email = email; f.phone = phone;
