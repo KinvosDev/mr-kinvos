@@ -1765,7 +1765,7 @@ function openUserSheet(phone){
   const p = escapeAttr(u.phone);
   openSheet(`
     <h3>${escapeHtml(userDisplayName(u))}</h3>
-    <p class="hint mono" style="word-break:break-all;">${escapeHtml(u.phone)}${u.email ? ' · ' + escapeHtml(u.email) : ''} · code ${escapeHtml(u.code)}${u.mkId ? ' · ID ' + escapeHtml(u.mkId) : ''}</p>
+    <p class="hint mono" style="word-break:break-all;">${escapeHtml(u.phone)}${u.email ? ' · ' + escapeHtml(u.email) : ''} · code ${escapeHtml(u.code)}${u.mkId ? ' · ID ' + escapeHtml(u.mkId) : ''}${u.matricule ? ' · matricule ' + escapeHtml(u.matricule) : ''}</p>
     <button class="xbtn" onclick="closeSheet(); editName('${p}')"><span class="xic">✏️</span><span><b>Modifier le nom</b><small>Nom et prénom du compte</small></span></button>
     <button class="xbtn" onclick="closeSheet(); editPhone('${p}')"><span class="xic">📞</span><span><b>Modifier le numéro</b><small>Le code d'accès reste le même</small></span></button>
     <button class="xbtn" onclick="closeSheet(); editUid('${p}')"><span class="xic">🆔</span><span><b>Modifier l'identifiant</b><small>${u.mkId ? escapeHtml(u.mkId) + ' · ' : ''}visible par les autres enseignants, modifiable seulement ici</small></span></button>
@@ -2273,7 +2273,6 @@ async function notifSend(isTest){
   if(notifSending) return;
   const f = notifForm;
   if(!f.body.trim()){ toast('Écris le message.', 'err'); return; }
-  if(!f.push && !f.email && !f.whatsapp){ toast('Choisis au moins un canal.', 'err'); return; }
   let audience;
   if(isTest){
     const ph = String(f.testPhone || '').replace(/\D/g, '');

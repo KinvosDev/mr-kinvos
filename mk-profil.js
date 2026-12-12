@@ -156,6 +156,10 @@
         (g.length < gmax ? '<button type="button" class="mkp-add" onclick="document.getElementById(\'mpFGal\').click()">' + CAM + '<span>Ajouter</span></button>' : '') +
       '</div><p class="mkp-hint">Photos de ta classe, de ton école, de tes activités… ' + gmax + ' au maximum.</p></div>' +
 
+      '<div class="mkp-card"><h3>Mon compte</h3>' +
+        [['✏️ Modifier mon profil', "document.getElementById('mpSecId').scrollIntoView({behavior:'smooth'})"], ['🔑 Me connecter', "mkAccountTask('Me connecter')"], ['❓ Code d’accès oublié', "mkAccountTask('Code d\\'accès oublié')"]].map(function(x){
+          return '<button type="button" style="display:block;width:100%;text-align:left;border:0;border-top:1px solid #EEF2F8;background:none;padding:13px 2px;font:600 14px Inter,sans-serif;color:#0B2A52" onclick="' + x[1] + '">' + x[0] + ' ›</button>';
+        }).join('') + '</div>' +
       '<button type="button" class="mkp-out" onclick="mkProfLogout()">Se déconnecter</button>' +
     '</div>' +
     '<div class="mkp-foot"><button type="button" class="mkp-save" id="mpSave" onclick="mkProfSave()">Enregistrer les modifications</button></div>';

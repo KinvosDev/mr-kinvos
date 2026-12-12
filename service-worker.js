@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mrkinvos-cache-v38';
+const CACHE_NAME = 'mrkinvos-cache-v44';
 const FILES_TO_CACHE = [
   './index.html',
   './mk-design.css',
@@ -34,6 +34,7 @@ const FILES_TO_CACHE = [
   './mr-kinvos.jpg',
   './icon-512.png',
   './mk-icon-192.png',
+  './kinvos-logo.png',
   './mk-icon-512.png',
   './mk-icon-maskable-512.png'
 ];

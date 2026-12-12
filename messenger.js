@@ -548,7 +548,7 @@
   }
   function rowHtml(o){
     return '<button type="button" class="mk-row' + (o.unread ? ' un' : '') + '" data-q="' + esc((o.name + ' ' + o.prev).toLowerCase()) + '" onclick="' + o.act + '">'
-      + '<span class="mk-av">' + (o.img ? '<img src="' + o.img + '" alt="">' : '<span class="mk-ph">' + o.ic + '</span>') + (o.online ? '<i class="mk-dot"></i>' : '') + '</span>'
+      + '<span class="mk-av">' + (o.img ? '<img src="' + o.img + '" alt="">' : '<span class="mk-ph"' + (o.av ? ' data-av="' + esc(o.av) + '"' : '') + '>' + o.ic + '</span>') + (o.online ? '<i class="mk-dot"></i>' : '') + '</span>'
       + '<span class="mk-tx"><div class="mk-nm">' + esc(o.name) + '</div><div class="mk-pv">' + esc(o.prev) + (o.when ? ' · ' + esc(o.when) : '') + '</div></span>'
       + (o.badge ? '<span class="mk-bd">' + (o.badge > 9 ? '9+' : o.badge) + '</span>' : (o.unread ? '<i class="mk-un"></i>' : '')) + '</button>';
   }
@@ -559,7 +559,7 @@
   function stSeenSet(uid, id){ try{ var s = session(), o = stSeenMap(); if(!(o[uid] >= id)){ o[uid] = id; localStorage.setItem('mkStSeen:' + s.phone, JSON.stringify(o)); } }catch(e){} }
   function stInit(n){ n = String(n || '?').trim(); return esc(n.charAt(0).toUpperCase()); }
   function stHue(n){ var h = 0; String(n).split('').forEach(function(c){ h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; }
-  function stAv(g){ return '<span class="mk-sa" style="background:linear-gradient(135deg,hsl(' + stHue(g.name) + ',80%,62%),hsl(' + ((stHue(g.name) + 40) % 360) + ',75%,45%))">' + stInit(g.name) + '</span>'; }
+  function stAv(g){ return '<span class="mk-sa" data-av="' + esc(g.uid || '') + '" style="background:linear-gradient(135deg,hsl(' + stHue(g.name) + ',80%,62%),hsl(' + ((stHue(g.name) + 40) % 360) + ',75%,45%))">' + stInit(g.name) + '</span>'; }
   function stories(){
     var seen = stSeenMap(), gs = (stat && stat.groups) || [], mine = null, others = [];
     gs.forEach(function(g){ if(g.me) mine = g; else others.push(g); });
@@ -673,6 +673,30 @@
     '#mkChat .mc-emo-p .eg.stk{grid-template-columns:repeat(3,1fr);height:230px}',
     '#mkChat .mc-emo-p .eg.stk button{padding:6px 0}',
     '#mkChat .mc-emo-p .eg.stk .mc-stk{width:100%;max-width:112px}',
+    '#mkInbox h1.mk-brand.mk-hero{display:flex;align-items:center;gap:12px;background:none;-webkit-text-fill-color:initial;color:#0B2A52;min-width:0;margin:0}',
+    '#mkInbox .mk-logo{flex:none;width:54px;height:54px;padding:3px;border-radius:50%;background:conic-gradient(from 210deg,#0646B8,#34A8FF,#8B5CF6,#0646B8);box-shadow:0 6px 16px rgba(10,108,240,.3)}',
+    '#mkInbox .mk-logo img{display:block;width:100%;height:100%;border-radius:50%;border:2px solid #fff;box-sizing:border-box;object-fit:cover;background:#fff}',
+    '#mkInbox .mk-name{display:flex;flex-direction:column;line-height:1.1;text-align:left}',
+    '#mkInbox .mk-name small{font:700 11px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6B7C99}',
+    '#mkInbox .mk-name b{font:800 25px Poppins,Inter,sans-serif;white-space:nowrap;background:linear-gradient(120deg,#0646B8,#0A6CF0 45%,#34A8FF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}',
+    '.mk-svg{display:inline-flex;width:1.25em;height:1.25em;vertical-align:-.25em}.mk-svg svg{width:100%;height:100%}',
+    '.mk-ph .mk-svg,.mc-av .mk-svg{color:#0A6CF0}',
+    '[data-av].has-av{background:var(--av) center/cover no-repeat!important;color:transparent!important;font-size:0!important;border-radius:50%}',
+    '.mk-ph[data-av].has-av{display:block;width:100%;height:100%}',
+    '#mkInbox .mk-fab{position:fixed;right:max(18px,calc(50% - 300px));bottom:calc(84px + env(safe-area-inset-bottom));z-index:9400;width:58px;height:58px;display:flex;align-items:center;justify-content:center;border:0;border-radius:20px;color:#fff;background:linear-gradient(135deg,#34A8FF,#0A6CF0 55%,#0646B8);box-shadow:0 10px 24px rgba(10,108,240,.4)}',
+    '#mkInbox .mk-wrap{padding-bottom:90px}',
+    '.mc-emo-p .es{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px;padding:4px;border-radius:12px;background:#EAF1FB}',
+    '.mc-emo-p .es button{border:0;border-radius:9px;padding:8px;background:transparent;color:#4C6180;font:700 13px Inter,sans-serif}',
+    '.mc-emo-p .es button.on{background:#fff;color:#0B2A52;box-shadow:0 2px 8px rgba(11,42,82,.12)}',
+    '#mkInbox .mk-hero .mk-logo{width:66px;height:66px;padding:0;background:none;box-shadow:none;border-radius:0}',
+    '#mkInbox .mk-hero .mk-logo img{border:0;border-radius:0;background:none;object-fit:contain}',
+    '#mkInbox .mk-selbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:2px 16px 6px}',
+    '#mkInbox .mk-selbar b{flex:1;font:700 14px Inter,sans-serif;color:#0B2A52}',
+    '#mkInbox .mk-selbar button{border:0;border-radius:999px;padding:8px 14px;background:#E7F3FF;color:#0A66C2;font:700 13px Inter,sans-serif}',
+    '#mkInbox .mk-selbar button.del{background:#E5484D;color:#fff}#mkInbox .mk-selbar button.del:disabled{opacity:.4}',
+    '#mkInbox .mk-ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #9DB2CE;display:flex;align-items:center;justify-content:center;color:#fff;font:800 14px sans-serif;margin-right:8px}',
+    '#mkInbox .mk-conv.sel{background:#E3F0FF}#mkInbox .mk-conv.sel .mk-ck{background:#0A6CF0;border-color:#0A6CF0}',
+    '#mkInbox .mk-search input,#mkInbox .mk-search input:focus{border:0!important;box-shadow:none!important;background:transparent!important;outline:0!important;padding:0!important;margin:0!important;border-radius:0!important;-webkit-appearance:none;appearance:none}',
     '#mkStView .hd .mk-sa{display:flex;align-items:center;justify-content:center;border-radius:50%;font-style:normal;font-weight:700}',
     '#mkInbox .mk-sub{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#EAF1FB;border-radius:13px;padding:4px;margin:8px 16px}',
     '#mkInbox .mk-sub button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;font:700 13.5px Inter,sans-serif;color:#4C6180;background:transparent;border:0;border-radius:10px;cursor:pointer}',
@@ -695,6 +719,39 @@
     '.mc-emo-p .eg{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;height:190px;overflow-y:auto;padding:6px;align-content:start}',
     '#mkChat .mc-emo-p .eg button,#mkGopt .mc-emo-p .eg button{border:0;background:none;font-size:24px;padding:4px 0;border-radius:10px}'
   ].join(''); document.head.appendChild(st); })();
+  /* ===== Icônes uniformes et photos de profil, posées après chaque affichage ===== */
+  var SV = { search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 5a3.5 3.5 0 010 6.5M18 14.5c2.3.7 3.5 2.6 3.5 5.5"/>', user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.5-7 8-7s8 2.500 8 7"/>', help:'<path d="M4 13v-1a8 8 0 0116 0v1M4 13h3v6H5a1 1 0 01-1-1zM20 13h-3v6h2a1 1 0 001-1z"/>', pen:'<path d="M4 20l4-1L19 8a2.1 2.1 0 00-3-3L5 16z"/>', trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cam:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>', smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14c1 1.500 2.400 2 4 2s3-.5 4-2M9 9.500v.1M15 9.500v.1"/>', reply:'<path d="M10 7L4 12l6 5M4 12h9c4 0 7 2 7 6"/>', gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', ban:'<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>', plus:'<path d="M12 5v14M5 12h14"/>', fwd:'<path d="M14 7l6 5-6 5M20 12h-9c-4 0-7 2-7 6"/>', star:'<path d="M12 3l2.7 5.8 6.3.7-4.700 4.3 1.300 6.200-5.600-3.200-5.600 3.200 1.300-6.200L3 9.500l6.300-.7z"/>', doc:'<path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/>', poll:'<path d="M5 20V11M12 20V4M19 20v-6"/>', copy:'<path d="M9 9h11v12H9zM5 15H4V3h11v2"/>', pin:'<path d="M9 3h6l-1 7 4 4H6l4-4zM12 14v7"/>', link:'<path d="M10 14l4-4M8 11l-3 3a3.5 3.5 0 005 5l3-3M16 13l3-3a3.5 3.5 0 00-5-5l-3 3"/>', out:'<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>' };
+  var EM = { '🔍':'search','🔎':'search','👥':'users','👤':'user','🛟':'help','✏':'pen','🗑':'trash','👁':'eye','📷':'cam','😊':'smile','↩':'reply','⚙':'gear','⛔':'ban','✋':'ban','➕':'plus','➡':'fwd','⭐':'star','📄':'doc','📜':'doc','📊':'poll','📋':'copy','📌':'pin','🔗':'link','🚪':'out' };
+  var EMRE = new RegExp('(' + Object.keys(EM).join('|') + ')\uFE0F?');
+  var SEL = '.mk-ph,.mg-it>i,.mc-av,.mk-search>span,.mk-act,#mkStView .hd button,#mkStView .seenby,.mk-gbtns button,.mk-more,#mkStNew button,#mkStNew label,#mkChat button';
+  function svgEl(n){ var s = document.createElement('span'); s.className = 'mk-svg'; s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SV[n] + '</svg>'; return s; }
+  function icons(){
+    Array.prototype.forEach.call(document.querySelectorAll(SEL), function(el){
+      if(el.closest('.mc-emo-p,.mc-b,.mg-rxs')) return;
+      Array.prototype.slice.call(el.childNodes).forEach(function(n){
+        var m = n.nodeType === 3 && EMRE.exec(n.nodeValue); if(!m) return;
+        var rest = n.splitText(m.index); rest.nodeValue = rest.nodeValue.slice(m[0].length); el.insertBefore(svgEl(EM[m[1]]), rest);
+      });
+    });
+  }
+  var avMap = {}, avAt = 0, avBusy = false;
+  function avatars(){
+    if(Date.now() - avAt > 600000){ avMap = {}; avAt = Date.now(); }
+    var els = document.querySelectorAll('[data-av^="MK-"]'), need = [];
+    Array.prototype.forEach.call(els, function(el){
+      var u = el.getAttribute('data-av');
+      if(!(u in avMap)){ if(need.indexOf(u) < 0) need.push(u); return; }
+      if(avMap[u] && !el.classList.contains('has-av')){ el.style.setProperty('--av', 'url("' + avMap[u] + '")'); el.classList.add('has-av'); }
+    });
+    if(!need.length || avBusy || !session()) return;
+    avBusy = true; need = need.slice(0, 90);
+    api('avatars', { uids:need }).then(function(r){
+      avBusy = false; if(!(r && r.ok)) return;
+      need.forEach(function(u){ avMap[u] = r.avatars[u] || ''; }); avatars();
+    }).catch(function(){ avBusy = false; });
+  }
+  var decoT = 0;
+  new MutationObserver(function(){ if(!decoT) decoT = setTimeout(function(){ decoT = 0; icons(); avatars(); }, 30); }).observe(document.documentElement, { childList:true, subtree:true });
   var tab = 'chat';
   var ICO = {
     chat:'<path d="M12 3C6.5 3 2.5 6.9 2.5 11.8c0 2.7 1.2 5 3.2 6.600V22l3.4-1.900c.9.200 1.9.400 2.9.400 5.500 0 9.500-3.900 9.500-8.700S17.500 3 12 3z"/>',
@@ -706,7 +763,7 @@
     var un = false; try{ un = !!fpbHelpUnread; }catch(e){}
     var team = ru('group') + ru('admin') + dmUnread() + gUnread();
     var act = document.getElementById('mkChat') ? 'team' : (document.getElementById('hpOv') ? 'chat' : tab);
-    return [['chat','Conversation Mr KINVOS',un ? 1 : 0], ['team','Team Mr KINVOS',team], ['notif','Notifications',team + (un ? 1 : 0)], ['menu','Menu',0]].map(function(t){
+    return [['chat','Mr KINVOS',un ? 1 : 0], ['team','Team',team], ['notif','Alertes',team + (un ? 1 : 0)], ['menu','Menu',0]].map(function(t){
       return '<button type="button" class="mk-tab' + (act === t[0] ? ' on' : '') + '" onclick="mkBarGo(\'' + t[0] + '\')"><span><svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true">' + ICO[t[0]] + '</svg>' + (t[2] ? '<em>' + (t[2] > 9 ? '9+' : t[2]) + '</em>' : '') + '</span>' + t[1] + '</button>';
     }).join('');
   }
@@ -726,7 +783,7 @@
   function dmUnread(){ return dmList().reduce(function(a, d){ return a + (d.unread || 0); }, 0); }
   function dmRows(onlyUnread){
     return dmList().filter(function(d){ return !onlyUnread || d.unread; }).sort(function(a, b){ return ((b.last && b.last.ts) || 0) - ((a.last && a.last.ts) || 0); }).map(function(d){
-      return rowHtml({ name:d.name, ic:esc(String(d.name || '?').charAt(0).toUpperCase()), prev: d.last ? (d.last.mine ? 'Toi : ' : '') + d.last.text.replace(/\s+/g, ' ') : 'Dis bonjour 👋', when: d.last ? when(d.last.ts) : '', online:presOn(liveAgo(d.ago, sum && sum.at)), unread:d.unread, badge:d.unread, act:'mkOpenRoom(\'dm:' + d.id + '\')' });
+      return rowHtml({ name:d.name, av:d.id, ic:esc(String(d.name || '?').charAt(0).toUpperCase()), prev: d.last ? (d.last.mine ? 'Toi : ' : '') + d.last.text.replace(/\s+/g, ' ') : 'Dis bonjour 👋', when: d.last ? when(d.last.ts) : '', online:presOn(liveAgo(d.ago, sum && sum.at)), unread:d.unread, badge:d.unread, act:'mkOpenRoom(\'dm:' + d.id + '\')' });
     }).join('');
   }
   function groupBtns(){
@@ -845,13 +902,17 @@
       + '<hr><div class="mk-gt" style="font-size:16px;color:#050505;font-weight:700">Ce que Mr KINVOS fait pour toi</div>';
     var g = []; try{ g = fpbHelpGroups(); }catch(e){}
     /* Lignes retirées du menu ☰ (elles restent disponibles en écrivant à Mr KINVOS) ; on garde les numéros d'origine pour mkTask */
-    var MENU_HIDE = ['Mes rappels du mois', 'Historique des fiches', 'Créer un compte', 'Mon abonnement', 'Mes accès restants', 'Payer (compte, achats)'];
+    var MENU_HIDE = ['Me connecter', 'Modifier mon profil', 'Code d\'accès oublié', 'Mes rappels du mois', 'Historique des fiches', 'Créer un compte', 'Mon abonnement', 'Mes accès restants', 'Payer (compte, achats)'];
     g.forEach(function(x, gi){
       var rows = x.items.map(function(it, ii){ return MENU_HIDE.indexOf(it[1]) >= 0 ? '' : itemAr(it[0], it[1], 'mkTask(' + gi + ',' + ii + ')'); }).join('');
       if(rows) h += '<div class="mk-gt">' + esc(x.t) + '</div><div class="mk-card">' + rows + '</div>';
     });
     return h + '<div class="mk-pad"></div>';
   }
+  window.mkAccountTask = function(label){
+    var g = []; try{ g = fpbHelpGroups(); }catch(e){}
+    for(var i = 0; i < g.length; i++) for(var j = 0; j < g[i].items.length; j++) if(g[i].items[j][1] === label){ try{ window.mkProfClose(); }catch(e){} mkTask(i, j); return; }
+  };
   window.mkLogout = function(){ try{ doLogout(); }catch(e){} };
   /* ===== Plusieurs discussions avec Mr KINVOS =====
      La discussion d'origine (id '') reste synchronisée avec le compte ; les nouvelles sont gardées sur ce téléphone. */
@@ -881,8 +942,31 @@
       return convInfo({ id:'' }).empty && convList().some(function(c){ return c.id && !convInfo(c).empty; });
     }catch(e){ return false; }
   };
+  var selOn = false, sel = {};
+  function canDel(c){ return !!(c.id || !c.empty); }
+  function selList(){ return convList().map(convInfo).filter(function(c){ return canDel(c) && sel[c.id]; }); }
+  function selBar(){
+    if(!convList().map(convInfo).some(canDel)){ selOn = false; return ''; }
+    if(!selOn) return '<div class="mk-selbar"><button type="button" onclick="mkSelMode(true)">Sélectionner</button></div>';
+    var n = selList().length;
+    return '<div class="mk-selbar"><b>' + n + ' sélectionnée' + (n > 1 ? 's' : '') + '</b><button type="button" onclick="mkSelAll()">Tout</button><button type="button" onclick="mkSelMode(false)">Annuler</button><button type="button" class="del" onclick="mkSelDelete()"' + (n ? '' : ' disabled') + '>Supprimer</button></div>';
+  }
+  window.mkSelMode = function(on){ selOn = on; sel = {}; mkTab('chat'); };
+  window.mkSelToggle = function(id){ sel[id] = !sel[id]; mkTab('chat'); };
+  window.mkSelAll = function(){
+    var l = convList().map(convInfo).filter(canDel), all = l.every(function(c){ return sel[c.id]; });
+    sel = {}; if(!all) l.forEach(function(c){ sel[c.id] = true; }); mkTab('chat');
+  };
+  window.mkSelDelete = function(){
+    var l = selList(); if(!l.length) return;
+    try{ if(fpbHelpBusy){ alert('Attends la fin de la réponse de Mr KINVOS.'); return; } }catch(e){}
+    if(!confirm('Supprimer ' + l.length + ' discussion' + (l.length > 1 ? 's' : '') + ' ? Cette action est définitive.')) return;
+    l.forEach(function(c){ delConv(c.id); });
+    selOn = false; sel = {}; mkTab('chat');
+  };
   function convRow(c){
     var id = "'" + c.id + "'";
+    if(selOn) return '<div class="mk-conv' + (sel[c.id] ? ' sel' : '') + '" data-q="' + esc((c.title + ' ' + c.all).toLowerCase()) + '"><button type="button" class="mk-row" aria-pressed="' + !!sel[c.id] + '"' + (canDel(c) ? ' onclick="mkSelToggle(' + id + ')"' : ' disabled') + '>' + (canDel(c) ? '<span class="mk-ck">' + (sel[c.id] ? '✓' : '') + '</span>' : '') + '<span class="mk-av"><img src="mr-kinvos.jpg" alt=""></span><span class="mk-tx"><div class="mk-nm">' + esc(c.title) + '</div></span></button></div>';
     return '<div class="mk-conv" data-q="' + esc((c.title + ' ' + c.all).toLowerCase()) + '">'
       + '<button type="button" class="mk-row" onclick="mkConvOpen(' + id + ')"><span class="mk-av"><img src="mr-kinvos.jpg" alt=""></span><span class="mk-tx"><div class="mk-nm">' + (c.pin ? '📌 ' : '') + esc(c.title) + '</div><div class="mk-pv">' + esc(c.prev) + (c.t ? ' · ' + esc(when(c.t)) : '') + '</div></span></button>'
       + '<button type="button" class="mk-act' + (c.pin ? ' on' : '') + '" onclick="mkConvPin(' + id + ')" aria-label="' + (c.pin ? 'Désépingler' : 'Épingler') + '">📌</button>'
@@ -892,7 +976,7 @@
   function convRows(){
     var all = convList().map(convInfo).sort(function(a, b){ return (b.pin - a.pin) || (b.t - a.t); });
     var pins = all.filter(function(c){ return c.pin; }), rest = all.filter(function(c){ return !c.pin; });
-    var h = '';
+    var h = selBar();
     if(pins.length) h += '<div class="mk-gt" data-q="">📌 Épinglées</div>' + pins.map(convRow).join('');
     if(rest.length) h += (pins.length ? '<div class="mk-gt" data-q="">Récentes</div>' : '') + rest.map(convRow).join('');
     return h;
@@ -928,6 +1012,10 @@
       : 'Supprimer la discussion « ' + convInfo(c).title + ' » ? Tous ses messages seront effacés' + (logged ? ' (aussi sur tes autres téléphones)' : '') + '. Cette action est définitive.';
     if(!confirm(msg)) return;
     try{ if(fpbHelpBusy){ alert('Attends la fin de la réponse de Mr KINVOS.'); return; } }catch(e){}
+    delConv(id);
+    mkTab('chat');
+  };
+  function delConv(id){
     if(id){
       if(curId() === id) lsSet('mkCur:' + baseKey(), '');
       try{ localStorage.removeItem(baseKey() + '__' + id); }catch(e){}
@@ -945,8 +1033,7 @@
         try{ fpbHelpSyncSchedule(300); }catch(e){}
       }catch(e){ console.error(e); }
     }
-    mkTab('chat');
-  };
+  }
   window.mkConvPin = function(id){ convEdit(id, function(c){ c.pin = !c.pin; }); };
   window.mkConvRename = function(id){
     var c = convList().filter(function(x){ return x.id === id; })[0]; if(!c) return;
@@ -966,7 +1053,15 @@
   /* ===== Historique des notifications : messages reçus (groupe, administrateur, discussions privées) ===== */
   var feed = null;
   function feedRows(){
-    return (feed || []).map(function(it){
+    var seenEv = Number(lsGet('mkEvSeen:' + ((session() || {}).phone || ''), 0));
+    var annHtml = anns.map(function(a){ return rowHtml({ name:a.title || 'Message de Mr KINVOS', ic:'⭐', prev:a.text.replace(/\s+/g, ' ').slice(0, 120), when:when(a.ts), unread:false, act:'mkAnnShow(\'' + String(a.id).replace(/[^a-z0-9]/gi, '') + '\')' }); }).join('');
+    return annHtml + (feed || []).map(function(it){
+      if(it.ev){
+        var act = it.kind === 'contact' ? (/^MK-[A-Z0-9]+$/.test(it.uid) ? 'mkOpenRoom(\'dm:' + it.uid + '\')' : '')
+          : it.kind === 'newgroup' ? 'mkGFind()' : it.kind === 'status' ? 'mkTab(\'chat\')'
+          : (/^g:\d+$/.test(it.room) ? 'mkOpenRoom(\'' + it.room + '\')' : '');
+        return rowHtml({ name:it.name, av:(it.kind === 'contact' || it.kind === 'status') ? it.uid : '', ic:(it.kind === 'group' || it.kind === 'newgroup') ? '👥' : '👤', prev:it.text, when:when(it.ts), unread:it.ts > seenEv, act:act });
+      }
       if(!/^(group|g:\d+|admin|dm:[A-Za-z0-9-]{3,24})$/.test(it.room)) return '';
       var un = it.id > getSeen(it.room) && !(isGrp(it.room) && groupSilent(it.room));
       var ic = isGrp(it.room) ? '👥' : (it.admin ? '🛟' : esc(String(it.name || '?').charAt(0).toUpperCase()));
@@ -978,10 +1073,37 @@
     api('notifs', {}).then(function(j){
       if(!j || !j.ok) return; feed = j.items || [];
       var box = document.getElementById('mkInbox'), s = session();
-      if(box && s && tab === 'notif' && !(document.getElementById('mkQ') || {}).value) paint(box, s);
+      if(box && s && tab === 'notif' && !(document.getElementById('mkQ') || {}).value){
+        paint(box, s);
+        if(feed.length) lsSet('mkEvSeen:' + s.phone, feed[0].ts);
+      }
     }).catch(function(){});
   }
   window.mkLoadFeed = loadFeed;
+  var anns = [], annAt = 0;
+  function annShow(a){
+    var old = document.getElementById('mkAnn'); if(old) old.remove();
+    var o = document.createElement('div'); o.id = 'mkAnn';
+    o.style.cssText = 'position:fixed;inset:0;z-index:99000;background:rgba(6,20,45,.55);display:flex;align-items:center;justify-content:center;padding:22px';
+    var link = /^(https?:\/\/|\/)/.test(a.url || '') ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener" style="display:block;text-align:center;margin:0 0 8px;color:#0A6CF0;font-weight:700">Ouvrir le lien</a>' : '';
+    o.innerHTML = '<div role="dialog" aria-modal="true" style="width:100%;max-width:360px;max-height:80vh;overflow:auto;background:#fff;color:#0E1B33;border-radius:22px;padding:22px;font:400 15px/1.5 Inter,sans-serif;text-align:center">'
+      + '<img src="kinvos-logo.png" alt="" style="width:84px;height:84px"><h3 style="margin:8px 0;font:800 18px Poppins,Inter,sans-serif">' + esc(a.title || 'Message de Mr KINVOS') + '</h3>'
+      + '<p style="white-space:pre-wrap;margin:0 0 16px">' + esc(a.text) + '</p>' + link
+      + '<button type="button" style="width:100%;border:0;border-radius:14px;padding:13px;background:#0A6CF0;color:#fff;font:700 15px Inter,sans-serif">J’ai compris</button></div>';
+    o.querySelector('button').onclick = function(){ o.remove(); };
+    document.body.appendChild(o);
+  }
+  window.mkAnnShow = function(id){ anns.forEach(function(a){ if(a.id === id) annShow(a); }); };
+  function annCheck(){
+    var s = session(); if(!s || document.hidden || Date.now() - annAt < 300000 || document.getElementById('splash')) return;
+    annAt = Date.now();
+    api('annonces', {}).then(function(j){
+      if(!j || !j.ok) return; anns = j.items || [];
+      var k = 'mkAnn:' + s.phone, a = anns[0];
+      if(a && a.ts > Number(lsGet(k, 0))){ lsSet(k, a.ts); annShow(a); }
+    }).catch(function(){ annAt = 0; });
+  }
+  setInterval(annCheck, 5000);
 
   var teamSub = 'disc';
   function teamTabs(){
@@ -999,16 +1121,16 @@
   function inboxHtml(s){
     var p = lastPreview(), un = false; try{ un = !!fpbHelpUnread; }catch(e){}
     var title = { chat:'Mr KINVOS', team:'Team Mr KINVOS', notif:'Notifications', menu:'Menu' }[tab], body;
-    if(tab === 'chat') body = '<div class="mk-story" id="mkStories">' + stories() + '</div><button type="button" class="mk-new" onclick="mkConvNew()">＋ Nouvelle discussion (' + Math.min(convList().length, MAX_CONV) + '/' + MAX_CONV + ')</button>' + convRows();
+    if(tab === 'chat') body = '<div class="mk-story" id="mkStories">' + stories() + '</div>' + convRows() + '<button type="button"' + (selOn ? ' hidden style="display:none"' : '') + ' class="mk-fab" onclick="mkConvNew()" aria-label="Nouvelle discussion"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>';
     else if(tab === 'team') body = teamTabs() + (teamSub === 'disc' ? idCard() + adminRow() + dmRows() : groupBtns() + groupRow() + gRows()) + '<button type="button" class="mk-more" id="mkMore" onclick="mkSearchMore()" hidden></button>';
     else if(tab === 'notif'){
       /* historique des messages reçus ; en attendant le chargement, les conversations non lues */
       var list = (un ? mrRow(p, true) : '') + (feed ? feedRows() : ((ru('group') ? groupRow() : '') + gRows(true) + (ru('admin') ? adminRow() : '') + dmRows(true)));
-      body = (list || '<div class="mk-empty"><i>🔔</i><b>Aucune notification</b>Les messages que tu reçois apparaîtront ici.</div>') + item('🔔', 'Réglages des notifications', 'mkNotifSettings()');
+      body = (list || '<div class="mk-empty"><i>🔔</i><b>Aucune notification</b>Messages, contacts, groupes et statuts apparaîtront ici.</div>') + item('🔔', 'Réglages des notifications', 'mkNotifSettings()');
     }
     else body = menuHtml(s);
-    return '<div class="mk-wrap"><div class="mk-top"><h1' + (tab === 'chat' ? ' class="mk-brand"' : '') + '>' + title + '</h1>'
-      + (tab === 'chat' ? '<button type="button" class="mk-ic" onclick="mkConvNew()" aria-label="Nouvelle discussion">✏️</button>' : '') + '</div>'
+    return '<div class="mk-wrap"><div class="mk-top">' + (tab === 'chat' ? '<h1 class="mk-brand mk-hero"><span class="mk-logo"><img src="kinvos-logo.png" alt="Kinvos Chat"></span><span class="mk-name"><small>Conversation</small><b>Mr KINVOS</b></span></h1>' : '<h1>' + title + '</h1>')
+      + '</div>'
       + (tab === 'chat' || tab === 'team' ? '<div class="mk-search"><span aria-hidden="true">🔍</span><input id="mkQ" type="search" placeholder="' + (tab === 'chat' ? 'Rechercher une discussion' : (teamSub === 'disc' ? 'Discussion ou enseignant…' : 'Rechercher un groupe')) + '" oninput="mkFilter(this.value)" autocomplete="off"></div>' : '')
       + '<div class="mk-body">' + body + '<div class="mk-empty" id="mkNone" hidden>Aucun résultat</div></div>' + '</div>';
   }
@@ -1154,7 +1276,7 @@
       h += '<div class="mc-r' + (mine ? ' me' : (adm ? ' adm' : '')) + (m.pending ? ' pend' : '') + '" data-id="' + (m.id || 0) + '">';
       var dmAttr = (!mine && !adm && grp && /^u:MK/.test(String(m.phone || ''))) ? ' data-dm="1" data-id="' + esc(String(m.phone).slice(2)) + '" data-n="' + esc(m.name) + '" title="Écrire en privé"' : '';
       var onl = false; if(!mine && grp && !adm && cur.pres && /^u:MK/.test(String(m.phone || ''))){ var pa = cur.pres[String(m.phone).slice(2)]; onl = pa !== undefined && presOn(liveAgo(pa, cur.presAt)); }
-      if(!mine && grp) h += '<span class="mc-pic' + (onl ? ' on' : '') + '"' + dmAttr + ' style="background:' + (adm ? '#0084FF' : colorFor(m.name)) + '">' + esc(adm ? 'A' : String(m.name || '?').charAt(0).toUpperCase()) + '</span>';
+      if(!mine && grp) h += '<span class="mc-pic' + (onl ? ' on' : '') + '" data-av="' + esc(String(m.phone || '').slice(2)) + '"' + dmAttr + ' style="background:' + (adm ? '#0084FF' : colorFor(m.name)) + '">' + esc(adm ? 'A' : String(m.name || '?').charAt(0).toUpperCase()) + '</span>';
       h += '<div class="mc-b">' + (grp ? '<span class="mc-sn"' + dmAttr + (mine || adm ? '' : ' style="color:' + colorFor(m.name) + '"') + '>' + esc(nm) + (adm ? '<i>Admin</i>' : '') + '</span>' : '') + quoteHtml(m) + bodyHtml(m) + '<span class="mc-tm">' + ((m.id && !m.pending) ? '<a class="mc-rp" data-rp="' + m.id + '" role="button" aria-label="Répondre">↩ Répondre</a> ' : '') + ((cur.pinned && cur.pinned.id === m.id) ? '📌 ' : '') + (isStar(m.id) ? '⭐ ' : '') + hm(m.ts) + (m.pending ? ' ⏳' : '') + ((m.id && m.id === lastMine && cur.peerRead !== undefined && cur.peerRead >= 0) ? (cur.peerRead >= m.id ? ' · <span class="mc-vu">✓✓ Vu</span>' : ' · ✓ Envoyé') : '') + '</span>' + rxHtml(m) + '</div></div>';
       prev = m;
     });
@@ -1374,7 +1496,10 @@
       grid.scrollTop = 0;
       Array.prototype.forEach.call(tabs.children, function(b, j){ b.classList.toggle('on', Number(b.getAttribute('data-c')) === i); });
     }
-    tabs.innerHTML = (onStk ? '<button type="button" data-c="' + cats.length + '" class="ets">Stickers</button>' : '') + cats.map(function(c, i){ return '<button type="button" data-c="' + i + '" aria-label="' + c[1] + '">' + c[0] + '</button>'; }).join('');
+    var seg = document.createElement('div'); seg.className = 'es';
+    function mode(stk){ seg.children[0].classList.toggle('on', !stk); seg.children[1].classList.toggle('on', stk); tabs.style.display = stk ? 'none' : ''; show(stk ? cats.length : 0); }
+    if(onStk){ seg.innerHTML = '<button type="button">Émojis</button><button type="button">Stickers</button>'; seg.children[0].onclick = function(){ mode(false); }; seg.children[1].onclick = function(){ mode(true); }; }
+    tabs.innerHTML = cats.map(function(c, i){ return '<button type="button" data-c="' + i + '" aria-label="' + c[1] + '">' + c[0] + '</button>'; }).join('');
     tabs.onclick = function(ev){ var b = ev.target.closest('[data-c]'); if(b) show(Number(b.getAttribute('data-c'))); };
     grid.onclick = function(ev){
       var k = ev.target.closest('[data-s]'); if(k){ onStk(Number(k.getAttribute('data-s'))); return; }
@@ -1382,7 +1507,7 @@
       lsSet('mkEmoRecent', [e].concat(emoRecent().filter(function(x){ return x !== e; })).slice(0, 24));
       onPick(e);
     };
-    d.appendChild(tabs); d.appendChild(grid); show(0);
+    if(onStk) d.appendChild(seg); d.appendChild(tabs); d.appendChild(grid); if(onStk) mode(false); else show(0);
     return d;
   }
   function toggleEmoji(){
@@ -1549,7 +1674,7 @@
     }).join('');
     var rows = (j.members || []).map(function(m, i){
       var ini = (m.name.trim().charAt(0) || '?').toUpperCase();
-      return '<div class="mg-mb" data-i="' + i + '" onclick="mkGMem(' + i + ')"><span class="mg-pic" style="background:' + colorFor(m.name) + '">' + esc(ini) + '</span><span class="mg-nm"><b>' + esc(m.name) + (m.me ? ' <em>(toi)</em>' : '') + '</b>'
+      return '<div class="mg-mb" data-i="' + i + '" onclick="mkGMem(' + i + ')"><span class="mg-pic" data-av="' + esc(m.id || '') + '" style="background:' + colorFor(m.name) + '">' + esc(ini) + '</span><span class="mg-nm"><b>' + esc(m.name) + (m.me ? ' <em>(toi)</em>' : '') + '</b>'
         + (m.me ? '' : '<small class="mg-pr' + (presOn(liveAgo(m.ago, gMemAt)) ? ' on' : '') + '">' + presTxt(liveAgo(m.ago, gMemAt)) + '</small>') + '</span>' + roleTag(m) + '</div>';
     }).join('');
     gSheet('Membres (' + (j.total || 0) + ')', (pend ? '<div class="mk-gt" style="margin:6px 0">Demandes en attente</div>' + pend + '<div class="mk-gt" style="margin:10px 0 6px">Membres</div>' : '') + '<div class="mg-list">' + (rows || '<div class="mg-empty">Aucun membre.</div>') + '</div>' + gBack());
@@ -2020,7 +2145,7 @@
     var sub = isG ? (gm0.members ? gm0.members + ' membre' + (gm0.members > 1 ? 's' : '') : 'Groupe') : (isDm ? 'Discussion privée' : 'Réponse de l’équipe');
     var muted = false; /* la suspension est détectée par le serveur à l'ouverture (showBlocked) */
     el.innerHTML = '<div class="mc-wrap"><div class="mc-head"><button type="button" class="mc-bk" aria-label="Retour" onclick="mkCloseRoom()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>'
-      + '<span class="mc-av">' + r.ic + '</span><div class="mc-t"><b>' + esc(r.title) + '</b><small id="mcSub">' + esc(sub) + '</small></div>' + ((isG || isDm) ? '<button type="button" class="mc-opt" aria-label="Options" onclick="' + (isDm ? 'mkDmOpts()' : 'mkGroupOpts()') + '"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>' : '') + '</div>'
+      + '<span class="mc-av"' + (isDm ? ' data-av="' + esc(room.slice(3)) + '"' : '') + '>' + r.ic + '</span><div class="mc-t"><b>' + esc(r.title) + '</b><small id="mcSub">' + esc(sub) + '</small></div>' + ((isG || isDm) ? '<button type="button" class="mc-opt" aria-label="Options" onclick="' + (isDm ? 'mkDmOpts()' : 'mkGroupOpts()') + '"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>' : '') + '</div>'
       + (isG ? '<div class="mc-pin" id="mcPin" hidden></div>' : '') + '<div class="mc-msgs" id="mcMsgs"><div class="mc-empty">Chargement…</div></div>'
       + (muted ? '<div class="mc-note">L’administrateur a désactivé l’écriture pour ton compte dans ce groupe.</div>'
         : '<div class="mc-form" id="mcForm"><button type="button" class="mc-att" id="mcAtt" aria-label="Envoyer une photo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3L7.2 5H4a2 2 0 00-2 2v11a2 2 0 002 2h16a2 2 0 002-2V7a2 2 0 00-2-2h-3.2L15 3H9zm3 5.5a4.5 4.5 0 110 9 4.5 4.5 0 010-9zm0 2a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/></svg></button><input type="file" id="mcFile" accept="image/*" hidden><textarea id="mcTa" rows="1" placeholder="Écrire un message" maxlength="2000"></textarea><button type="button" class="mc-mic" id="mcMic" aria-label="Message vocal"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3.5 3.5 0 003.5-3.5v-6a3.5 3.5 0 10-7 0v6A3.5 3.5 0 0012 14zm6-3.5a1 1 0 10-2 0 4 4 0 01-8 0 1 1 0 10-2 0 6 6 0 005 5.9V19H8.5a1 1 0 100 2h7a1 1 0 100-2H13v-2.6a6 6 0 005-5.9z"/></svg></button><button type="button" class="mc-send" id="mcSend" aria-label="Envoyer" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 20.5l19-8.5-19-8.5v6.6l13 1.9-13 1.9z"/></svg></button></div>')
