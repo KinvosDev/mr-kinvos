@@ -7307,6 +7307,7 @@ function syncHeaderHeight(){
 window.addEventListener('resize', syncHeaderHeight);
 let fpbLastRenderedView = null;
 function render(){
+  if(state.view !== 'list' || getSession() || mkGuest) mkAuthClear();   // l'écran de connexion simple ne reste que sur l'accueil d'un visiteur
   fpbGateRedirect();   // compte obligatoire avant tout travail : sans connexion, on affiche l'écran de connexion
   const fpbSameView = (fpbLastRenderedView === state.view);   // même écran redessiné : on évite de rejouer l'animation d'entrée
   fpbLastRenderedView = state.view;
@@ -8314,6 +8315,7 @@ function openHomeMenu(){
 
 function renderList(){
   const session = getSession();
+  if(!session && !mkGuest){ renderMkAuth(); return; }   // visiteur / après déconnexion : écran simple à deux colonnes
   const premium = isPremium();
   const viewport = document.getElementById('viewport');
 
@@ -14439,6 +14441,7 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
 function doLogout(){
   if(!confirm('Te déconnecter de ton compte sur cet appareil ?')) return;
   clearSession();
+  mkGuest = false;
   state = { view:'list' };
   render();
 }
@@ -14609,6 +14612,110 @@ function renderSubscribe(){
       </div>
     </div>
   `;
+}
+
+/* ===== Écran d'accueil simple de Mr KINVOS (visiteur / après déconnexion) : cadre à deux colonnes (décembre 2026) =====
+   Colonne de gauche : Se connecter (numéro + code). Colonne de droite : Créer un compte (nom, prénom, numéro, classe, email, WhatsApp).
+   Dans chaque colonne, les informations à remplir sont en bas, avec le bouton. L'écran est une couche plein écran : il ne touche
+   pas à la mise en page de l'application et disparaît dès qu'une session existe. */
+let mkGuest = false;   // « Continuer sans compte » : affiche l'ancienne page d'accueil jusqu'à la prochaine déconnexion
+function mkAuthClear(){
+  const el = document.getElementById('mkAuth'); if(el) el.remove();
+  document.body.classList.remove('mk-auth-on');
+}
+function mkAuthClasse(k){
+  selectedClasse = k;
+  document.querySelectorAll('#mkAuth [data-cl]').forEach(b => b.classList.toggle('on', b.dataset.cl === k));
+}
+function mkAuthGuest(){ mkGuest = true; mkAuthClear(); state = { view:'list' }; render(); }
+function mkAuthPremium(){ mkGuest = true; mkAuthClear(); fetchPromo(); selectedPlanTier = 'premium'; state = { view:'subscribe' }; render(); }
+function mkAuthCss(){
+  if(document.getElementById('mkAuthCss')) return;
+  const st = document.createElement('style'); st.id = 'mkAuthCss';
+  st.textContent = `
+    body.mk-auth-on{overflow:hidden}
+    body.mk-auth-on #mkBar,body.mk-auth-on #mkBackFab,body.mk-auth-on #mkInbox{display:none!important}
+    #mkAuth{position:fixed;inset:0;z-index:2147483000;overflow:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(160deg,#EAF3FE 0%,#F7FAFF 55%,#E3EEFC 100%);color:#10263F;font-family:'Poppins',system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 18px) 12px calc(env(safe-area-inset-bottom,0px) + 18px)}
+    #mkAuth .ma-brand{text-align:center;margin:4px 0 14px}
+    #mkAuth .ma-logo{width:64px;height:64px;border-radius:18px;object-fit:cover;box-shadow:0 8px 20px rgba(10,114,224,.28);background:#0A72E0}
+    #mkAuth .ma-brand h1{margin:8px 0 0;font-size:24px;font-weight:800;letter-spacing:-.01em;color:#0B2A52}
+    #mkAuth .ma-brand p{margin:3px 0 0;font-size:12.5px;color:#4C6180}
+    #mkAuth .ma-frame{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;background:#fff;border:1.5px solid #D3E1F2;border-radius:20px;box-shadow:0 14px 36px rgba(11,42,82,.13);overflow:hidden}
+    #mkAuth .ma-col{display:flex;flex-direction:column;padding:16px 12px 14px;min-width:0}
+    #mkAuth .ma-col+.ma-col{border-left:1.5px solid #D3E1F2;background:#FAFCFF}
+    #mkAuth .ma-top{margin-bottom:12px}
+    #mkAuth .ma-ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;background:#E6F0FD;margin-bottom:8px}
+    #mkAuth .ma-col+.ma-col .ma-ic{background:#E4F7EE}
+    #mkAuth h2{margin:0;font-size:16px;font-weight:700;color:#0B2A52}
+    #mkAuth .ma-top p{margin:3px 0 0;font-size:11.5px;line-height:1.4;color:#4C6180}
+    #mkAuth .ma-form{margin-top:auto;display:flex;flex-direction:column;gap:7px}
+    #mkAuth label{font-size:11px;font-weight:600;color:#4C6180;margin:2px 0 -3px}
+    #mkAuth input{width:100%;box-sizing:border-box;padding:10px 9px;font-size:13.5px;font-family:inherit;color:#10263F;background:#fff;border:1.5px solid #DCE3F0;border-radius:10px;outline:none;min-width:0}
+    #mkAuth input:focus{border-color:#0A72E0;box-shadow:0 0 0 3px rgba(10,114,224,.14)}
+    #mkAuth .ma-two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    #mkAuth .ma-two>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+    #mkAuth .ma-cl{display:flex;flex-wrap:wrap;gap:5px}
+    #mkAuth .ma-cl button{flex:1 1 auto;padding:7px 6px;font-size:11.5px;font-weight:600;font-family:inherit;color:#4C6180;background:#fff;border:1.5px solid #DCE3F0;border-radius:9px;cursor:pointer}
+    #mkAuth .ma-cl button.on{color:#fff;background:#0A72E0;border-color:#0A72E0}
+    #mkAuth .ma-go{margin-top:5px;width:100%;padding:12px 8px;font-size:13.5px;font-weight:700;font-family:inherit;color:#fff;border:none;border-radius:11px;cursor:pointer;background:linear-gradient(135deg,#0A72E0,#0757B0)}
+    #mkAuth .ma-col+.ma-col .ma-go{background:linear-gradient(135deg,#1D9A6C,#157a52)}
+    #mkAuth .ma-go:disabled{opacity:.6}
+    #mkAuth .ma-msg{min-height:16px;font-size:12px;color:#B3261E}
+    #mkAuth .ma-link{display:block;text-align:center;margin-top:2px;font-size:11.5px;font-weight:600;color:#0A72E0;background:none;border:none;font-family:inherit;cursor:pointer;padding:4px}
+    #mkAuth .ma-foot{max-width:760px;margin:14px auto 0;text-align:center;font-size:11px;color:#4C6180}
+    #mkAuth .ma-foot button{display:block;margin:0 auto 8px;font-size:12px;font-weight:600;color:#4C6180;background:none;border:none;font-family:inherit;text-decoration:underline;cursor:pointer;padding:4px}
+    @media (max-width:339px){#mkAuth .ma-frame{grid-template-columns:1fr}#mkAuth .ma-col+.ma-col{border-left:none;border-top:1.5px solid #D3E1F2}}
+  `;
+  document.head.appendChild(st);
+}
+function renderMkAuth(){
+  if(document.getElementById('mkAuth')) return;   // déjà affiché : on ne l'efface pas (les champs déjà tapés restent)
+  mkAuthCss();
+  const pr = getProfile();
+  const cl = (k, t) => `<button type="button" data-cl="${k}" class="${selectedClasse === k ? 'on' : ''}" onclick="mkAuthClasse('${k}')">${t}</button>`;
+  const el = document.createElement('div'); el.id = 'mkAuth';
+  el.innerHTML = `
+    <div class="ma-brand">
+      <img class="ma-logo" src="mr-kinvos.jpg" alt="Mr KINVOS" onerror="this.style.visibility='hidden'">
+      <h1>Mr KINVOS</h1>
+      <p>Ton assistant d'enseignant</p>
+    </div>
+    <div class="ma-frame">
+      <div class="ma-col">
+        <div class="ma-top"><div class="ma-ic">🔑</div><h2>Se connecter</h2><p>J'ai déjà un compte.</p></div>
+        <div class="ma-form">
+          <label for="loginPhone">Numéro de téléphone</label>
+          <input id="loginPhone" inputmode="tel" autocomplete="tel" placeholder="Ex : 0197001234">
+          <label for="codeInput">Code d'accès</label>
+          <input id="codeInput" autocomplete="one-time-code" placeholder="Ex : F1A2-BK9" onkeydown="if(event.key==='Enter')tryLogin()">
+          <div id="codeMsg" class="ma-msg"></div>
+          <button type="button" class="ma-go" id="loginBtn" onclick="tryLogin()">Se connecter</button>
+          <button type="button" class="ma-link" onclick="fpbRecoverCode()">Code oublié ?</button>
+        </div>
+      </div>
+      <div class="ma-col">
+        <div class="ma-top"><div class="ma-ic">✨</div><h2>Créer un compte</h2><p>Quelques secondes, sans paiement.</p></div>
+        <div class="ma-form">
+          <div class="ma-two">
+            <div><label for="profNom">Nom</label><input id="profNom" autocomplete="family-name" value="${escapeHtml(pr.nom || '')}" oninput="updateProfileField('nom', this.value)"></div>
+            <div><label for="profPrenom">Prénom</label><input id="profPrenom" autocomplete="given-name" value="${escapeHtml(pr.prenom || '')}" oninput="updateProfileField('prenom', this.value)"></div>
+          </div>
+          <label for="profTel">Numéro de téléphone</label>
+          <input id="profTel" inputmode="tel" autocomplete="tel" placeholder="Ex : 0197001234" value="${escapeHtml(pr.telephone || '')}" oninput="updateProfileField('telephone', this.value)">
+          <label>Classe</label>
+          <div class="ma-cl">${cl('maternelle', 'Maternelle')}${cl('ci-cp', 'CI – CP')}${cl('ce1-cm2', 'CE1 – CM2')}</div>
+          <label for="profEmail">Email (facultatif)</label>
+          <input id="profEmail" type="email" inputmode="email" autocomplete="email" placeholder="Ton email" value="${escapeHtml(pr.email || '')}" oninput="updateProfileField('email', this.value)">
+          <label for="profWa">WhatsApp (facultatif)</label>
+          <input id="profWa" inputmode="tel" placeholder="Ton numéro" value="${escapeHtml(pr.whatsapp || '')}" oninput="updateProfileField('whatsapp', this.value)">
+          <button type="button" class="ma-go" id="registerFreeBtn" onclick="registerFree()">${tiersEnabled ? 'Créer mon compte gratuit' : 'Créer mon compte'}</button>
+          ${tiersEnabled ? '<button type="button" class="ma-link" onclick="mkAuthPremium()">Voir les formules Premium</button>' : ''}
+        </div>
+      </div>
+    </div>
+    <div class="ma-foot"><button type="button" onclick="mkAuthGuest()">Continuer sans compte</button>KINVOS GROUP SARL · © 2026</div>`;
+  document.body.appendChild(el);
+  document.body.classList.add('mk-auth-on');
 }
 
 function renderLoginScreen(){

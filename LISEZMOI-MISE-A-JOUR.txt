@@ -1,3 +1,22 @@
+MISE A JOUR MR KINVOS (12/12/2026) - ECRAN SIMPLE A DEUX COLONNES (visiteur / apres deconnexion)
+  Quand personne n'est connecte (ouverture du site ou apres « Se deconnecter »), on ne voit plus l'accueil de type FicheProBot mais un cadre a deux colonnes :
+  - gauche « Se connecter » : numero de telephone + code d'acces (+ « Code oublie ? ») ;
+  - droite « Creer un compte » : nom, prenom, telephone, classe, email et WhatsApp (facultatifs). Meme creation de compte qu'avant (registerFree).
+  Dans chaque colonne, les champs et le bouton sont en bas. Lien « Continuer sans compte » : ancienne page d'accueil jusqu'a la prochaine deconnexion.
+  Fichier : index.html (fonctions renderMkAuth / mkAuthClear, accroche dans renderList, render et doLogout). Retour a l'ancien : supprimer la ligne « renderMkAuth(); return; » de renderList.
+  A DEPLOYER : le site seulement pour cet ecran.
+
+MISE A JOUR MR KINVOS (12/12/2026) - NOTIFICATIONS PUSH DES MESSAGES DU CHAT (bandeau sur le telephone)
+  Chaque nouveau message envoie une notification push au destinataire : groupe (tous les membres abonnes), discussion privee, reponse de l'administrateur.
+  - Bandeau par-dessus les autres applications, une seule notification par conversation (le dernier message remplace le precedent), vibration, bouton « Repondre ».
+  - Pas de bandeau si l'application est deja ouverte a l'ecran ; membres actifs depuis moins de 45 s, comptes suspendus et expediteur ignores.
+  - Toucher la notification ouvre directement la bonne conversation ; la pastille de l'icone disparait au retour dans l'application.
+  - Groupe : 40 appareils au maximum par message (limite des sous-requetes Cloudflare). Pas de nouvelle variable : utilise les cles VAPID existantes.
+  ONGLET NOTIFICATIONS : il affiche maintenant l'historique des messages recus (14 derniers jours, 40 au maximum) : groupe, administrateur et discussions privees.
+    Les messages non lus ont une pastille ; toucher une ligne ouvre la conversation. Nouvelle action « notifs » dans chat-room.js (aucune nouvelle table).
+  Fichiers : functions/api/_chatpush.js (nouveau), chat-room.js, admin-chat.js, service-worker.js (cache v27), messenger.js, LISEZMOI-MISE-A-JOUR.txt.
+  A DEPLOYER : le site ET les fonctions (Worker / Pages Functions). Chaque personne doit avoir active les notifications dans « Reglages des notifications ».
+
 MISE A JOUR MR KINVOS (11/12/2026) - REFONTE DU DESIGN DE TOUS LES ONGLETS
   Style uniquement : aucune logique, aucun serveur, aucune base de donnees touches. Nouveau bloc « REFONTE DESIGN 12/2026 » a la fin du CSS de messenger.js
   (pour revenir a l'ancien aspect : supprimer ce bloc).

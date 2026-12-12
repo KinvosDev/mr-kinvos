@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mrkinvos-cache-v26';
+const CACHE_NAME = 'mrkinvos-cache-v27';
 const FILES_TO_CACHE = [
   './index.html',
   './exercices-structuraux-data.js',
@@ -80,26 +80,49 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-/* ---------- Notifications push (novembre 2026) ---------- */
+/* ---------- Notifications push (novembre 2026, messages du chat : décembre 2026) ---------- */
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { try { d = { body: event.data.text() }; } catch (e2) {} }
   const title = d.title || 'Mr KINVOS';
-  event.waitUntil(self.registration.showNotification(title, {
-    body: d.body || '',
-    icon: './mk-icon-192.png',
-    badge: './mk-icon-192.png',
-    data: { url: d.url || './' }
-  }));
+  const isChat = d.kind === 'chat';
+  event.waitUntil((async () => {
+    if (isChat) {
+      // Si l'application est déjà ouverte et visible, pas de bandeau : le chat se met à jour tout seul.
+      const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (list.some((c) => c.visibilityState === 'visible' && c.focused)) return;
+    }
+    const opts = {
+      body: d.body || '',
+      icon: './mk-icon-192.png',
+      badge: './mk-icon-192.png',
+      data: { url: d.url || './', room: d.room || '', kind: d.kind || '' }
+    };
+    if (isChat) {
+      opts.tag = d.tag || 'mk-chat';          // une seule notification par conversation (le dernier message remplace le précédent)
+      opts.renotify = true;                    // mais le téléphone sonne / vibre quand même à chaque message
+      opts.vibrate = [120, 60, 120];
+      opts.timestamp = d.ts || Date.now();
+      opts.actions = [{ action: 'open', title: 'Répondre' }];
+      try { if (self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge(); } catch (e) {}
+    }
+    await self.registration.showNotification(title, opts);
+  })());
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL((event.notification.data && event.notification.data.url) || './', self.location.origin).href;
+  const data = event.notification.data || {};
+  const target = new URL(data.url || './', self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const c of list) {
         if (c.url.startsWith(self.location.origin) && 'focus' in c) {
+          // Messages du chat : on ouvre directement la conversation, sans recharger l'application.
+          if (data.kind === 'chat' && data.room) {
+            c.postMessage({ type: 'mk-open-room', room: data.room });
+            return c.focus();
+          }
           return c.focus().then(() => ('navigate' in c && c.url !== target ? c.navigate(target) : undefined));
         }
       }
