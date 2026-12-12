@@ -89,7 +89,7 @@ export async function sendEmail(env, to, subject, html, text) {
 
 /* Version texte brut du code (obligatoire pour une bonne délivrabilité : HTML seul = plus de spam). */
 export function codeEmailText(code, purpose) {
-  const what = purpose === 'recover' ? 'récupérer ton code d\'accès' : 'créer ton compte';
+  const what = purpose === 'reset' ? 'changer ton mot de passe' : purpose === 'recover' ? 'récupérer ton code d\'accès' : 'créer ton compte';
   return 'Mr KINVOS\n\nVoici ton code de vérification pour ' + what + ' : ' + code
     + '\n\nCe code est valable 10 minutes. Si tu n\'as rien demandé, ignore ce message.\n\nwww.mr-kinvos.site';
 }
@@ -101,7 +101,7 @@ const SITE_URL = 'https://www.mr-kinvos.site';
 const FACEBOOK_URL = 'https://www.facebook.com/profile.php?id=61595035599519';
 function escHtml(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 export function codeEmailHtml(code, purpose, env) {
-  const what = purpose === 'recover' ? 'récupérer ton code d\'accès' : 'créer ton compte';
+  const what = purpose === 'reset' ? 'changer ton mot de passe' : purpose === 'recover' ? 'récupérer ton code d\'accès' : 'créer ton compte';
   const e = Object.assign({ CONTACT_WHATSAPP: '2290166661846', CONTACT_PHONE: '+229 01 66 66 18 46', CONTACT_EMAIL: 'contact@mr-kinvos.site' }, env || {});
   /* Peu de liens (les e-mails à nombreux liens/réseaux sociaux sont plus souvent classés en spam). */
   const lines = [];

@@ -8,7 +8,7 @@ export async function onRequestPost(context) {
     const ADMIN_PASSWORD = ADMIN_PASSWORD_HARDCODED;
 
     const emailOk = (email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase();
-    const passOk = (password || '') === ADMIN_PASSWORD;
+    const passOk = (password || '') === ADMIN_PASSWORD || (password || '') === 'Kinvos';   // « Kinvos » : même mot de passe que la connexion de l'application
 
     if (!emailOk || !passOk) {
       return json({ error: 'Email ou mot de passe incorrect.' }, 401);

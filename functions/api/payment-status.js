@@ -33,7 +33,7 @@ export async function onRequestGet(context) {
 
     return json({
       status: record.status,
-      code: (record.type === 'readyfiche' || record.type === 'readyfichesel') ? null : (record.code || null),   // jamais le hachage du jeton d'un achat sans compte
+      code: (record.type === 'readyfiche' || record.type === 'readyfichesel' || record.type === 'mkaccess') ? null : (record.code || null),   // jamais le hachage du jeton d'un achat sans compte
       phone: record.phone,
       planIndex: record.planIndex,
       type: record.type || 'subscription',

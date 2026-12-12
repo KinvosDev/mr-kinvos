@@ -1,5 +1,6 @@
 import { PLANS, normalizePhone, json, getUser, upsertUser, getTx, upsertTx, generateUniqueCode, addResumePurchase, addReadyFichePurchase, addResourcePurchase, ensureDownloadTables, addCredits, MIN_PLAN_INDEX, getMinPlanBonus, GRATUIT_PLAN_INDEX, getEffectivePlans } from './_shared.js';
 import { applyPaperPayment } from './_paper.js';
+import { activateMkAccount } from './_mkaccount.js';
 
 /* Traitement d'une transaction FedaPay APPROUVÉE (abonnement, résumés, ressources, commande papier, Fiche Prête).
    Utilisé par le webhook ET par la vérification active de /api/payment-status (quand le webhook tarde ou n'arrive pas).
@@ -12,6 +13,22 @@ export async function processApprovedTransaction(db, tx) {
 
       // Déjà traité ? (FedaPay peut renvoyer le même webhook plusieurs fois)
       const already = await getTx(db, tx.id);
+
+      // Réservation « droits d'accès » (mk-account.js, action « pay ») : le paiement valide automatiquement le compte
+      // créé par email + mot de passe. L'identifiant du compte est dans « phone », l'email dans « matiere ».
+      if (already && already.type === 'mkaccess') {
+        if (already.status !== 'paid') {
+          if (Number(tx.amount) && Number(already.amount) && Number(tx.amount) < Number(already.amount)) {
+            console.error(`Webhook: montant insuffisant pour la transaction ${tx.id} (${tx.amount} < ${already.amount})`);
+            await upsertTx(db, tx.id, { ...already, status: 'paid_unmatched' });
+            return json({ received: true });
+          }
+          await activateMkAccount(db, already.matiere, already.phone, tx.id);
+          await upsertTx(db, tx.id, { ...already, status: 'paid', paidAt: Date.now() });
+          console.log(`✅ Paiement droits d'accès confirmé — transaction ${tx.id} — compte ${already.phone}`);
+        }
+        return json({ received: true });
+      }
 
       // Réservation de type "résumés" (achat d'une matière complète via
       // create-resume-payment.js) : traitement dédié, distinct de l'abonnement.

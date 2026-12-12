@@ -1391,3 +1391,15 @@ export async function getTierDemUsed(db, owner, user) {
   const rows = await db.prepare('SELECT ref FROM download_usage WHERE owner = ? AND kind = ?').bind(owner, tierDemKind(user)).all();
   return ((rows && rows.results) || []).map(r => r.ref);
 }
+
+/* Compte propriétaire (téléphone + code fixes) : s'il n'existe pas encore dans la table users, on le crée,
+   pour que la messagerie (identifiant MK-…, présence, statuts) fonctionne aussi avec lui. */
+export async function getUserOrOwner(db, phone, code) {
+  let user = await getUser(db, phone);
+  if (!user && phone === normalizePhone('0166661846') && String(code || '').trim().toUpperCase() === 'KINVOS') {
+    const now = Date.now();
+    await upsertUser(db, { phone, nom: 'KINVOEDO', prenom: 'FREJUS', code: 'KINVOS', planIndex: 0, planLabel: 'Propriétaire', classe: '', expiryTs: 4102444800000, quotaTotal: 999999, quotaUsed: 0, active: true, history: [], promo: null, createdAt: now, updatedAt: now });
+    user = await getUser(db, phone);
+  }
+  return user;
+}

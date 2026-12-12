@@ -1,4 +1,4 @@
-import { normalizePhone, json, getUser, requireAdmin } from './_shared.js';
+import { normalizePhone, json, getUser, getUserOrOwner, requireAdmin } from './_shared.js';
 import { ensureChatTables, MEDIA_MAX, MEDIA_MAX_VOICE, MEDIA_MIMES, cleanMime, mediaKey } from './_chatroom.js';
 
 /* /api/chat-media — photos et messages vocaux de la messagerie Mr KINVOS (stockés dans R2, préfixe chat/).
@@ -31,7 +31,7 @@ export async function onRequestPost(context) {
       phone = normalizePhone(request.headers.get('x-phone'));
       const code = String(request.headers.get('x-code') || '').trim().toUpperCase();
       if (phone.length < 8 || !code) return json({ ok: false, reason: 'invalid' }, 400);
-      const user = await getUser(db, phone);
+      const user = await getUserOrOwner(db, phone, code);
       if (!user || String(user.code || '').toUpperCase() !== code) return json({ ok: false, reason: 'invalid' }, 401);
       if (!user.active) return json({ ok: false, reason: 'inactive' }, 403);
     }
