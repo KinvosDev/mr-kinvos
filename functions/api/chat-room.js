@@ -1,4 +1,5 @@
 import { normalizePhone, json, getUser } from './_shared.js';
+import { notifyChat } from './_chatpush.js';
 import { GROUP, ensureChatTables, adminRoom, displayName, cleanText, rowOut, insertMsg, listAfter, checkMedia, previewOf, buildReply, getBlock, blockMessage, pollStates, parsePoll, ensureUid, uidsFor, userByUid, dmRoom, outFor, touchPresence, agoOf, presenceOf, setHidden, presInfo, ADMIN_PRES, setTyping, typingIn } from './_chatroom.js';
 
 /* /api/chat-room — messagerie côté utilisateur (Mr KINVOS).
@@ -125,6 +126,21 @@ export async function onRequestPost(context) {
       return json({ ok: true, rooms: out, dms, uid: myUid, members: members ? members.n : 0, joined, muted: !!block, mutedUntil: block ? block.until : 0, me: displayName(user), hidden: myHidden, adminAgo: myHidden ? -1 : await presenceOf(db, ADMIN_PRES) });
     }
 
+    // historique des notifications (onglet « Notifications ») : derniers messages reçus des autres, tous salons confondus, sur 14 jours
+    if (action === 'notifs') {
+      const keyOf = {};
+      if (joined && !block) keyOf[GROUP] = 'group';
+      keyOf[rooms.admin] = 'admin';
+      const crow = (await db.prepare('SELECT other FROM mk_contacts WHERE uid = ? ORDER BY ts DESC LIMIT 60').bind(myUid).all()).results || [];
+      for (const c of crow) keyOf[dmRoom(myUid, c.other)] = 'dm:' + c.other;
+      const names = Object.keys(keyOf);
+      const since = Date.now() - 14 * 86400000;
+      const rows = (await db.prepare('SELECT id, room, phone, name, role, kind, text, ts FROM mk_msgs WHERE room IN (' + names.map(() => '?').join(',') + ') AND phone != ? AND deleted = 0 AND ts > ? ORDER BY id DESC LIMIT 40')
+        .bind(...names, phone, since).all()).results || [];
+      const items = rows.map(r => ({ id: r.id, room: keyOf[r.room], name: r.role === 'admin' ? 'Administrateur' : r.name, admin: r.role === 'admin', text: previewOf(r), ts: r.ts }));
+      return json({ ok: true, items });
+    }
+
     let room = rooms[body.room], peer = null;
     if (!room && /^dm:/i.test(String(body.room || ''))) {
       peer = await userByUid(db, String(body.room).slice(3));
@@ -200,6 +216,11 @@ export async function onRequestPost(context) {
       const reply = await buildReply(db, room, body.reply);
       const m = await insertMsg(db, { room, phone, name: displayName(user), role: 'user', text: kind === 'voice' ? '' : text, ts: now, k: String(body.k || '').slice(0, 60), kind, media, dur: body.dur, reply });
       if (peer) await db.prepare('INSERT OR IGNORE INTO mk_contacts (uid, other, ts) VALUES (?,?,?)').bind(peer.mk_id, myUid, now).run();
+      // notification push (bandeau sur le téléphone du destinataire) ; pas pour un renvoi déjà enregistré (m.deleted défini = doublon)
+      if (m.deleted === undefined && (body.room === 'group' || peer)) {
+        const job = notifyChat(env, db, m, { room: body.room === 'group' ? 'group' : 'dm', senderPhone: phone, senderName: displayName(user), toPhone: peer ? peer.phone : '', roomKey: peer ? 'dm:' + myUid : 'group' });
+        if (context.waitUntil) context.waitUntil(job);
+      }
       return json({ ok: true, message: outFor(m, phone, {}) });
     }
 

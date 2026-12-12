@@ -1,3 +1,4 @@
+import { notifyChat } from './_chatpush.js';
 import { requireAdmin, json } from './_shared.js';
 import { GROUP, ensureChatTables, adminRoom, displayName, cleanText, rowOut, insertMsg, listAfter, checkMedia, previewOf, mediaKey, buildReply, parsePoll, pollStates, activeBlocks, POLL_MAX_OPTS, UID_RE, dmRoom, touchPresence, ADMIN_PRES, setTyping, typingIn, presInfo } from './_chatroom.js';
 
@@ -84,6 +85,7 @@ export async function onRequestPost(context) {
       if (opts.length < 2) return json({ ok: false, reason: 'opts', error: 'Il faut au moins 2 choix.' }, 400);
       if (opts.length > POLL_MAX_OPTS) return json({ ok: false, reason: 'opts', error: 'Maximum ' + POLL_MAX_OPTS + ' choix.' }, 400);
       const m = await insertMsg(db, { room: GROUP, phone: 'admin', name: 'Administrateur', role: 'admin', text: JSON.stringify({ q, o: opts }), ts: Date.now(), k: String(body.k || '').slice(0, 60), kind: 'poll', media: '', dur: 0, reply: null });
+      if (m.deleted === undefined && context.waitUntil) context.waitUntil(notifyChat(env, db, m, { room: 'group', senderPhone: 'admin', senderName: 'Administrateur', isAdmin: true, roomKey: 'group' }));
       return json({ ok: true, message: rowOut(m) });
     }
 
@@ -100,6 +102,10 @@ export async function onRequestPost(context) {
       const room = roomOf(body.room);
       const reply = await buildReply(db, room, body.reply);
       const m = await insertMsg(db, { room, phone: 'admin', name: 'Administrateur', role: 'admin', text: kind === 'voice' ? '' : text, ts: Date.now(), k: String(body.k || '').slice(0, 60), kind, media, dur: body.dur, reply });
+      if (m.deleted === undefined) {
+        const job = notifyChat(env, db, m, { room: room === GROUP ? 'group' : 'admin', senderPhone: 'admin', senderName: 'Administrateur', isAdmin: true, toPhone: room === GROUP ? '' : room.slice(6), roomKey: room === GROUP ? 'group' : 'admin' });
+        if (context.waitUntil) context.waitUntil(job);
+      }
       return json({ ok: true, message: rowOut(m) });
     }
 
