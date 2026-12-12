@@ -1,6 +1,7 @@
-const CACHE_NAME = 'mrkinvos-cache-v27';
+const CACHE_NAME = 'mrkinvos-cache-v34';
 const FILES_TO_CACHE = [
   './index.html',
+  './mk-design.css',
   './exercices-structuraux-data.js',
   './maths-concretisation-data.js',
   './epreuves.js',

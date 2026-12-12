@@ -2532,6 +2532,18 @@
   #viewport .home-cta, #viewport .stat-card, #viewport .free-card{ border-radius:16px; box-shadow:0 4px 14px rgba(16,38,63,.10); }
   .hm-item{ border:1px solid #E3E9F2; border-radius:12px; margin-bottom:6px; min-height:56px; }
 </style>
+<style id="mkHomeCss">
+/* Mr KINVOS (12/2026) : quand l'écran des discussions est affiché, l'ancienne application est retirée de l'écran ET du défilement :
+   plus rien de l'ancien affichage ne peut apparaître en défilant ou quand la barre du navigateur se replie. */
+html.mk-home,html.mk-home body{height:100%;overflow:hidden;overscroll-behavior:none;background:#F3F6FC}
+html.mk-home #app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;visibility:hidden;pointer-events:none}
+html.mk-on .bottomicons,html.mk-on .hp-fab{display:none!important}
+</style>
+<script>
+/* appliqué tout de suite (avant le premier dessin) pour qu'aucun écran de l'ancienne application ne clignote */
+(function(){ try{ var s = JSON.parse(localStorage.getItem('ficheprobot_session_v1') || 'null'); if(s && s.phone){ var c = document.documentElement.classList; c.add('mk-on'); c.add('mk-home'); } }catch(e){} })();
+</script>
+<link rel="stylesheet" href="mk-design.css?v=31">
 </head>
 <body>
 <div id="splash" style="position:fixed; inset:0; background:linear-gradient(180deg, var(--bg-soft) 0%, var(--bg) 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:9999; transition:opacity .4s ease;">
@@ -7307,7 +7319,8 @@ function syncHeaderHeight(){
 window.addEventListener('resize', syncHeaderHeight);
 let fpbLastRenderedView = null;
 function render(){
-  if(state.view !== 'list' || getSession() || mkGuest) mkAuthClear();   // l'écran de connexion simple ne reste que sur l'accueil d'un visiteur
+  if(!getSession() && state.view !== 'list') state = { view:'list' };   // sans compte : une seule porte d'entrée, l'écran email + mot de passe (plus d'ancienne page d'accueil)
+  if(state.view !== 'list' || getSession()) mkAuthClear();   // l'écran de connexion ne reste que sur l'accueil d'un visiteur
   fpbGateRedirect();   // compte obligatoire avant tout travail : sans connexion, on affiche l'écran de connexion
   const fpbSameView = (fpbLastRenderedView === state.view);   // même écran redessiné : on évite de rejouer l'animation d'entrée
   fpbLastRenderedView = state.view;
@@ -8315,7 +8328,7 @@ function openHomeMenu(){
 
 function renderList(){
   const session = getSession();
-  if(!session && !mkGuest){ renderMkAuth(); return; }   // visiteur / après déconnexion : écran simple à deux colonnes
+  if(!session){ renderMkAuth(); return; }   // visiteur / après déconnexion : écran email + mot de passe
   const premium = isPremium();
   const viewport = document.getElementById('viewport');
 
@@ -14441,7 +14454,7 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
 function doLogout(){
   if(!confirm('Te déconnecter de ton compte sur cet appareil ?')) return;
   clearSession();
-  mkGuest = false;
+  mkA.view = 'login'; mkA.step = 1; mkA.f.pw = ''; mkA.f.pw2 = ''; mkA.f.code = '';
   state = { view:'list' };
   render();
 }
@@ -14614,108 +14627,366 @@ function renderSubscribe(){
   `;
 }
 
-/* ===== Écran d'accueil simple de Mr KINVOS (visiteur / après déconnexion) : cadre à deux colonnes (décembre 2026) =====
-   Colonne de gauche : Se connecter (numéro + code). Colonne de droite : Créer un compte (nom, prénom, numéro, classe, email, WhatsApp).
-   Dans chaque colonne, les informations à remplir sont en bas, avec le bouton. L'écran est une couche plein écran : il ne touche
-   pas à la mise en page de l'application et disparaît dès qu'une session existe. */
-let mkGuest = false;   // « Continuer sans compte » : affiche l'ancienne page d'accueil jusqu'à la prochaine déconnexion
+/* ===== Écran d'accueil de Mr KINVOS (visiteur / après déconnexion) : compte par EMAIL + MOT DE PASSE (décembre 2026) =====
+   Parcours : « Créer un compte » (nom, prénoms, email, téléphone, mot de passe, répéter) -> page de paiement des droits d'accès
+   (FedaPay) -> retour sur le site : le compte est validé automatiquement -> « Se connecter » (email + mot de passe).
+   En bas du formulaire de connexion : « Mot de passe oublié ? » (code à 6 chiffres reçu par email, puis nouveau mot de passe).
+   Pas de « Continuer sans compte », pas d'ancienne page d'accueil, pas de formules. Serveur : /api/mk-account.
+   L'écran est une couche plein écran : il ne touche pas à la mise en page de l'application et disparaît dès qu'une session existe.
+   Accès de secours (non affiché) : un numéro de téléphone tapé à la place de l'email, avec le code d'accès à la place du mot de passe,
+   ouvre les anciens comptes (propriétaire compris) qui n'ont pas encore choisi de mot de passe. */
+const MKA_PENDING_KEY = 'mk_pay_pending_v1';
+const MKA_RETURN = (function(){   // lu AVANT que fpbPayBoot() nettoie l'adresse : retour de la page de paiement FedaPay (?id=…&status=…)
+  try{ const q = new URLSearchParams(location.search); return { id: q.get('id') || q.get('transaction_id') || q.get('transactionId') || '', status: q.get('status') || '' }; }
+  catch(e){ return { id:'', status:'' }; }
+})();
+let mkA = { view:'login', step:1, amount:10200, masked:'', busy:false, poll:0, boot:false, notice:'', f:{ nom:'', prenom:'', email:'', phone:'', pw:'', pw2:'', code:'' } };
+function mkaPendingGet(){ try{ const p = JSON.parse(localStorage.getItem(MKA_PENDING_KEY) || 'null'); return (p && p.txId && Date.now() - (p.at || 0) < 3 * 3600 * 1000) ? p : null; }catch(e){ return null; } }
+function mkaPendingSet(p){ try{ localStorage.setItem(MKA_PENDING_KEY, JSON.stringify(p)); }catch(e){} }
+function mkaPendingClear(){ try{ localStorage.removeItem(MKA_PENDING_KEY); }catch(e){} }
+function mkaMoney(n){ return Number(n).toLocaleString('fr-FR') + ' F'; }
 function mkAuthClear(){
+  mkA.poll++;   // arrête une vérification de paiement en cours
   const el = document.getElementById('mkAuth'); if(el) el.remove();
   document.body.classList.remove('mk-auth-on');
 }
-function mkAuthClasse(k){
-  selectedClasse = k;
-  document.querySelectorAll('#mkAuth [data-cl]').forEach(b => b.classList.toggle('on', b.dataset.cl === k));
-}
-function mkAuthGuest(){ mkGuest = true; mkAuthClear(); state = { view:'list' }; render(); }
-function mkAuthPremium(){ mkGuest = true; mkAuthClear(); fetchPromo(); selectedPlanTier = 'premium'; state = { view:'subscribe' }; render(); }
 function mkAuthCss(){
   if(document.getElementById('mkAuthCss')) return;
   const st = document.createElement('style'); st.id = 'mkAuthCss';
   st.textContent = `
     body.mk-auth-on{overflow:hidden}
     body.mk-auth-on #mkBar,body.mk-auth-on #mkBackFab,body.mk-auth-on #mkInbox{display:none!important}
-    #mkAuth{position:fixed;inset:0;z-index:2147483000;overflow:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(160deg,#EAF3FE 0%,#F7FAFF 55%,#E3EEFC 100%);color:#10263F;font-family:'Poppins',system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 18px) 12px calc(env(safe-area-inset-bottom,0px) + 18px)}
-    #mkAuth .ma-brand{text-align:center;margin:4px 0 14px}
+    #mkAuth{position:fixed;inset:0;z-index:2147483000;overflow:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(160deg,#EAF3FE 0%,#F7FAFF 55%,#E3EEFC 100%);color:#10263F;font-family:'Poppins',system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 18px) 14px calc(env(safe-area-inset-bottom,0px) + 22px)}
+    #mkAuth .ma-brand{text-align:center;margin:2px 0 14px}
     #mkAuth .ma-logo{width:64px;height:64px;border-radius:18px;object-fit:cover;box-shadow:0 8px 20px rgba(10,114,224,.28);background:#0A72E0}
     #mkAuth .ma-brand h1{margin:8px 0 0;font-size:24px;font-weight:800;letter-spacing:-.01em;color:#0B2A52}
     #mkAuth .ma-brand p{margin:3px 0 0;font-size:12.5px;color:#4C6180}
-    #mkAuth .ma-frame{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;background:#fff;border:1.5px solid #D3E1F2;border-radius:20px;box-shadow:0 14px 36px rgba(11,42,82,.13);overflow:hidden}
-    #mkAuth .ma-col{display:flex;flex-direction:column;padding:16px 12px 14px;min-width:0}
-    #mkAuth .ma-col+.ma-col{border-left:1.5px solid #D3E1F2;background:#FAFCFF}
-    #mkAuth .ma-top{margin-bottom:12px}
-    #mkAuth .ma-ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;background:#E6F0FD;margin-bottom:8px}
-    #mkAuth .ma-col+.ma-col .ma-ic{background:#E4F7EE}
-    #mkAuth h2{margin:0;font-size:16px;font-weight:700;color:#0B2A52}
-    #mkAuth .ma-top p{margin:3px 0 0;font-size:11.5px;line-height:1.4;color:#4C6180}
-    #mkAuth .ma-form{margin-top:auto;display:flex;flex-direction:column;gap:7px}
-    #mkAuth label{font-size:11px;font-weight:600;color:#4C6180;margin:2px 0 -3px}
-    #mkAuth input{width:100%;box-sizing:border-box;padding:10px 9px;font-size:13.5px;font-family:inherit;color:#10263F;background:#fff;border:1.5px solid #DCE3F0;border-radius:10px;outline:none;min-width:0}
+    #mkAuth .ma-card{max-width:440px;margin:0 auto;background:#fff;border:1.5px solid #D3E1F2;border-radius:20px;box-shadow:0 14px 36px rgba(11,42,82,.13);padding:16px 16px 18px}
+    #mkAuth .ma-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#EAF1FB;border-radius:13px;padding:4px;margin-bottom:16px}
+    #mkAuth .ma-tabs button{padding:10px 6px;font-size:13.5px;font-weight:700;font-family:inherit;color:#4C6180;background:transparent;border:none;border-radius:10px;cursor:pointer}
+    #mkAuth .ma-tabs button.on{color:#0B2A52;background:#fff;box-shadow:0 2px 8px rgba(11,42,82,.12)}
+    #mkAuth h2{margin:0;font-size:18px;font-weight:700;color:#0B2A52}
+    #mkAuth .ma-sub{margin:4px 0 14px;font-size:12.5px;line-height:1.45;color:#4C6180}
+    #mkAuth .ma-ic{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:23px;background:#E6F0FD;margin-bottom:10px}
+    #mkAuth .ma-form{display:flex;flex-direction:column;gap:9px}
+    #mkAuth label{font-size:12px;font-weight:600;color:#4C6180;margin:3px 0 -4px}
+    #mkAuth input{width:100%;box-sizing:border-box;padding:12px 12px;font-size:16px;font-family:inherit;color:#10263F;background:#fff;border:1.5px solid #DCE3F0;border-radius:11px;outline:none;min-width:0}
     #mkAuth input:focus{border-color:#0A72E0;box-shadow:0 0 0 3px rgba(10,114,224,.14)}
-    #mkAuth .ma-two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-    #mkAuth .ma-two>div{display:flex;flex-direction:column;gap:3px;min-width:0}
-    #mkAuth .ma-cl{display:flex;flex-wrap:wrap;gap:5px}
-    #mkAuth .ma-cl button{flex:1 1 auto;padding:7px 6px;font-size:11.5px;font-weight:600;font-family:inherit;color:#4C6180;background:#fff;border:1.5px solid #DCE3F0;border-radius:9px;cursor:pointer}
-    #mkAuth .ma-cl button.on{color:#fff;background:#0A72E0;border-color:#0A72E0}
-    #mkAuth .ma-go{margin-top:5px;width:100%;padding:12px 8px;font-size:13.5px;font-weight:700;font-family:inherit;color:#fff;border:none;border-radius:11px;cursor:pointer;background:linear-gradient(135deg,#0A72E0,#0757B0)}
-    #mkAuth .ma-col+.ma-col .ma-go{background:linear-gradient(135deg,#1D9A6C,#157a52)}
+    #mkAuth .ma-pw{position:relative}
+    #mkAuth .ma-pw input{padding-right:46px}
+    #mkAuth .ma-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;font-size:18px;line-height:1;background:none;border:none;cursor:pointer;color:#4C6180}
+    #mkAuth .ma-go{margin-top:6px;width:100%;padding:14px 8px;font-size:15px;font-weight:700;font-family:inherit;color:#fff;border:none;border-radius:12px;cursor:pointer;background:linear-gradient(135deg,#0A72E0,#0757B0)}
+    #mkAuth .ma-go.green{background:linear-gradient(135deg,#1D9A6C,#157a52)}
     #mkAuth .ma-go:disabled{opacity:.6}
-    #mkAuth .ma-msg{min-height:16px;font-size:12px;color:#B3261E}
-    #mkAuth .ma-link{display:block;text-align:center;margin-top:2px;font-size:11.5px;font-weight:600;color:#0A72E0;background:none;border:none;font-family:inherit;cursor:pointer;padding:4px}
-    #mkAuth .ma-foot{max-width:760px;margin:14px auto 0;text-align:center;font-size:11px;color:#4C6180}
-    #mkAuth .ma-foot button{display:block;margin:0 auto 8px;font-size:12px;font-weight:600;color:#4C6180;background:none;border:none;font-family:inherit;text-decoration:underline;cursor:pointer;padding:4px}
-    @media (max-width:339px){#mkAuth .ma-frame{grid-template-columns:1fr}#mkAuth .ma-col+.ma-col{border-left:none;border-top:1.5px solid #D3E1F2}}
+    #mkAuth .ma-msg{min-height:18px;font-size:12.5px;line-height:1.4;color:#B3261E}
+    #mkAuth .ma-msg.ok{color:#157a52}
+    #mkAuth .ma-link{display:block;width:100%;text-align:center;margin-top:4px;font-size:13px;font-weight:600;color:#0A72E0;background:none;border:none;font-family:inherit;cursor:pointer;padding:8px}
+    #mkAuth .ma-link.soft{color:#4C6180;font-weight:500}
+    #mkAuth .ma-price{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px;padding:14px;border-radius:14px;background:#F2F8FF;border:1.5px dashed #B9D3F2}
+    #mkAuth .ma-price span{font-size:13px;font-weight:600;color:#4C6180}
+    #mkAuth .ma-price b{font-size:24px;font-weight:800;color:#0B2A52;white-space:nowrap}
+    #mkAuth .ma-who{margin:0 0 10px;padding:10px 12px;border-radius:11px;background:#F6F8FC;font-size:12.5px;line-height:1.5;color:#10263F;word-break:break-word}
+    #mkAuth .ma-note{margin:10px 0 0;font-size:11.5px;line-height:1.45;color:#4C6180;text-align:center}
+    #mkAuth .ma-spin{width:38px;height:38px;border:4px solid #DCE3F0;border-top-color:#0A72E0;border-radius:50%;margin:14px auto;animation:maspin 1s linear infinite}
+    @keyframes maspin{to{transform:rotate(360deg)}}
+    #mkAuth .ma-foot{max-width:440px;margin:14px auto 0;text-align:center;font-size:11px;color:#4C6180}
   `;
   document.head.appendChild(st);
 }
-function renderMkAuth(){
-  if(document.getElementById('mkAuth')) return;   // déjà affiché : on ne l'efface pas (les champs déjà tapés restent)
-  mkAuthCss();
-  const pr = getProfile();
-  const cl = (k, t) => `<button type="button" data-cl="${k}" class="${selectedClasse === k ? 'on' : ''}" onclick="mkAuthClasse('${k}')">${t}</button>`;
-  const el = document.createElement('div'); el.id = 'mkAuth';
+function mkaField(id, key, label, type, extra){
+  const v = escapeHtml(mkA.f[key] || '');
+  return `<label for="${id}">${label}</label><input id="${id}" type="${type || 'text'}" value="${v}" oninput="mkA.f.${key}=this.value" ${extra || ''}>`;
+}
+function mkaPwField(id, key, label, auto, enter){
+  const v = escapeHtml(mkA.f[key] || '');
+  return `<label for="${id}">${label}</label><div class="ma-pw"><input id="${id}" type="password" value="${v}" autocomplete="${auto}" autocapitalize="off" spellcheck="false" oninput="mkA.f.${key}=this.value" ${enter ? `onkeydown="if(event.key==='Enter')${enter}"` : ''}><button type="button" class="ma-eye" aria-label="Afficher le mot de passe" onclick="mkaEye('${id}',this)">👁</button></div>`;
+}
+function mkaEye(id, btn){
+  const i = document.getElementById(id); if(!i) return;
+  const show = i.type === 'password';
+  i.type = show ? 'text' : 'password';
+  btn.textContent = show ? '🙈' : '👁';
+  btn.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+}
+function mkaMsg(text, ok){ const m = document.getElementById('maMsg'); if(!m) return; m.className = 'ma-msg' + (ok ? ' ok' : ''); m.textContent = text || ''; }
+function mkaBtn(id, busy, label){ const b = document.getElementById(id); if(!b) return; b.disabled = !!busy; if(label) b.textContent = label; }
+function mkaGo(view){ mkA.poll++; mkA.view = view; mkA.step = 1; mkA.notice = ''; mkaPaint(); }
+function mkaBody(){
+  const v = mkA.view, f = mkA.f;
+  const tabs = (on) => `<div class="ma-tabs"><button type="button" class="${on === 'login' ? 'on' : ''}" onclick="mkaGo('login')">Se connecter</button><button type="button" class="${on === 'register' ? 'on' : ''}" onclick="mkaGo('register')">Créer un compte</button></div>`;
+  if(v === 'register'){
+    return tabs('register') + `
+      <h2>Créer un compte</h2>
+      <p class="ma-sub">Remplis tes informations, puis valide ton compte en payant tes droits d'accès.</p>
+      <div class="ma-form">
+        ${mkaField('maNom', 'nom', 'Nom', 'text', 'autocomplete="family-name" autocapitalize="words"')}
+        ${mkaField('maPrenom', 'prenom', 'Prénoms', 'text', 'autocomplete="given-name" autocapitalize="words"')}
+        ${mkaField('maEmail', 'email', 'Email', 'email', 'inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="exemple@gmail.com"')}
+        ${mkaField('maPhone', 'phone', 'Numéro de téléphone', 'tel', 'inputmode="tel" autocomplete="tel" placeholder="Ex : 0197001234"')}
+        ${mkaPwField('maPw', 'pw', 'Mot de passe', 'new-password')}
+        ${mkaPwField('maPw2', 'pw2', 'Répéter le mot de passe', 'new-password', 'mkaRegister()')}
+        <div id="maMsg" class="ma-msg"></div>
+        <button type="button" class="ma-go green" id="maRegBtn" onclick="mkaRegister()">Valider</button>
+      </div>`;
+  }
+  if(v === 'pay'){
+    return `
+      <div class="ma-ic">💳</div>
+      <h2>Valide ton compte</h2>
+      <p class="ma-sub">Ton compte est créé. Pour l'activer, règle tes droits d'accès (paiement unique).</p>
+      <div class="ma-who"><b>${escapeHtml((f.prenom + ' ' + f.nom).trim())}</b><br>${escapeHtml(f.email.trim())}</div>
+      <div class="ma-price"><span>Droits d'accès</span><b>${mkaMoney(mkA.amount)}</b></div>
+      <div class="ma-form">
+        <div id="maMsg" class="ma-msg"></div>
+        <button type="button" class="ma-go green" id="maPayBtn" onclick="mkaPay()">Payer ${mkaMoney(mkA.amount)}</button>
+        <button type="button" class="ma-link" id="maVerifBtn" onclick="mkaLogin(true)">J'ai déjà payé : vérifier mon paiement</button>
+        <button type="button" class="ma-link soft" onclick="mkaGo('login')">← Retour</button>
+      </div>
+      <p class="ma-note">Tu seras redirigé vers la page de paiement sécurisée FedaPay. Dès que le paiement est reçu, ton compte est validé automatiquement : tu n'as plus qu'à te connecter.</p>`;
+  }
+  if(v === 'checking'){
+    return `<div class="ma-spin"></div><h2 style="text-align:center">Vérification du paiement…</h2><p class="ma-sub" style="text-align:center">Merci de patienter quelques secondes.</p><div id="maMsg" class="ma-msg"></div>`;
+  }
+  if(v === 'forgot'){
+    if(mkA.step === 2){
+      return `
+        <div class="ma-ic">✉️</div>
+        <h2>Nouveau mot de passe</h2>
+        <p class="ma-sub">Entre le code à 6 chiffres reçu par email${mkA.masked ? ' (' + escapeHtml(mkA.masked) + ')' : ''}, puis choisis ton nouveau mot de passe.</p>
+        <div class="ma-form">
+          ${mkaField('maCode', 'code', 'Code reçu par email', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 chiffres"')}
+          ${mkaPwField('maPw', 'pw', 'Nouveau mot de passe', 'new-password')}
+          ${mkaPwField('maPw2', 'pw2', 'Répéter le mot de passe', 'new-password', 'mkaForgotReset()')}
+          <div id="maMsg" class="ma-msg"></div>
+          <button type="button" class="ma-go" id="maResetBtn" onclick="mkaForgotReset()">Changer mon mot de passe</button>
+          <button type="button" class="ma-link soft" onclick="mkA.step=1;mkaPaint()">← Recevoir un autre code</button>
+        </div>`;
+    }
+    return `
+      <div class="ma-ic">🔐</div>
+      <h2>Mot de passe oublié</h2>
+      <p class="ma-sub">Entre l'email de ton compte : tu recevras un code à 6 chiffres pour choisir un nouveau mot de passe.</p>
+      <div class="ma-form">
+        ${mkaField('maEmail', 'email', 'Email', 'email', 'inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="exemple@gmail.com" onkeydown="if(event.key===\'Enter\')mkaForgotSend()"')}
+        <div id="maMsg" class="ma-msg"></div>
+        <button type="button" class="ma-go" id="maSendBtn" onclick="mkaForgotSend()">Recevoir le code</button>
+        <button type="button" class="ma-link soft" onclick="mkaGo('login')">← Retour à la connexion</button>
+      </div>`;
+  }
+  /* connexion (par défaut) */
+  return tabs('login') + `
+    <h2>Se connecter</h2>
+    <p class="ma-sub">Entre ton email et ton mot de passe.</p>
+    <div class="ma-form">
+      ${mkaField('maEmail', 'email', 'Email', 'email', 'inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="exemple@gmail.com"')}
+      ${mkaPwField('maPw', 'pw', 'Mot de passe', 'current-password', 'mkaLogin()')}
+      <div id="maMsg" class="ma-msg"></div>
+      <button type="button" class="ma-go" id="maLoginBtn" onclick="mkaLogin()">Se connecter</button>
+      <button type="button" class="ma-link" onclick="mkaGo('forgot')">Mot de passe oublié ?</button>
+    </div>`;
+}
+function mkaPaint(){
+  const el = document.getElementById('mkAuth'); if(!el) return;
   el.innerHTML = `
     <div class="ma-brand">
       <img class="ma-logo" src="mr-kinvos.jpg" alt="Mr KINVOS" onerror="this.style.visibility='hidden'">
       <h1>Mr KINVOS</h1>
       <p>Ton assistant d'enseignant</p>
     </div>
-    <div class="ma-frame">
-      <div class="ma-col">
-        <div class="ma-top"><div class="ma-ic">🔑</div><h2>Se connecter</h2><p>J'ai déjà un compte.</p></div>
-        <div class="ma-form">
-          <label for="loginPhone">Numéro de téléphone</label>
-          <input id="loginPhone" inputmode="tel" autocomplete="tel" placeholder="Ex : 0197001234">
-          <label for="codeInput">Code d'accès</label>
-          <input id="codeInput" autocomplete="one-time-code" placeholder="Ex : F1A2-BK9" onkeydown="if(event.key==='Enter')tryLogin()">
-          <div id="codeMsg" class="ma-msg"></div>
-          <button type="button" class="ma-go" id="loginBtn" onclick="tryLogin()">Se connecter</button>
-          <button type="button" class="ma-link" onclick="fpbRecoverCode()">Code oublié ?</button>
-        </div>
-      </div>
-      <div class="ma-col">
-        <div class="ma-top"><div class="ma-ic">✨</div><h2>Créer un compte</h2><p>Quelques secondes, sans paiement.</p></div>
-        <div class="ma-form">
-          <div class="ma-two">
-            <div><label for="profNom">Nom</label><input id="profNom" autocomplete="family-name" value="${escapeHtml(pr.nom || '')}" oninput="updateProfileField('nom', this.value)"></div>
-            <div><label for="profPrenom">Prénom</label><input id="profPrenom" autocomplete="given-name" value="${escapeHtml(pr.prenom || '')}" oninput="updateProfileField('prenom', this.value)"></div>
-          </div>
-          <label for="profTel">Numéro de téléphone</label>
-          <input id="profTel" inputmode="tel" autocomplete="tel" placeholder="Ex : 0197001234" value="${escapeHtml(pr.telephone || '')}" oninput="updateProfileField('telephone', this.value)">
-          <label>Classe</label>
-          <div class="ma-cl">${cl('maternelle', 'Maternelle')}${cl('ci-cp', 'CI – CP')}${cl('ce1-cm2', 'CE1 – CM2')}</div>
-          <label for="profEmail">Email (facultatif)</label>
-          <input id="profEmail" type="email" inputmode="email" autocomplete="email" placeholder="Ton email" value="${escapeHtml(pr.email || '')}" oninput="updateProfileField('email', this.value)">
-          <label for="profWa">WhatsApp (facultatif)</label>
-          <input id="profWa" inputmode="tel" placeholder="Ton numéro" value="${escapeHtml(pr.whatsapp || '')}" oninput="updateProfileField('whatsapp', this.value)">
-          <button type="button" class="ma-go" id="registerFreeBtn" onclick="registerFree()">${tiersEnabled ? 'Créer mon compte gratuit' : 'Créer mon compte'}</button>
-          ${tiersEnabled ? '<button type="button" class="ma-link" onclick="mkAuthPremium()">Voir les formules Premium</button>' : ''}
-        </div>
-      </div>
-    </div>
-    <div class="ma-foot"><button type="button" onclick="mkAuthGuest()">Continuer sans compte</button>KINVOS GROUP SARL · © 2026</div>`;
+    <div class="ma-card">${mkaBody()}</div>
+    <div class="ma-foot">KINVOS GROUP SARL · © 2026</div>`;
+  if(mkA.notice){ mkaMsg(mkA.notice, true); mkA.notice = ''; }
+}
+function renderMkAuth(){
+  if(document.getElementById('mkAuth')) return;   // déjà affiché : on ne l'efface pas (les champs déjà tapés restent)
+  mkAuthCss();
+  const el = document.createElement('div'); el.id = 'mkAuth';
   document.body.appendChild(el);
   document.body.classList.add('mk-auth-on');
+  mkaPaint();
+  if(!mkA.boot){   // retour de la page de paiement FedaPay : on vérifie le paiement tout de suite
+    mkA.boot = true;
+    const p = mkaPendingGet();
+    if(p && (MKA_RETURN.id ? String(MKA_RETURN.id) === String(p.txId) : !!MKA_RETURN.status)){ mkA.f.email = p.email || ''; mkaCheckReturn(p); }
+  }
+}
+async function mkaApi(body){
+  try{
+    const res = await fetch(`${PAYMENT_API_BASE}/api/mk-account`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+    const d = await res.json().catch(() => ({}));
+    return Object.assign({ ok:false, http: res.status }, d);
+  }catch(e){ return { ok:false, reason:'network', error:'Pas de réseau. Réessaie quand la connexion revient.' }; }
+}
+/* Entrée dans l'application : la session est déjà ouverte (loginWithCode). */
+function mkaEnter(){
+  mkA.f.pw = ''; mkA.f.pw2 = ''; mkA.f.code = '';
+  mkaPendingClear();
+  try{ resetPayAttempts(); }catch(e){}
+  try{ fpbSubResultClear(); }catch(e){}
+  mkAuthClear();
+  state = { view:'list' };
+  render();
+}
+/* Les informations du compte deviennent le profil local de l'appareil (nom, prénoms, téléphone, email). */
+function mkaProfile(r){
+  try{
+    const p = getProfile();
+    p.nom = r.nom || ''; p.prenom = r.prenom || ''; p.email = r.email || '';
+    if(r.tel) p.telephone = r.tel;
+    saveProfile(p);
+  }catch(e){}
+}
+function mkaLoginError(reason){
+  return reason === 'expired' ? "Cet abonnement a expiré."
+    : reason === 'inactive' ? "Ce compte a été désactivé. Contacte-nous."
+    : reason === 'network' ? "Impossible de contacter le serveur, réessaie."
+    : "Email ou mot de passe incorrect.";
+}
+async function mkaLogin(fromPay){
+  if(mkA.busy) return;
+  const email = (mkA.f.email || '').trim(), pw = mkA.f.pw || '';
+  if(!email || !pw){ mkaMsg(mkA.view === 'pay' ? 'Reviens en arrière et reconnecte-toi.' : 'Entre ton email et ton mot de passe.'); return; }
+  mkA.busy = true;
+  const btnId = fromPay ? 'maVerifBtn' : 'maLoginBtn', idle = fromPay ? "J'ai déjà payé : vérifier mon paiement" : 'Se connecter';
+  mkaBtn(btnId, true, fromPay ? 'Vérification…' : 'Connexion…');
+  try{
+    if(email.indexOf('@') < 0){   // accès de secours : numéro de téléphone + code d'accès (propriétaire, anciens comptes)
+      const res = await loginWithCode(email, pw.trim());
+      if(res.ok){ mkaEnter(); return; }
+      mkaMsg(mkaLoginError(res.reason));
+      return;
+    }
+    const r = await mkaApi({ action:'login', email, password: pw });
+    if(r.ok){
+      const res = await loginWithCode(r.phone, r.code);
+      if(res.ok){ if(r.adminToken){ try{ sessionStorage.setItem('fpb_admin_token', r.adminToken); }catch(e){} } mkaProfile(r); mkaEnter(); return; }   // administrateur : le jeton ouvre aussi l'espace administrateur
+      mkaMsg(mkaLoginError(res.reason));
+    }else if(r.reason === 'payment_required'){
+      if(r.amount) mkA.amount = r.amount;
+      if(r.nom && !mkA.f.nom) mkA.f.nom = r.nom;
+      if(r.prenom && !mkA.f.prenom) mkA.f.prenom = r.prenom;
+      if(fromPay) mkaMsg("Ton paiement n'est pas encore confirmé. Patiente un instant puis réessaie.");
+      else{ mkA.view = 'pay'; mkaPaint(); }
+    }else{
+      mkaMsg(r.error || mkaLoginError(r.reason));
+    }
+  }finally{
+    mkA.busy = false;
+    mkaBtn(btnId, false, idle);
+  }
+}
+async function mkaRegister(){
+  if(mkA.busy) return;
+  const f = mkA.f;
+  const nom = f.nom.trim(), prenom = f.prenom.trim(), email = f.email.trim(), phone = f.phone.trim();
+  if(!nom){ mkaMsg('Indique ton nom.'); return; }
+  if(!prenom){ mkaMsg('Indique tes prénoms.'); return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ mkaMsg('Entre une adresse email valide.'); return; }
+  if(phone.replace(/\D/g, '').length < 8){ mkaMsg('Entre ton numéro de téléphone.'); return; }
+  if(f.pw.length < 6){ mkaMsg('Le mot de passe doit avoir au moins 6 caractères.'); return; }
+  if(f.pw !== f.pw2){ mkaMsg('Les deux mots de passe ne sont pas identiques.'); return; }
+  mkA.busy = true; mkaBtn('maRegBtn', true, 'Validation…');
+  try{
+    const r = await mkaApi({ action:'register', nom, prenom, email, phone, password: f.pw, password2: f.pw2 });
+    if(r.ok){
+      if(r.amount) mkA.amount = r.amount;
+      f.nom = nom; f.prenom = prenom; f.email = email; f.phone = phone;
+      mkA.view = 'pay'; mkaPaint();
+      return;
+    }
+    if(r.reason === 'exists' || r.reason === 'exists_legacy'){ f.pw2 = ''; if(r.reason === 'exists'){ mkA.view = 'login'; mkA.notice = ''; mkaPaint(); } }
+    mkaMsg(r.error || "Le compte n'a pas pu être créé. Réessaie.");
+  }finally{
+    mkA.busy = false; mkaBtn('maRegBtn', false, 'Valider');
+  }
+}
+async function mkaPay(){
+  if(mkA.busy) return;
+  const email = mkA.f.email.trim(), pw = mkA.f.pw;
+  if(!email || !pw){ mkaMsg('Reviens en arrière et reconnecte-toi.'); return; }
+  mkA.busy = true; mkaBtn('maPayBtn', true, 'Ouverture du paiement…');
+  let redirected = false;
+  try{
+    const r = await mkaApi({ action:'pay', email, password: pw });
+    if(r.alreadyActive){ mkA.busy = false; await mkaLogin(true); return; }
+    if(!r.ok || !r.url){ mkaMsg(r.error || 'Le paiement est momentanément indisponible. Réessaie dans un instant.'); return; }
+    mkaPendingSet({ txId: String(r.transactionId), email, at: Date.now() });   // pour reprendre la vérification au retour de FedaPay
+    mkaMsg('Redirection vers la page de paiement…', true);
+    redirected = true;
+    location.href = r.url;
+  }finally{
+    mkA.busy = false;
+    if(!redirected) mkaBtn('maPayBtn', false, 'Payer ' + mkaMoney(mkA.amount));
+  }
+}
+/* Retour de FedaPay : le serveur interroge FedaPay lui-même (même sans webhook) et valide le compte. */
+async function mkaCheckReturn(p){
+  mkA.view = 'checking'; mkaPaint();
+  const tok = ++mkA.poll;
+  for(let i = 0; i < 40; i++){
+    if(tok !== mkA.poll || !document.getElementById('mkAuth')) return;
+    try{
+      const res = await fetch(`${PAYMENT_API_BASE}/api/payment-status?id=${encodeURIComponent(p.txId)}`);
+      const d = await res.json().catch(() => ({}));
+      if(tok !== mkA.poll) return;
+      if(d.status === 'paid'){
+        mkaPendingClear();
+        mkA.view = 'login'; mkA.step = 1; mkA.f.pw = '';
+        mkA.notice = '✅ Paiement confirmé : ton compte est validé. Connecte-toi avec ton email et ton mot de passe.';
+        mkaPaint();
+        return;
+      }
+      if(d.status === 'failed'){
+        mkaPendingClear();
+        mkA.view = 'login'; mkaPaint();
+        mkaMsg("Le paiement n'a pas abouti. Connecte-toi pour réessayer.");
+        return;
+      }
+    }catch(e){ /* réseau coupé un instant : on réessaie */ }
+    await new Promise(r => setTimeout(r, 2500));
+  }
+  if(tok !== mkA.poll) return;
+  mkA.view = 'login'; mkaPaint();
+  mkaMsg("Ton paiement est en cours de confirmation. Patiente un instant puis connecte-toi : ton compte est validé dès que le paiement est reçu.", true);
+}
+async function mkaForgotSend(){
+  if(mkA.busy) return;
+  const email = mkA.f.email.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ mkaMsg('Entre une adresse email valide.'); return; }
+  mkA.busy = true; mkaBtn('maSendBtn', true, 'Envoi…');
+  try{
+    const r = await mkaApi({ action:'forgot', email });
+    if(r.ok){
+      mkA.step = 2; mkA.masked = r.masked || ''; mkA.f.code = ''; mkA.f.pw = ''; mkA.f.pw2 = '';
+      mkaPaint();
+      mkaMsg('Code envoyé. Regarde aussi dans les courriers indésirables.', true);
+      return;
+    }
+    mkaMsg(r.error || "Le code n'a pas pu être envoyé. Réessaie.");
+  }finally{
+    mkA.busy = false; mkaBtn('maSendBtn', false, 'Recevoir le code');
+  }
+}
+async function mkaForgotReset(){
+  if(mkA.busy) return;
+  const f = mkA.f;
+  if(!/^\d{6}$/.test((f.code || '').trim())){ mkaMsg('Le code a 6 chiffres.'); return; }
+  if(f.pw.length < 6){ mkaMsg('Le mot de passe doit avoir au moins 6 caractères.'); return; }
+  if(f.pw !== f.pw2){ mkaMsg('Les deux mots de passe ne sont pas identiques.'); return; }
+  mkA.busy = true; mkaBtn('maResetBtn', true, 'Enregistrement…');
+  try{
+    const r = await mkaApi({ action:'reset', email: f.email.trim(), code: f.code.trim(), password: f.pw, password2: f.pw2 });
+    if(r.ok){
+      f.pw = ''; f.pw2 = ''; f.code = '';
+      mkA.view = 'login'; mkA.step = 1;
+      mkA.notice = 'Mot de passe modifié. Connecte-toi avec ton nouveau mot de passe.';
+      mkaPaint();
+      return;
+    }
+    mkaMsg(r.error || "Le mot de passe n'a pas pu être changé. Réessaie.");
+  }finally{
+    mkA.busy = false; mkaBtn('maResetBtn', false, 'Changer mon mot de passe');
+  }
 }
 
 function renderLoginScreen(){

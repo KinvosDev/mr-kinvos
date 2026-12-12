@@ -11,6 +11,7 @@ import * as adminBulkAssign from './functions/api/admin-bulk-assign.js';
 import * as paymentStatus from './functions/api/payment-status.js';
 import * as userLogin from './functions/api/user-login.js';
 import * as emailAuth from './functions/api/email-auth.js';
+import * as mkAccount from './functions/api/mk-account.js';
 import * as chatRoom from './functions/api/chat-room.js';
 import * as chatMedia from './functions/api/chat-media.js';
 import * as adminChat from './functions/api/admin-chat.js';
@@ -147,6 +148,7 @@ const routes = {
   '/api/payment-status': paymentStatus,
   '/api/user-login': userLogin,
   '/api/email-auth': emailAuth,
+  '/api/mk-account': mkAccount,
   '/api/chat-room': chatRoom,
   '/api/chat-media': chatMedia,
   '/api/admin-chat': adminChat,

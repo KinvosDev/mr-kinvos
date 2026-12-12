@@ -431,6 +431,103 @@
   ".mk-panel button:not([hidden]){border-radius:16px;font-weight:700}",
   "@media (prefers-reduced-motion:reduce){#mkInbox *,#mkBar *{transition:none!important}}"
   ].join('\n');
+  /* ===== MES ACHATS (12/2026) : écran propre à Mr KINVOS + plus de défilement qui traverse vers l'arrière ===== */
+  css += '\n' + [
+  "#mkInbox .mk-body,#mkChat .mc-msgs,#mkPurch .mp-body,#hpOv .hp-msgs,#hpOv .hp-body{overscroll-behavior:contain}",
+  "#mkPurch{position:fixed;inset:0;z-index:8700;background:var(--mk-bg);display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:var(--mk-ink)}",
+  "#mkPurch::before{content:\"\";position:absolute;left:0;right:0;top:0;height:220px;pointer-events:none;background:radial-gradient(110% 100% at 90% -10%,#CFE3FF 0%,rgba(207,227,255,0) 62%),radial-gradient(80% 90% at 0% 0%,#E6F0FF 0%,rgba(230,240,255,0) 60%)}",
+  "#mkPurch .mp-wrap{position:relative;width:100%;max-width:680px;margin:0 auto;height:100%;display:flex;flex-direction:column}",
+  "#mkPurch .mp-top{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 8px 8px;min-height:58px}",
+  "#mkPurch .mp-bk{flex:none;width:42px;height:42px;border:none;border-radius:50%;background:#fff;color:var(--mk-b2);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--mk-sh1)}",
+  "#mkPurch .mp-bk:active{transform:scale(.92)}",
+  "#mkPurch .mp-bk svg{width:24px;height:24px}",
+  "#mkPurch h2{flex:1;margin:0;font:800 26px/1.1 Poppins,Inter,sans-serif;letter-spacing:-.02em;background:linear-gradient(120deg,#0646B8,#0A6CF0 45%,#34A8FF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}",
+  "#mkPurch .mp-rf{flex:none;width:42px;height:42px;border:none;border-radius:50%;background:#fff;font-size:18px;cursor:pointer;box-shadow:var(--mk-sh1)}",
+  "#mkPurch .mp-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 12px calc(96px + env(safe-area-inset-bottom))}",
+  "#mkPurch .mp-sec{padding:16px 8px 6px;font:700 11.5px Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mk-soft)}",
+  "#mkPurch .mp-card{box-sizing:border-box;background:#fff;border-radius:18px;box-shadow:var(--mk-sh1);padding:14px 16px;margin:8px 0}",
+  "#mkPurch .mp-card.sub{margin-left:14px;width:calc(100% - 14px);box-sizing:border-box}",
+  "#mkPurch .mp-t{font:700 15px/1.3 Inter,sans-serif;overflow-wrap:anywhere;color:var(--mk-ink)}",
+  "#mkPurch .mp-s{margin-top:4px;font:500 12.5px/1.35 Inter,sans-serif;color:var(--mk-mut)}",
+  "#mkPurch .mp-s.ok{color:var(--mk-ok);font-weight:700}",
+  "#mkPurch .mp-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:12px;border:none;border-radius:14px;background:linear-gradient(135deg,var(--mk-b1),var(--mk-b2) 55%,var(--mk-b3));color:#fff;font:700 14px Inter,sans-serif;cursor:pointer;box-shadow:0 6px 16px rgba(10,108,240,.28)}",
+  "#mkPurch .mp-b:active{transform:scale(.98)}",
+  "#mkPurch .mp-b[disabled]{opacity:.6}",
+  "#mkPurch .mp-empty{margin:26px 4px;padding:30px 20px;border-radius:22px;background:#fff;box-shadow:var(--mk-sh1);text-align:center;color:var(--mk-mut);font:500 14px/1.5 Inter,sans-serif}",
+  "#mkPurch .mp-empty i{display:block;font-style:normal;font-size:38px;margin-bottom:8px}",
+  "#mkPurch .mp-empty b{display:block;font:700 16px Inter,sans-serif;color:var(--mk-ink);margin-bottom:4px}",
+  "#mkPurch .mp-link{display:block;margin:18px auto 0;padding:10px 14px;border:none;background:none;color:var(--mk-b2);font:600 13.5px Inter,sans-serif;text-decoration:underline;cursor:pointer}",
+  "#mkPurch .mp-msg{margin:10px 0 0;padding:11px 14px;border-radius:14px;background:#FFF4E5;color:#8A4B00;font:600 13px/1.4 Inter,sans-serif}",
+  "#mkPurch .mp-load{padding:26px;text-align:center;color:var(--mk-mut);font:500 14px Inter,sans-serif}"
+  ].join('\n');
+
+  css += '\n' + [
+  "/* ===== STATUTS + BULLES 12/2026 ===== */",
+  "#mkInbox .mk-story{gap:12px;padding:8px 16px 10px;scroll-snap-type:none}",
+  "#mkInbox .mk-st{width:62px;padding:0;border-radius:0;background:none;box-shadow:none;position:relative;font:600 11px/1.2 Inter,sans-serif;color:var(--mk-ink)}",
+  "#mkInbox .mk-st em{display:block;font-style:normal;margin-top:5px;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+  "#mkInbox .mk-ring{display:flex;width:56px;height:56px;margin:0 auto;border-radius:50%;padding:2.5px;align-items:center;justify-content:center;background:#D5DCE8}",
+  "#mkInbox .mk-ring.on{background:conic-gradient(from 200deg,#34A8FF,#0A6CF0,#A855F7,#34A8FF)}",
+  "#mkInbox .mk-ring.off{background:none;box-shadow:inset 0 0 0 2px #CFE3FF;border:0}",
+  "#mkInbox .mk-sa{display:flex;width:100%;height:100%;border-radius:50%;align-items:center;justify-content:center;color:#fff;font:700 19px Poppins,sans-serif;border:2.5px solid #fff;box-sizing:border-box}",
+  "#mkInbox .mk-sa-me{background:#EAF3FF;color:#0A6CF0;font-size:24px;border:0}",
+  "#mkInbox .mk-plus{position:absolute;right:2px;top:34px;width:20px;height:20px;border-radius:50%;background:#0A6CF0;color:#fff;font:700 14px/20px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}",
+  "#mkStView,#mkStNew{position:fixed;inset:0;z-index:2147483200;background:#000;color:#fff;font-family:Inter,sans-serif;display:flex;flex-direction:column}",
+  "#mkStView .bars{display:flex;gap:4px;padding:calc(10px + env(safe-area-inset-top)) 10px 6px;position:relative;z-index:3}",
+  "#mkStView .bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}",
+  "#mkStView .bars i.done{background:#fff}",
+  "#mkStView .bars i.cur::after{content:'';display:block;height:100%;background:#fff;animation:mkstbar 5s linear forwards}",
+  "@keyframes mkstbar{from{width:0}to{width:100%}}",
+  "#mkStView .hd{display:flex;align-items:center;gap:10px;padding:6px 12px;position:relative;z-index:3}",
+  "#mkStView .hd .mk-sa{width:38px;height:38px;flex:none;font-size:16px}",
+  "#mkStView .hd div{flex:1;min-width:0}#mkStView .hd b{display:block;font-size:14.5px}#mkStView .hd small{opacity:.75;font-size:12px}",
+  "#mkStView .hd button,#mkStNew .hd button.cl{width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:17px}",
+  "#mkStView .body{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}",
+  "#mkStView .body img{max-width:100%;max-height:100%;object-fit:contain}",
+  "#mkStView .body .tx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:28px}",
+  "#mkStView .body .tx p{font:700 26px/1.3 Poppins,sans-serif;text-align:center;margin:0;word-break:break-word;white-space:pre-wrap}",
+  "#mkStView .cap{position:absolute;left:0;right:0;bottom:0;margin:0;padding:40px 20px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.7));text-align:center;font-size:16px}",
+  "#mkStView .nv{position:absolute;top:96px;bottom:0;width:38%;border:0;background:none;z-index:2}#mkStView .nv.l{left:0}#mkStView .nv.r{right:0}",
+  "#mkStNew .hd{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}#mkStNew .hd b{flex:1;font-size:16px}",
+  "#mkStNew .go{border:0;border-radius:999px;padding:10px 20px;background:linear-gradient(135deg,#34A8FF,#0A6CF0);color:#fff;font:700 14px Inter,sans-serif}#mkStNew .go:disabled{opacity:.5}",
+  "#mkStNew .pv{flex:1;margin:0 12px;border-radius:24px;display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden}",
+  "#mkStNew textarea{width:100%;background:transparent!important;border:0!important;box-shadow:none!important;color:#fff;font:700 24px/1.3 Poppins,sans-serif;text-align:center;resize:none;outline:none;max-height:100%}",
+  "#mkStNew textarea::placeholder{color:rgba(255,255,255,.7)}",
+  "#mkStNew .tools{display:flex;align-items:center;gap:10px;padding:12px}#mkStNew .sw{flex:1;display:flex;gap:8px;overflow-x:auto}",
+  "#mkStNew .sw button{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid #fff}",
+  "#mkStNew .ph{flex:none;padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.16);font-weight:600;font-size:13.5px}",
+  "#mkStNew .msg{min-height:20px;padding:0 16px calc(12px + env(safe-area-inset-bottom));font-size:13px;color:#FFD0D0;text-align:center}",
+  "/* bulles des discussions */",
+  "#mkChat .mc-msgs,#mkChat #mcMsgs{background:linear-gradient(180deg,#F3F6FC,#E9F0FB)}",
+  "#mkChat .mc-b{border:0;border-radius:22px;padding:10px 14px;line-height:1.45;font-size:15.5px;background:#fff;color:#0E1B33;box-shadow:0 1px 2px rgba(14,27,51,.06),0 6px 16px rgba(14,27,51,.06)}",
+  "#mkChat .mc-r:not(.me) .mc-b{border-bottom-left-radius:6px}",
+  "#mkChat .mc-r.me .mc-b{background:linear-gradient(135deg,#34A8FF,#0A6CF0 55%,#0646B8);color:#fff;border-bottom-right-radius:6px;box-shadow:0 8px 18px rgba(10,108,240,.28)}",
+  "#mkChat .mc-img{border-radius:16px}"
+  ].join('\n');
+  css += '\n' + [
+  "/* ===== FONCTIONS FACON WHATSAPP ===== */",
+  "#mkChat .mc-wrap{position:relative}",
+  "#mkChat .mc-rxs{display:flex;flex-wrap:wrap;gap:4px;margin:6px -4px -4px}",
+  "#mkChat .mc-rx{border:0;border-radius:999px;padding:2px 8px;background:rgba(14,27,51,.07);font-size:14px;line-height:1.5;cursor:pointer}",
+  "#mkChat .mc-rx small{font-size:11px;font-weight:700}",
+  "#mkChat .mc-rx.on{background:rgba(10,108,240,.16);box-shadow:inset 0 0 0 1.5px #5AA9FF}",
+  "#mkChat .mc-r.me .mc-rx{background:rgba(255,255,255,.24);color:#fff}",
+  "#mkChat .mc-r.me .mc-rx.on{background:rgba(255,255,255,.4);box-shadow:inset 0 0 0 1.5px #fff}",
+  "#mkChat .mc-doc{display:flex;align-items:center;gap:10px;min-width:200px;padding:8px 10px;border-radius:14px;background:rgba(14,27,51,.06);color:inherit;text-decoration:none}",
+  "#mkChat .mc-r.me .mc-doc{background:rgba(255,255,255,.2)}",
+  "#mkChat .mc-doc i{font-style:normal;font-size:28px}#mkChat .mc-doc b{display:block;font-size:14px;word-break:break-word}#mkChat .mc-doc small{opacity:.75;font-size:11.5px}",
+  "#mkChat .mc-down{position:absolute;right:14px;bottom:86px;width:42px;height:42px;border:0;border-radius:50%;background:#fff;color:#0A6CF0;font-size:26px;line-height:1;box-shadow:0 6px 18px rgba(14,27,51,.22);z-index:5}",
+  "#mkChat .mc-down[hidden]{display:none}",
+  "#mkChat .mc-emo{flex:none;width:40px;height:40px;border:0;background:none;font-size:23px;cursor:pointer}",
+  "#mkChat .mc-emo-p{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:8px 10px;max-height:170px;overflow-y:auto;background:#fff;border-top:1px solid #E3EAF5}",
+  "#mkChat .mc-emo-p button{border:0;background:none;font-size:24px;padding:4px;border-radius:10px}#mkChat .mc-emo-p button:active{background:#EAF3FF}",
+  ".mg-rxrow{display:flex;justify-content:space-between;gap:4px;padding:6px 4px 12px}",
+  ".mg-rx{flex:1;border:0;border-radius:16px;background:#F2F6FC;font-size:26px;padding:8px 0}.mg-rx:active{transform:scale(.9);background:#E1EEFF}",
+  ".mg-form{display:flex;flex-direction:column;gap:8px}",
+  ".mg-form input{padding:13px 14px;border:none;border-radius:14px;background:#F2F6FC;box-shadow:inset 0 0 0 1px #E3EAF5;font:500 15px Inter,sans-serif}"
+  ].join('\n');
+
+
   var st = document.createElement('style'); st.id = 'mkCss'; st.textContent = css; document.head.appendChild(st);
 
   function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
@@ -455,15 +552,90 @@
       + '<span class="mk-tx"><div class="mk-nm">' + esc(o.name) + '</div><div class="mk-pv">' + esc(o.prev) + (o.when ? ' · ' + esc(o.when) : '') + '</div></span>'
       + (o.badge ? '<span class="mk-bd">' + (o.badge > 9 ? '9+' : o.badge) + '</span>' : (o.unread ? '<i class="mk-un"></i>' : '')) + '</button>';
   }
+  /* ===== Statuts façon Messenger (24 h, visibles par tous les comptes) ===== */
+  var stat = null, statQ = [], statI = 0, statT = null, statBg = 0, statImg = null;
+  var ST_BG = ['linear-gradient(135deg,#34A8FF,#0646B8)','linear-gradient(135deg,#FF8A00,#E5484D)','linear-gradient(135deg,#2DC98A,#117A52)','linear-gradient(135deg,#A855F7,#4F46E5)','linear-gradient(135deg,#EC4899,#BE185D)','linear-gradient(135deg,#14B8A6,#0E7490)','linear-gradient(135deg,#FBBF24,#D97706)','linear-gradient(135deg,#334155,#0F172A)'];
+  function stSeenMap(){ try{ var s = session(); return JSON.parse(localStorage.getItem('mkStSeen:' + (s ? s.phone : '')) || '{}') || {}; }catch(e){ return {}; } }
+  function stSeenSet(uid, id){ try{ var s = session(), o = stSeenMap(); if(!(o[uid] >= id)){ o[uid] = id; localStorage.setItem('mkStSeen:' + s.phone, JSON.stringify(o)); } }catch(e){} }
+  function stInit(n){ n = String(n || '?').trim(); return esc(n.charAt(0).toUpperCase()); }
+  function stHue(n){ var h = 0; String(n).split('').forEach(function(c){ h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; }
+  function stAv(g){ return '<span class="mk-sa" style="background:linear-gradient(135deg,hsl(' + stHue(g.name) + ',80%,62%),hsl(' + ((stHue(g.name) + 40) % 360) + ',75%,45%))">' + stInit(g.name) + '</span>'; }
   function stories(){
-    var g = []; try{ g = fpbHelpGroups(); }catch(e){}
-    var it = [];
-    if(g[0]) it = it.concat(g[0].items.slice(0, 4));
-    if(g[1]) it = it.concat(g[1].items.slice(0, 4));
-    return it.map(function(x){
-      return '<button type="button" class="mk-st" data-q="' + esc(x[1].toLowerCase()) + '" onclick="mkAsk(' + esc(JSON.stringify(x[2])).replace(/'/g, '&#39;') + ')"><i>' + x[0] + '</i>' + esc(x[1]) + '</button>';
-    }).join('');
+    var seen = stSeenMap(), gs = (stat && stat.groups) || [], mine = null, others = [];
+    gs.forEach(function(g){ if(g.me) mine = g; else others.push(g); });
+    var h = '<button type="button" class="mk-st mk-st-me" onclick="mkStOpen(' + (mine ? "'me'" : "'new'") + ')"><span class="mk-ring' + (mine ? ' on' : ' off') + '">' + (mine ? stAv(mine) : '<span class="mk-sa mk-sa-me">＋</span>') + '</span><em>Mon statut</em>'
+      + (mine ? '<b class="mk-plus" onclick="event.stopPropagation();mkStOpen(\'new\')">＋</b>' : '') + '</button>';
+    others.forEach(function(g){
+      var last = g.items[g.items.length - 1].id, un = !(seen[g.uid || g.name] >= last);
+      h += '<button type="button" class="mk-st" onclick="mkStOpen(' + esc(JSON.stringify(g.uid || g.name)).replace(/'/g, '&#39;') + ')"><span class="mk-ring ' + (un ? 'on' : 'seen') + '">' + stAv(g) + '</span><em>' + esc(g.name.split(' ')[0]) + '</em></button>';
+    });
+    return h;
   }
+  function loadStatuses(){
+    if(!session()) return;
+    api('status-list').then(function(r){
+      if(!(r && r.ok)) return; stat = r;
+      var el = document.getElementById('mkStories'); if(el && !document.getElementById('mkStView')) el.innerHTML = stories();
+    }).catch(function(){});
+  }
+  window.mkLoadStatuses = loadStatuses;
+  function stClose(){ clearTimeout(statT); var o = document.getElementById('mkStView'); if(o) o.remove(); var c = document.getElementById('mkStNew'); if(c) c.remove(); loadStatuses(); }
+  function stShow(){
+    clearTimeout(statT);
+    var it = statQ[statI]; if(!it){ return stClose(); }
+    var g = it.g, x = it.x, o = document.getElementById('mkStView');
+    if(!o){ o = document.createElement('div'); o.id = 'mkStView'; document.body.appendChild(o); }
+    var bars = g.items.map(function(y, i){ return '<i class="' + (y.id === x.id ? 'cur' : (g.items.indexOf(x) > i ? 'done' : '')) + '"></i>'; }).join('');
+    var body = x.kind === 'image'
+      ? '<img src="/api/chat-media?id=' + encodeURIComponent(x.media) + '" alt="Statut">' + (x.text ? '<p class="cap">' + esc(x.text) + '</p>' : '')
+      : '<div class="tx" style="background:' + ST_BG[x.bg % 8] + '"><p>' + esc(x.text) + '</p></div>';
+    o.innerHTML = '<div class="bars">' + bars + '</div><div class="hd">' + stAv(g) + '<div><b>' + esc(g.me ? 'Mon statut' : g.name) + '</b><small>' + esc(when(x.ts)) + '</small></div>'
+      + (g.me ? '<button type="button" class="del" aria-label="Supprimer" onclick="mkStDel(' + x.id + ')">🗑</button>' : '') + '<button type="button" class="cl" aria-label="Fermer" onclick="mkStClose()">✕</button></div>'
+      + '<div class="body">' + body + '</div><button type="button" class="nv l" aria-label="Précédent" onclick="mkStGo(-1)"></button><button type="button" class="nv r" aria-label="Suivant" onclick="mkStGo(1)"></button>';
+    if(!g.me) stSeenSet(g.uid || g.name, x.id);
+    statT = setTimeout(function(){ mkStGo(1); }, x.kind === 'image' ? 6000 : 5000);
+  }
+  window.mkStClose = stClose;
+  window.mkStGo = function(d){ statI += d; if(statI < 0) statI = 0; stShow(); };
+  window.mkStDel = function(id){
+    if(!confirm('Supprimer ce statut ?')) return; clearTimeout(statT);
+    api('status-delete', { id:id }).then(function(){ stClose(); });
+  };
+  window.mkStOpen = function(key){
+    if(key === 'new') return stCompose();
+    var gs = (stat && stat.groups) || [], idx = -1;
+    gs.forEach(function(g, i){ if((key === 'me' && g.me) || (key !== 'me' && (g.uid || g.name) === key)) idx = i; });
+    if(idx < 0) return;
+    statQ = []; statI = 0;
+    gs.slice(idx).forEach(function(g){ if(!g.me || key === 'me') g.items.forEach(function(x){ statQ.push({ g:g, x:x }); }); });
+    var seen = stSeenMap(), g0 = gs[idx];
+    if(!g0.me){ for(var i = 0; i < g0.items.length; i++){ if(g0.items[i].id > (seen[g0.uid || g0.name] || 0)){ statI = i; break; } } }
+    stShow();
+  };
+  function stCompose(){
+    statBg = 0; statImg = null;
+    var o = document.createElement('div'); o.id = 'mkStNew';
+    o.innerHTML = '<div class="hd"><button type="button" class="cl" onclick="mkStClose()" aria-label="Fermer">✕</button><b>Nouveau statut</b><button type="button" class="go" id="mkStGo" onclick="mkStPost()">Publier</button></div>'
+      + '<div class="pv" id="mkStPv" style="background:' + ST_BG[0] + '"><textarea id="mkStTx" maxlength="300" placeholder="Écris ton statut…" oninput="this.style.height=\'auto\';this.style.height=this.scrollHeight+\'px\'"></textarea></div>'
+      + '<div class="tools"><div class="sw">' + ST_BG.map(function(b, i){ return '<button type="button" style="background:' + b + '" onclick="mkStBg(' + i + ')" aria-label="Couleur ' + (i + 1) + '"></button>'; }).join('') + '</div>'
+      + '<label class="ph">📷 Photo<input type="file" accept="image/*" hidden onchange="mkStPhoto(this)"></label></div><div class="msg" id="mkStMsg"></div>';
+    document.body.appendChild(o);
+    setTimeout(function(){ var t = document.getElementById('mkStTx'); if(t) t.focus(); }, 80);
+  }
+  window.mkStBg = function(i){ statBg = i; var p = document.getElementById('mkStPv'); if(p && !statImg) p.style.background = ST_BG[i]; };
+  window.mkStPhoto = function(inp){
+    var f = inp.files && inp.files[0]; if(!f) return;
+    var p = document.getElementById('mkStPv'), t = document.getElementById('mkStTx');
+    compressImage(f).then(function(b){ statImg = b; p.style.background = '#000 center/contain no-repeat url(' + URL.createObjectURL(b) + ')'; t.placeholder = 'Ajoute une légende (facultatif)…'; }).catch(function(){ document.getElementById('mkStMsg').textContent = 'Photo illisible.'; });
+  };
+  window.mkStPost = function(){
+    var t = document.getElementById('mkStTx'), msg = document.getElementById('mkStMsg'), go = document.getElementById('mkStGo');
+    var txt = (t.value || '').trim(); if(!statImg && !txt){ msg.textContent = 'Écris quelque chose ou ajoute une photo.'; return; }
+    go.disabled = true; msg.textContent = 'Publication…';
+    var done = function(r){ if(r && r.ok){ stClose(); } else { go.disabled = false; msg.textContent = (r && r.error) || 'Envoi impossible. Vérifie ta connexion.'; } };
+    if(statImg) upload(statImg, 'image').then(function(j){ if(!(j && j.ok)) return done(j); return api('status-post', { kind:'image', media:j.id, text:txt }).then(done); }).catch(function(){ done(); });
+    else api('status-post', { kind:'text', text:txt, bg:statBg }).then(done).catch(function(){ done(); });
+  };
   var tab = 'chat';
   var ICO = {
     chat:'<path d="M12 3C6.5 3 2.5 6.9 2.5 11.8c0 2.7 1.2 5 3.2 6.600V22l3.4-1.900c.9.200 1.9.400 2.9.400 5.500 0 9.500-3.900 9.500-8.700S17.500 3 12 3z"/>',
@@ -499,18 +671,25 @@
     }).join('');
   }
   function idCard(){
-    var id = (sum && sum.uid) || '';
-    return '<div class="mk-idc"><div>Mon identifiant<b>' + esc(id || '…') + '</b>Partage-le : tes collègues peuvent te retrouver avec. Seul l’administrateur peut le modifier.</div>'
-      + (id ? '<button type="button" onclick="mkCopyId()">Copier</button>' : '') + '</div>'
-      + '<button type="button" class="mk-new" onclick="mkFindTeacher()">＋ Ajouter un enseignant</button>'
-      + '<button type="button" class="mk-new mk-pres" onclick="mkPresToggle()">' + (sum && sum.hidden ? '👁️ Statut en ligne masqué · Afficher' : '🟢 Statut en ligne visible · Masquer') + '</button>'
-      + '<div class="mk-prh">' + (sum && sum.hidden ? 'Personne ne voit quand tu es en ligne, ni « écrit… » ni « Vu ». Tu ne vois pas non plus ceux des autres.' : 'Tes collègues voient quand tu es en ligne, quand tu écris et quand tu as lu leur message.') + '</div>';
+    return '<button type="button" class="mk-new" onclick="mkFindTeacher()">＋ Ajouter un enseignant</button>';
   }
+  /* Identifiant de compte + statut en ligne : déplacés dans « Paramètres du compte » (carte « Messagerie ») */
+  window.mkMsgrCardHtml = function(){
+    var id = (sum && sum.uid) || '', hid = !!(sum && sum.hidden);
+    return '<h3>Messagerie</h3>'
+      + '<div style="display:flex;align-items:center;gap:10px;margin:0 0 12px"><div style="flex:1;min-width:0"><div style="font:600 12px Inter,sans-serif;color:#5B6B82;margin:0 0 4px 2px">Mon identifiant</div><div style="font:700 17px ui-monospace,Menlo,monospace;letter-spacing:.04em;background:#F0F4FA;border-radius:12px;padding:11px 14px">' + esc(id || '…') + '</div></div>'
+      + (id ? '<button type="button" onclick="mkCopyId()" style="flex:none;margin-top:18px;border:none;border-radius:12px;background:#E7F0FF;color:#0A6CF0;font:700 13px Inter,sans-serif;padding:12px 14px;cursor:pointer">Copier</button>' : '') + '</div>'
+      + '<p class="mkp-hint" style="margin-top:-4px">Partage-le : tes collègues peuvent te retrouver avec. Seul l’administrateur peut le modifier.</p>'
+      + '<button type="button" onclick="mkPresToggle()" style="display:block;width:100%;margin:6px 0 8px;border:none;border-radius:14px;background:#F0F4FA;color:#0E1B33;font:700 14px Inter,sans-serif;padding:13px;cursor:pointer">' + (hid ? '👁️ Statut en ligne masqué · Afficher' : '🟢 Statut en ligne visible · Masquer') + '</button>'
+      + '<p class="mkp-hint">' + (hid ? 'Personne ne voit quand tu es en ligne, ni « écrit… » ni « Vu ». Tu ne vois pas non plus ceux des autres.' : 'Tes collègues voient quand tu es en ligne, quand tu écris et quand tu as lu leurs messages. Si tu masques ton statut, tu ne vois plus non plus celui des autres.') + '</p>';
+  }
+  function msgrCardPaint(){ var el = document.getElementById('mkMsgrCard'); if(el) el.innerHTML = window.mkMsgrCardHtml(); }
+  window.mkMsgrLoad = function(){ try{ if(!sum || !sum.uid) refreshSummary(); }catch(e){} };
   window.mkPresToggle = function(){
     var want = !(sum && sum.hidden);
     api('presence-set', { hidden:want }).then(function(j){
       if(!(j && j.ok)){ alert('Impossible. Vérifie ta connexion.'); return; }
-      if(sum) sum.hidden = want; gClose();
+      if(sum) sum.hidden = want; gClose(); msgrCardPaint();
       var b = document.getElementById('mkInbox'), s = session(); if(b && s) paint(b, s);
       refreshSummary();
     }).catch(function(){ alert('Impossible. Vérifie ta connexion.'); });
@@ -592,7 +771,8 @@
       + '<span class="mk-tx"><div class="mk-pnm">' + esc(name) + '</div><div class="mk-psub">' + esc(sub) + '</div><div class="mk-plk">' + (s.avatar ? 'Voir mon profil ›' : '📷 Ajouter ma photo ›') + '</div></span></button>';
     h += '<div class="mk-gt">Paramètres</div><div class="mk-card">'
       + itemAr('⚙️', 'Paramètres du compte', "mkProfile('edit')")
-      + itemAr('🧾', 'Mes achats', "mkGo('purchases')")
+      + itemAr('🧾', 'Mes achats', "mkPurchases()")
+      + (isOwner() ? itemAr('🛠️', 'Espace administrateur', 'mkAdmin()') : '')
       + itemAr('🚪', 'Me déconnecter', 'mkLogout()', 'mk-out') + '</div>'
       + '<hr><div class="mk-gt" style="font-size:16px;color:#050505;font-weight:700">Ce que Mr KINVOS fait pour toi</div>';
     var g = []; try{ g = fpbHelpGroups(); }catch(e){}
@@ -639,7 +819,7 @@
       + '<button type="button" class="mk-row" onclick="mkConvOpen(' + id + ')"><span class="mk-av"><img src="mr-kinvos.jpg" alt=""></span><span class="mk-tx"><div class="mk-nm">' + (c.pin ? '📌 ' : '') + esc(c.title) + '</div><div class="mk-pv">' + esc(c.prev) + (c.t ? ' · ' + esc(when(c.t)) : '') + '</div></span></button>'
       + '<button type="button" class="mk-act' + (c.pin ? ' on' : '') + '" onclick="mkConvPin(' + id + ')" aria-label="' + (c.pin ? 'Désépingler' : 'Épingler') + '">📌</button>'
       + '<button type="button" class="mk-act" onclick="mkConvRename(' + id + ')" aria-label="Renommer">✏️</button>'
-      + (c.id ? '<button type="button" class="mk-act" onclick="mkConvDelete(' + id + ')" aria-label="Supprimer cette discussion">🗑</button>' : '') + '</div>';
+      + ((c.id || !c.empty) ? '<button type="button" class="mk-act" onclick="mkConvDelete(' + id + ')" aria-label="Supprimer cette discussion">🗑</button>' : '') + '</div>';
   }
   function convRows(){
     var all = convList().map(convInfo).sort(function(a, b){ return (b.pin - a.pin) || (b.t - a.t); });
@@ -659,7 +839,7 @@
     return true;
   }
   window.mkConvOpen = function(id){ if(switchTo(id)){ if(document.getElementById('hpOv')){ try{ fpbHelpRender(); }catch(e){} } else { mkAsk(''); } } };
-  var MAX_CONV = 5; /* nombre maximum de discussions avec Mr KINVOS par compte */
+  var MAX_CONV = 10; /* nombre maximum de discussions avec Mr KINVOS par compte */
   window.mkConvNew = function(){
     if(!session()){ try{ fpbHelpNew(); }catch(e){} return; }
     var l = convList(), free = l.map(convInfo).filter(function(c){ return c.empty; })[0];
@@ -674,13 +854,29 @@
     if(q){ try{ document.getElementById('mkQ').value = q; mkFilter(q); }catch(e){} }
   }
   window.mkConvDelete = function(id){
-    if(!id) return;
     var c = convList().filter(function(x){ return x.id === id; })[0]; if(!c) return;
-    if(!confirm('Supprimer la discussion « ' + convInfo(c).title + ' » ? Cette action est définitive.')) return;
-    try{ if(fpbHelpBusy && curId() === id){ alert('Attends la fin de la réponse de Mr KINVOS.'); return; } }catch(e){}
-    if(curId() === id) lsSet('mkCur:' + baseKey(), '');
-    try{ localStorage.removeItem(baseKey() + '__' + id); }catch(e){}
-    convSave(convList().filter(function(x){ return x.id !== id; }));
+    var logged = false; try{ logged = !!fpbSyncCreds(); }catch(e){}
+    var msg = id ? 'Supprimer la discussion « ' + convInfo(c).title + ' » ? Cette action est définitive.'
+      : 'Supprimer la discussion « ' + convInfo(c).title + ' » ? Tous ses messages seront effacés' + (logged ? ' (aussi sur tes autres téléphones)' : '') + '. Cette action est définitive.';
+    if(!confirm(msg)) return;
+    try{ if(fpbHelpBusy){ alert('Attends la fin de la réponse de Mr KINVOS.'); return; } }catch(e){}
+    if(id){
+      if(curId() === id) lsSet('mkCur:' + baseKey(), '');
+      try{ localStorage.removeItem(baseKey() + '__' + id); }catch(e){}
+      convSave(convList().filter(function(x){ return x.id !== id; }));
+    } else {
+      /* discussion d'origine (liée au compte) : on efface ses messages, elle réapparaît vide et sert de nouvelle discussion */
+      try{
+        if(curId() !== '') lsSet('mkCur:' + baseKey(), '');
+        try{ if(window.MKT) MKT.quit(); }catch(e){}
+        fpbHelpLoad();
+        fpbHelpHist = []; fpbHelpQSet([]); fpbHelpQImg = {}; try{ fpbHelpNetPaint(); }catch(e){}
+        var ph = fpbHelpPh();
+        if(ph){ var t = Date.now(); fpbHelpClearedSet(t); localStorage.setItem('fpb_help_pclear_' + ph, String(t)); }
+        fpbHelpSave();
+        try{ fpbHelpSyncSchedule(300); }catch(e){}
+      }catch(e){ console.error(e); }
+    }
     mkTab('chat');
   };
   window.mkConvPin = function(id){ convEdit(id, function(c){ c.pin = !c.pin; }); };
@@ -739,15 +935,17 @@
     var b = box.querySelector('.mk-body'), y = b ? b.scrollTop : 0;
     box.innerHTML = inboxHtml(s);
     box.querySelector('.mk-body').scrollTop = y;
+    if(tab === 'chat') loadStatuses();
   }
   var profAt = 0;
   function refreshProfile(){
     if(Date.now() - profAt < 30000) return; profAt = Date.now();
     try{ if(typeof fpbProfLoad === 'function') Promise.resolve(fpbProfLoad()).then(function(){ var b = document.getElementById('mkInbox'), s = session(); if(b && s && tab === 'menu') paint(b, s); }).catch(function(){}); }catch(e){}
   }
-  window.mkTab = function(t){ var box = document.getElementById('mkInbox'), s = session(); if(!box || !s) return; tab = t; box.innerHTML = inboxHtml(s); updateBar(); if(t === 'menu') refreshProfile(); };
+  window.mkTab = function(t){ var pu = document.getElementById('mkPurch'); if(pu) pu.remove(); var box = document.getElementById('mkInbox'), s = session(); if(!box || !s) return; tab = t; box.innerHTML = inboxHtml(s); updateBar(); if(t === 'menu') refreshProfile(); };
   window.mkMenuToggle = function(){ window.mkTab(tab === 'menu' ? 'chat' : 'menu'); };
   window.mkBarGo = function(t){
+    var pu = document.getElementById('mkPurch'); if(pu) pu.remove();
     var s = session();
     if(!s){
       if(document.getElementById('mkChat')) window.mkCloseRoom();
@@ -785,7 +983,19 @@
   function api(action, extra){
     var s = session(); if(!s) return Promise.reject(new Error('no session'));
     var body = { phone:s.phone, code:s.code, action:action }; for(var k in (extra || {})) body[k] = extra[k];
-    return fetch('/api/chat-room', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) }).then(function(r){ return r.json().catch(function(){ return { ok:false }; }); });
+    var quiet = /^(list|summary|ping|typing|notifs|status-list)$/.test(action);
+    return fetch('/api/chat-room', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) }).then(function(r){
+      var st = r.status;
+      return r.json().catch(function(){ return null; }).then(function(j){
+        if(!j) j = { ok:false };
+        if(j.ok === false && !j.error && !quiet){
+          j.error = (j.reason === 'invalid' || st === 401) ? 'Ta session a expiré. Ouvre le Menu, touche « Me déconnecter », puis reconnecte-toi.'
+            : (j.reason === 'inactive') ? 'Ton compte est désactivé. Contacte l’équipe.'
+            : 'Le service de messagerie ne répond pas (code ' + st + '). Réessaie dans un instant.';
+        }
+        return j;
+      });
+    });
   }
   function rp(room, dflt){
     var r = sum && sum.rooms && sum.rooms[room]; if(!r || !r.last) return dflt;
@@ -800,7 +1010,7 @@
     var seen = { group:getSeen('group'), admin:getSeen('admin') };
     ((sum && sum.dms) || []).forEach(function(d){ seen['dm:' + d.id] = getSeen('dm:' + d.id); });
     return api('summary', { seen:seen }).then(function(j){
-      if(!j || !j.ok) return; sum = j; sumAt = Date.now(); sum.at = sumAt;
+      if(!j || !j.ok) return; sum = j; sumAt = Date.now(); sum.at = sumAt; msgrCardPaint();
       var box = document.getElementById('mkInbox'); if(box && !(document.getElementById('mkQ') || {}).value){ paint(box, s); } updateBar(); if(tab === 'notif') loadFeed();
     }).catch(function(){});
   }
@@ -848,7 +1058,7 @@
       var dmAttr = (!mine && !adm && grp && /^u:MK/.test(String(m.phone || ''))) ? ' data-dm="1" data-id="' + esc(String(m.phone).slice(2)) + '" data-n="' + esc(m.name) + '" title="Écrire en privé"' : '';
       var onl = false; if(!mine && grp && !adm && cur.pres && /^u:MK/.test(String(m.phone || ''))){ var pa = cur.pres[String(m.phone).slice(2)]; onl = pa !== undefined && presOn(liveAgo(pa, cur.presAt)); }
       if(!mine && grp) h += '<span class="mc-pic' + (onl ? ' on' : '') + '"' + dmAttr + ' style="background:' + (adm ? '#0084FF' : colorFor(m.name)) + '">' + esc(adm ? 'A' : String(m.name || '?').charAt(0).toUpperCase()) + '</span>';
-      h += '<div class="mc-b">' + (grp ? '<span class="mc-sn"' + dmAttr + (mine || adm ? '' : ' style="color:' + colorFor(m.name) + '"') + '>' + esc(nm) + (adm ? '<i>Admin</i>' : '') + '</span>' : '') + quoteHtml(m) + bodyHtml(m) + '<span class="mc-tm">' + ((m.id && !m.pending) ? '<a class="mc-rp" data-rp="' + m.id + '" role="button" aria-label="Répondre">↩ Répondre</a> ' : '') + ((cur.pinned && cur.pinned.id === m.id) ? '📌 ' : '') + hm(m.ts) + (m.pending ? ' ⏳' : '') + ((m.id && m.id === lastMine && cur.peerRead !== undefined && cur.peerRead >= 0) ? (cur.peerRead >= m.id ? ' · <span class="mc-vu">✓✓ Vu</span>' : ' · ✓ Envoyé') : '') + '</span></div></div>';
+      h += '<div class="mc-b">' + (grp ? '<span class="mc-sn"' + dmAttr + (mine || adm ? '' : ' style="color:' + colorFor(m.name) + '"') + '>' + esc(nm) + (adm ? '<i>Admin</i>' : '') + '</span>' : '') + quoteHtml(m) + bodyHtml(m) + '<span class="mc-tm">' + ((m.id && !m.pending) ? '<a class="mc-rp" data-rp="' + m.id + '" role="button" aria-label="Répondre">↩ Répondre</a> ' : '') + ((cur.pinned && cur.pinned.id === m.id) ? '📌 ' : '') + (isStar(m.id) ? '⭐ ' : '') + hm(m.ts) + (m.pending ? ' ⏳' : '') + ((m.id && m.id === lastMine && cur.peerRead !== undefined && cur.peerRead >= 0) ? (cur.peerRead >= m.id ? ' · <span class="mc-vu">✓✓ Vu</span>' : ' · ✓ Envoyé') : '') + '</span>' + rxHtml(m) + '</div></div>';
       prev = m;
     });
     if(!cur.msgs.length) h = '<div class="mc-empty">' + (cur.room === 'group' ? 'Aucun message pour le moment.<br>Sois le premier à saluer les collègues 👋' : (cur.room.indexOf('dm:') === 0 ? 'Écris ton premier message à ' + esc(dmNames[cur.room.slice(3)] || 'ce collègue') + ' 👋<br>Cette discussion est privée.' : 'Écris ici à l’administrateur : question, problème de paiement, suggestion…<br>Il te répondra dans cette discussion.')) + '</div>';
@@ -903,6 +1113,7 @@
       setPeer(j);
       var known = {}; cur.msgs.forEach(function(m){ if(m.id) known[m.id] = 1; });
       var changed = false;
+      if(j.reacts){ var rxs = JSON.stringify(j.reacts); if(rxs !== cur.rxJson){ cur.rxJson = rxs; cur.reacts = j.reacts; changed = true; } }
       if(room === 'group' && j.polls){ var ps = JSON.stringify(j.polls); if(ps !== cur.pollsJson){ cur.pollsJson = ps; cur.polls = j.polls; changed = true; } }
       if(room === 'group'){ var np = j.pinned || null; if(((np && np.id) || 0) !== ((cur.pinned && cur.pinned.id) || 0)){ cur.pinned = np; showPin(); changed = true; } }
       (j.messages || []).forEach(function(m){
@@ -960,6 +1171,125 @@
   /* ===== Options du groupe : membres, notifications, règles, quitter ===== */
   function gClose(){ var o = document.getElementById('mkGopt'); if(o) o.remove(); }
   window.mkGClose = gClose;
+  /* ===== Fonctions façon WhatsApp : réactions, menu du message, copier, transférer, importants, documents, sondage, emojis ===== */
+  var EMO_QUICK = ['👍','❤️','😂','😮','😢','🙏'];
+  var EMO_ALL = '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😎 🤩 🥳 😏 😌 😴 🤔 😬 😢 😭 😡 😱 🙄 🤗 🙏 👍 👎 👏 🙌 💪 🤝 👋 ✌️ 👌 ❤️ 💙 💚 💛 🧡 💜 🔥 ⭐ ✨ 🎉 🎁 📚 ✏️ 📝 🏫 💯 ✅ ❌ ⚠️ ❓ ❗'.split(' ');
+  function starKey(){ var s = session(); return 'mkStar:' + (s ? s.phone : '') + ':' + (cur ? cur.room : ''); }
+  function starList(){ try{ return JSON.parse(localStorage.getItem(starKey()) || '[]') || []; }catch(e){ return []; } }
+  function isStar(id){ if(!id || !cur) return false; return starList().some(function(x){ return x.id === id; }); }
+  function rxHtml(m){
+    var o = cur && cur.reacts && cur.reacts[m.id]; if(!o || !m.id) return '';
+    var h = Object.keys(o.c).map(function(e){ return '<button type="button" class="mc-rx' + (o.mine === e ? ' on' : '') + '" data-rx="' + m.id + '" data-e="' + esc(e) + '">' + esc(e) + (o.c[e] > 1 ? ' <small>' + o.c[e] + '</small>' : '') + '</button>'; }).join('');
+    return h ? '<div class="mc-rxs">' + h + '</div>' : '';
+  }
+  window.mkReact = function(id, e){
+    if(!cur || !id) return; gClose();
+    if(!cur.reacts) cur.reacts = {};
+    var o = cur.reacts[id] || (cur.reacts[id] = { c:{}, mine:'' });
+    if(o.mine){ o.c[o.mine] = (o.c[o.mine] || 1) - 1; if(o.c[o.mine] <= 0) delete o.c[o.mine]; }
+    if(o.mine === e) o.mine = ''; else { o.mine = e; o.c[e] = (o.c[e] || 0) + 1; }
+    cur.rxJson = JSON.stringify(cur.reacts); renderMsgs(true);
+    api('react', { room:cur.room, id:id, emoji:e });
+  };
+  function openMsgSheet(id){
+    var m = cur && cur.msgs.filter(function(x){ return x.id === id; })[0]; if(!m) return;
+    var mine = m.role === 'user' && String(m.phone) === String((session() || {}).phone), st = isStar(id);
+    gSheet('Message',
+      '<div class="mg-rxrow">' + EMO_QUICK.map(function(e){ return '<button type="button" class="mg-rx" onclick="mkReact(' + id + ',\'' + e + '\')">' + e + '</button>'; }).join('') + '</div>'
+      + gItem('↩️', 'Répondre', '', "mkMsgAct('reply'," + id + ")")
+      + ((!m.kind || m.kind === 'text') ? gItem('📋', 'Copier le texte', '', "mkMsgAct('copy'," + id + ")") : '')
+      + gItem('➡️', 'Transférer', 'Vers une autre discussion', "mkMsgAct('fwd'," + id + ")")
+      + gItem(st ? '☆' : '⭐', st ? 'Retirer des importants' : 'Marquer comme important', 'Visible dans « Messages importants »', "mkMsgAct('star'," + id + ")")
+      + ((sum && sum.owner && cur.room === 'group') ? gItem('📌', (cur.pinned && cur.pinned.id === id) ? 'Désépingler' : 'Épingler en haut du groupe', 'Administrateur', "mkMsgAct('pin'," + id + ")") : '')
+      + ((mine || (sum && sum.owner)) ? gItem('🗑', 'Supprimer pour tous', (!mine ? 'Administrateur' : ''), "mkMsgAct('del'," + id + ")", true) : ''));
+  }
+  window.mkMsgAct = function(act, id){
+    var m = cur && cur.msgs.filter(function(x){ return x.id === id; })[0]; if(!m) return;
+    if(act === 'reply'){ gClose(); setReply(m); }
+    else if(act === 'copy'){
+      gClose(); var t = m.text || '';
+      try{ navigator.clipboard.writeText(t); }catch(e){ var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(e2){} a.remove(); }
+    }
+    else if(act === 'star'){
+      var l = starList(), i = -1; l.forEach(function(x, k){ if(x.id === id) i = k; });
+      if(i >= 0) l.splice(i, 1); else l.push({ id:id, name:m.role === 'admin' ? 'Administrateur' : m.name, text:previewTxt(m).slice(0, 160), ts:m.ts });
+      try{ localStorage.setItem(starKey(), JSON.stringify(l.slice(-100))); }catch(e){}
+      gClose(); renderMsgs(true);
+    }
+    else if(act === 'pin'){
+      var on = !(cur.pinned && cur.pinned.id === id); gClose();
+      api('msg-pin', { room:'group', id:id, on:on }).then(function(j){ if(j && j.ok){ cur.pinned = on ? m : null; showPin(); renderMsgs(true); } else alert((j && j.error) || 'Impossible.'); });
+    }
+    else if(act === 'del'){
+      if(!confirm('Supprimer ce message pour tout le monde ?')) return; gClose();
+      var room = cur.room; cur.msgs = cur.msgs.filter(function(x){ return x.id !== id; }); renderMsgs(true);
+      api('msg-delete', { room:room, id:id });
+    }
+    else if(act === 'fwd'){
+      var tg = []; if(isJoined() && cur.room !== 'group') tg.push(['👥', 'Groupe Mr KINVOS', 'group']);
+      if(cur.room !== 'admin') tg.push(['🛟', 'Administrateur', 'admin']);
+      ((sum && sum.dms) || []).forEach(function(d){ if('dm:' + d.id !== cur.room) tg.push(['💬', d.name || dmNames[d.id] || 'Collègue', 'dm:' + d.id]); });
+      gSheet('Transférer vers…', tg.length ? tg.map(function(x){ return gItem(x[0], x[1], '', "mkFwd('" + x[2] + "'," + id + ")"); }).join('') : '<div class="mg-empty">Aucune autre discussion.</div>');
+    }
+  };
+  window.mkFwd = function(room, id){
+    var m = cur && cur.msgs.filter(function(x){ return x.id === id; })[0]; if(!m) return; gClose();
+    var txt = '↪️ ' + ((m.kind && m.kind !== 'text') ? previewTxt(m) : (m.text || ''));
+    api('send', { room:room, text:txt.slice(0, 1500), k:'f' + Date.now().toString(36) }).then(function(j){ alert(j && j.ok ? 'Message transféré ✓' : ((j && j.error) || 'Transfert impossible.')); });
+  };
+  window.mkStarList = function(){
+    var l = starList().slice().reverse();
+    gSheet('Messages importants', l.length ? l.map(function(x){ return gItem('⭐', x.name || 'Message', x.text, "mkStarGo(" + x.id + ")"); }).join('') : '<div class="mg-empty">Touche un message, puis « Marquer comme important ».</div>');
+  };
+  window.mkStarGo = function(id){ gClose(); try{ jumpTo(id); }catch(e){} };
+  function toggleEmoji(){
+    var old = document.getElementById('mcEmo'); if(old){ old.remove(); return; }
+    var fo = document.getElementById('mcForm'), ta = document.getElementById('mcTa'); if(!fo || !ta) return;
+    var d = document.createElement('div'); d.id = 'mcEmo'; d.className = 'mc-emo-p';
+    d.innerHTML = EMO_ALL.map(function(e){ return '<button type="button" data-e="' + e + '">' + e + '</button>'; }).join('');
+    d.onclick = function(ev){ var b = ev.target.closest && ev.target.closest('[data-e]'); if(!b) return; var p = ta.selectionStart || ta.value.length; ta.value = ta.value.slice(0, p) + b.getAttribute('data-e') + ta.value.slice(ta.selectionEnd || p); ta.dispatchEvent(new Event('input')); };
+    fo.parentNode.insertBefore(d, fo);
+  }
+  function openAttach(){
+    gSheet('Envoyer', gItem('🖼️', 'Photo', 'Galerie ou appareil photo', "mkAttGo('photo')")
+      + gItem('📄', 'Document', 'PDF, Word, Excel, PowerPoint, texte (3 Mo max)', "mkAttGo('doc')")
+      + (cur && cur.room === 'group' ? gItem('📊', 'Sondage', 'Pose une question au groupe', "mkAttGo('poll')") : ''));
+  }
+  window.mkAttGo = function(k){
+    gClose();
+    if(k === 'photo'){ var f = document.getElementById('mcFile'); if(f) f.click(); }
+    else if(k === 'doc'){ var d = document.getElementById('mcDoc'); if(d) d.click(); }
+    else if(k === 'poll'){
+      gSheet('Nouveau sondage', '<div class="mg-form"><input id="mpQ" maxlength="200" placeholder="Ta question"><input class="mpo" maxlength="80" placeholder="Choix 1"><input class="mpo" maxlength="80" placeholder="Choix 2"><input class="mpo" maxlength="80" placeholder="Choix 3 (facultatif)"><input class="mpo" maxlength="80" placeholder="Choix 4 (facultatif)"><button type="button" class="mg-go" style="width:100%;padding:13px;margin-top:6px" onclick="mkPollSend()">Publier le sondage</button></div>');
+    }
+  };
+  window.mkPollSend = function(){
+    var q = (document.getElementById('mpQ') || {}).value || '', o = Array.prototype.map.call(document.querySelectorAll('#mkGopt .mpo'), function(i){ return i.value.trim(); }).filter(Boolean);
+    if(!q.trim() || o.length < 2){ alert('Écris la question et au moins 2 choix.'); return; }
+    var room = cur.room; gClose();
+    api('send', { room:room, kind:'poll', question:q, options:o, k:'p' + Date.now().toString(36) }).then(function(j){
+      if(j && j.ok && j.message && cur && cur.room === room){ if(!cur.msgs.some(function(m){ return m.id === j.message.id; })) cur.msgs.push(j.message); cur.stick = true; renderMsgs(true); }
+      else alert((j && j.error) || 'Sondage non envoyé.');
+    });
+  };
+  var DOC_MIME = { pdf:'application/pdf', doc:'application/msword', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls:'application/vnd.ms-excel', xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ppt:'application/vnd.ms-powerpoint', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation', txt:'text/plain', csv:'text/csv' };
+  function sendDoc(file){
+    if(!cur || !file) return;
+    var ext = (file.name.split('.').pop() || '').toLowerCase(), mime = DOC_MIME[ext];
+    if(!mime){ alert('Format non pris en charge (PDF, Word, Excel, PowerPoint, texte).'); return; }
+    if(file.size > 3 * 1024 * 1024){ alert('Document trop volumineux (3 Mo maximum).'); return; }
+    var blob = new Blob([file], { type:mime }), s = session(), room = cur.room, k = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var tmp = { id:0, k:k, phone:s.phone, role:'user', name:myName(), text:file.name.slice(0, 120), ts:Date.now(), pending:true, kind:'file', local:URL.createObjectURL(blob) };
+    cur.msgs.push(tmp); cur.stick = true; renderMsgs(true);
+    function fail(msg){ if(cur && cur.room === room){ var i = cur.msgs.indexOf(tmp); if(i >= 0) cur.msgs.splice(i, 1); renderMsgs(true); } alert(msg || 'Envoi impossible. Vérifie ta connexion.'); }
+    upload(blob, 'file').then(function(j){
+      if(!(j && j.ok)) return fail(j && j.error);
+      return api('send', { room:room, kind:'file', media:j.id, text:tmp.text, k:k }).then(function(r){
+        if(r && r.ok && r.message){ if(cur && cur.room === room){ var i = cur.msgs.indexOf(tmp); if(i >= 0 && !cur.msgs.some(function(m){ return m.id === r.message.id; })) cur.msgs[i] = r.message; else if(i >= 0) cur.msgs.splice(i, 1); setSeen(room, r.message.id); renderMsgs(true); } }
+        else fail(r && r.error);
+      });
+    }).catch(function(){ fail(); });
+  }
   function gSheet(title, inner){
     gClose();
     var o = document.createElement('div'); o.id = 'mkGopt';
@@ -976,6 +1306,7 @@
       gItem('👥', 'Membres', n ? n + ' enseignant' + (n > 1 ? 's' : '') : 'Voir qui est dans le groupe', 'mkGroupMembers()')
       + gItem(sil ? '🔕' : '🔔', 'Notifications du groupe', sil ? 'Silencieux : touche pour réactiver' : 'Actives : touche pour mettre en silencieux', 'mkGroupSilent()')
       + gItem('🟢', 'Statut en ligne', sum && sum.hidden ? 'Masqué : touche pour l’afficher' : 'Visible : touche pour le masquer', 'mkPresToggle()')
+      + gItem('⭐', 'Messages importants', 'Ceux que tu as marqués', 'mkStarList()')
       + gItem('📜', 'Règles du groupe', 'Ce qui est permis et ce qui ne l’est pas', 'mkGroupRules()')
       + gItem('🚪', 'Quitter le groupe', 'Tu pourras le rejoindre à nouveau', 'mkGroupLeave()', true));
   };
@@ -1016,7 +1347,7 @@
     }).catch(function(){ if(b){ b.disabled = false; b.textContent = 'Quitter'; } alert('Impossible de quitter le groupe. Vérifie ta connexion.'); });
   };
   /* ===== Photos, messages vocaux, message épinglé ===== */
-  function previewTxt(m){ return m && m.kind === 'poll' ? '📊 Sondage : ' + String((m.poll && m.poll.q) || m.text || '') : m && m.kind === 'image' ? '📷 Photo' : (m && m.kind === 'voice' ? '🎤 Message vocal' : String((m && m.text) || '')); }
+  function previewTxt(m){ return m && m.kind === 'poll' ? '📊 Sondage : ' + String((m.poll && m.poll.q) || m.text || '') : m && m.kind === 'image' ? '📷 Photo' : m && m.kind === 'file' ? '📄 ' + String(m.text || 'Document') : (m && m.kind === 'voice' ? '🎤 Message vocal' : String((m && m.text) || '')); }
   function fmtDur(n){ n = Math.max(0, Math.round(n || 0)); return Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2); }
   function mediaUrl(m){ return m.local || ('/api/chat-media?id=' + encodeURIComponent(m.media)); }
   function quoteHtml(m){
@@ -1049,6 +1380,7 @@
   function bodyHtml(m){
     if(m.kind === 'poll') return pollHtml(m);
     if(m.kind === 'image') return '<img class="mc-img" alt="Photo" src="' + esc(mediaUrl(m)) + '" onclick="mkViewImg(this.src)">' + (m.text ? '<div class="mc-cap">' + linkify(m.text) + '</div>' : '');
+    if(m.kind === 'file') return '<a class="mc-doc" href="' + esc(mediaUrl(m)) + '" target="_blank" rel="noopener" download="' + esc(m.text || 'document') + '"><i>\ud83d\udcc4</i><span><b>' + esc(m.text || 'Document') + '</b><small>Toucher pour ouvrir</small></span></a>';
     if(m.kind === 'voice') return '<audio class="mc-aud" controls playsinline preload="metadata" src="' + esc(mediaUrl(m)) + '" onerror="mkAudErr(this)"></audio>' + (m.dur ? '<small class="mc-dur">🎤 ' + fmtDur(m.dur) + '</small>' : '');
     return linkify(m.text);
   }
@@ -1198,15 +1530,27 @@
       var att = document.getElementById('mcAtt'), fi = document.getElementById('mcFile'), mic = document.getElementById('mcMic');
       if(att && fi){ att.onclick = function(){ fi.click(); }; fi.onchange = function(){ var f = fi.files && fi.files[0]; fi.value = ''; if(f) sendImage(f); }; }
       if(mic) mic.onclick = recStart;
+      var fo = document.getElementById('mcForm');
+      if(fo){
+        var eb = document.createElement('button'); eb.type = 'button'; eb.className = 'mc-emo'; eb.setAttribute('aria-label', 'Émojis'); eb.textContent = '😊'; eb.onclick = toggleEmoji; fo.insertBefore(eb, ta);
+        var di = document.createElement('input'); di.type = 'file'; di.id = 'mcDoc'; di.hidden = true; di.accept = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv'; di.onchange = function(){ var f = di.files && di.files[0]; di.value = ''; if(f) sendDoc(f); }; fo.appendChild(di);
+        if(att){ att.onclick = openAttach; att.setAttribute('aria-label', 'Joindre'); att.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>'; }
+      }
     }
     var mbox = document.getElementById('mcMsgs');
     if(mbox){
+      var dn = document.createElement('button'); dn.type = 'button'; dn.id = 'mcDown'; dn.className = 'mc-down'; dn.hidden = true; dn.setAttribute('aria-label', 'Aller en bas'); dn.innerHTML = '⌄';
+      dn.onclick = function(){ mbox.scrollTo({ top:mbox.scrollHeight, behavior:'smooth' }); };
+      mbox.parentNode.appendChild(dn);
+      mbox.addEventListener('scroll', function(){ dn.hidden = (mbox.scrollHeight - mbox.scrollTop - mbox.clientHeight) < 220; }, { passive:true });
       mbox.addEventListener('click', function(e){
         var t = e.target, rp = t.closest && t.closest('[data-rp]'), q = t.closest && t.closest('[data-qid]'), vt = t.closest && t.closest('[data-vote]'), dmEl = t.closest && t.closest('[data-dm]');
         if(dmEl){ e.preventDefault(); gSheet('Discussion privée', '<p class="mg-p">Écrire en privé à <b>' + esc(dmEl.getAttribute('data-n')) + '</b> ?</p><button type="button" class="mg-go" style="display:block;width:100%;padding:13px;margin-top:4px" data-id="' + esc(dmEl.getAttribute('data-id')) + '" data-n="' + esc(dmEl.getAttribute('data-n')) + '" onclick="mkDmGo(this)">Écrire</button><button type="button" class="mg-back" onclick="mkGClose()">Annuler</button>'); }
         else if(vt){ e.preventDefault(); vote(vt.getAttribute('data-vote')); }
         else if(rp){ e.preventDefault(); var id = Number(rp.getAttribute('data-rp')); var m = cur && cur.msgs.filter(function(x){ return x.id === id; })[0]; if(m) setReply(m); }
         else if(q){ jumpTo(Number(q.getAttribute('data-qid'))); }
+        else if(t.closest && t.closest('[data-rx]')){ var rb = t.closest('[data-rx]'); mkReact(Number(rb.getAttribute('data-rx')), rb.getAttribute('data-e')); }
+        else { var bub = t.closest && t.closest('.mc-b'); if(bub && !t.closest('a,audio,img,button,.mc-poll')){ var rid = Number(bub.parentNode.getAttribute('data-id')); if(rid) openMsgSheet(rid); } }
       });
       /* glisser un message vers la droite = y répondre */
       var sw = null;
@@ -1231,6 +1575,7 @@
       if(!cur || cur.room !== room) return;
       if(j && j.reason === 'blocked'){ showBlocked(j); return; }
       cur.polls = (j && j.polls) || {}; cur.pollsJson = JSON.stringify(cur.polls);
+      cur.reacts = (j && j.reacts) || {}; cur.rxJson = JSON.stringify(cur.reacts);
       if(j && j.ok) setPeer(j);
       cur.msgs = (j && j.ok) ? (j.messages || []) : [];
       cur.pinned = (j && j.ok && j.pinned) || null; showPin();
@@ -1247,6 +1592,7 @@
   /* Présence : tant que l'application est ouverte et visible, on signale « en ligne » toutes les 20 s */
   function ping(){ if(document.hidden || !session()) return; api('ping').catch(function(){}); }
   setInterval(ping, 20000); setTimeout(ping, 3000);
+  setInterval(function(){ if(!document.hidden && document.getElementById('mkStories')) loadStatuses(); }, 30000);
   setInterval(function(){ if(!document.hidden && !cur && document.getElementById('mkInbox')) refreshSummary(); }, 12000);
 
   window.mkFilter = function(v){
@@ -1259,12 +1605,17 @@
     if(phrase) setTimeout(function(){ try{ fpbHelpAsk(phrase); }catch(e){} }, 350);
   };
   window.mkGo = function(k){ try{ __mkClassic = true; }catch(e){} window.__mkClassic = true; try{ window.__mkTitle = FPB_HELP_GO[k][0]; }catch(e){} try{ FPB_HELP_GO[k][1](); }catch(e){ try{ state = { view:'list' }; render(); }catch(e2){} } };
-  window.mkClassic = function(){ window.__mkClassic = true; try{ state = { view:'list' }; render(); }catch(e){} };
+  window.mkClassic = function(){ window.mkInbox(); };   /* l'ancien tableau de bord FicheProBot n'est plus affiché */
   window.mkInbox = function(){ window.__mkClassic = false; try{ state = { view:'list' }; render(); }catch(e){} };
 
   function sync(){
     var s = session(), el = document.getElementById('mkInbox');
-    var want = !!s && state && state.view === 'list' && !window.__mkClassic;
+    var want = !!s && state && state.view === 'list';   /* plus jamais l'ancien accueil FicheProBot pour un compte connecté */
+    try{
+      var hc = document.documentElement.classList;
+      hc.toggle('mk-on', !!s);
+      hc.toggle('mk-home', want);
+    }catch(e){}
     if(want){
       if(!el){ el = document.createElement('div'); el.id = 'mkInbox'; document.body.appendChild(el); el.innerHTML = inboxHtml(s); }
       paint(el, s);
@@ -1277,6 +1628,81 @@
     updateBar();
   }
   /* Après chaque dessin de l'application, on remet (ou on retire) l'écran de discussions. */
+
+  /* ===== Mes achats : écran Mr KINVOS (12/2026) — mêmes données et mêmes boutons que l'ancien écran, sans son affichage ===== */
+  var purch = { rows:[], loading:false, err:'', note:'', busy:-1 };
+  function isOwner(){ try{ return !!isOwnerAccount(); }catch(e){ return false; } }
+  function purchHtml(){
+    var h = '<div class="mp-wrap"><div class="mp-top"><button type="button" class="mp-bk" aria-label="Retour" onclick="mkPurchClose()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Mes achats</h2><button type="button" class="mp-rf" aria-label="Actualiser" onclick="mkPurchLoad()">🔄</button></div><div class="mp-body">';
+    if(purch.note) h += '<div class="mp-msg">' + esc(purch.note) + '</div>';
+    if(purch.loading && !purch.rows.length){ h += '<div class="mp-load">Chargement de tes achats…</div>'; }
+    else if(purch.err && !purch.rows.length){ h += '<div class="mp-empty"><i>📡</i><b>Achats indisponibles</b>' + esc(purch.err) + '</div>'; }
+    else if(!purch.rows.length){ h += '<div class="mp-empty"><i>🧾</i><b>Aucun achat pour le moment</b>Tes fiches prêtes, tes résumés et tes ressources payés apparaîtront ici, avec leur bouton de téléchargement.</div>'; }
+    else {
+      var sec = null;
+      purch.rows.forEach(function(r, i){
+        if(r.sec !== sec){ sec = r.sec; h += '<div class="mp-sec">' + esc(sec) + '</div>'; }
+        var sub = /^↳/.test(r.title), grp = /^extra:group:/.test(r.key || '');
+        h += '<div class="mp-card' + (sub ? ' sub' : '') + '"><div class="mp-t">' + esc(String(r.title).replace(/^↳\s*/, '')) + '</div><div class="mp-s' + (r.ok ? ' ok' : '') + '">' + (r.ok ? '✓ ' : '') + esc(r.status) + '</div>'
+          + ((r.btn && r.act) ? '<button type="button" class="mp-b" ' + (purch.busy === i ? 'disabled' : '') + ' onclick="mkPurchDl(' + i + ')">' + (purch.busy === i ? 'Préparation…' : (grp ? '📚 Choisir le niveau' : '⬇️ ' + esc(r.btn))) + '</button>' : '') + '</div>';
+      });
+    }
+    h += '<button type="button" class="mp-link" onclick="mkPurchHelp()">Un achat a disparu ? Demander à Mr KINVOS</button></div></div>';
+    return h;
+  }
+  function purchPaint(){
+    var el = document.getElementById('mkPurch'); if(!el) return;
+    var b = el.querySelector('.mp-body'), y = b ? b.scrollTop : 0;
+    el.innerHTML = purchHtml();
+    var nb = el.querySelector('.mp-body'); if(nb) nb.scrollTop = y;
+  }
+  window.mkPurchLoad = function(){
+    if(typeof fpbPurchasesForChat !== 'function'){ purch.err = 'Cette page n’est pas encore chargée. Réessaie dans un instant.'; purchPaint(); return; }
+    purch.loading = true; purch.err = ''; purchPaint();
+    Promise.resolve().then(function(){ return fpbPurchasesForChat(); }).then(function(rows){ purch.rows = rows || []; purch.loading = false; purchPaint(); })
+      .catch(function(e){ console.error(e); purch.loading = false; purch.err = 'Impossible de charger tes achats pour le moment. Vérifie ta connexion puis touche 🔄.'; purchPaint(); });
+  };
+  window.mkPurchases = function(){
+    if(!session()){ try{ fpbHelpOpen(); }catch(e){} return; }
+    try{ if(document.getElementById('hpOv')) fpbHelpClose(true); }catch(e){}
+    if(document.getElementById('mkChat')) window.mkCloseRoom();
+    purch.note = ''; purch.busy = -1;
+    var el = document.getElementById('mkPurch');
+    if(!el){ el = document.createElement('div'); el.id = 'mkPurch'; document.body.appendChild(el); }
+    tab = 'menu'; updateBar();
+    purchPaint();
+    window.mkPurchLoad();
+  };
+  window.mkPurchClose = function(){ var el = document.getElementById('mkPurch'); if(el) el.remove(); tab = 'menu'; try{ window.__mkClassic = false; if(!(state && state.view === 'list')){ state = { view:'list' }; render(); } else sync(); }catch(e){} };
+  window.mkPurchHelp = function(){ window.mkPurchClose(); setTimeout(function(){ window.mkAsk('Je ne retrouve plus un de mes achats'); }, 50); };
+  window.mkPurchDl = function(i){
+    var r = purch.rows[i]; if(!r || !r.act || purch.busy >= 0) return;
+    if(/^extra:group:/.test(r.key || '')){ window.mkPurchClose(); setTimeout(function(){ window.mkAsk('Mes achats'); }, 50); return; }   /* « Tous les niveaux » : le niveau se choisit avec Mr KINVOS */
+    purch.busy = i; purch.note = ''; purchPaint();
+    var al = window.alert, msgs = [];
+    window.alert = function(m){ msgs.push(String(m == null ? '' : m)); };
+    Promise.resolve().then(function(){ return r.act(); }).catch(function(e){ console.error(e); msgs.push('Le téléchargement a échoué. Réessaie dans un instant.'); })
+      .then(function(){
+        window.alert = al; purch.busy = -1; purch.note = msgs.join(' ');
+        /* si l'action a ouvert un écran de l'ancienne application, on revient à celui-ci */
+        try{ if(state && state.view !== 'list' && document.getElementById('mkPurch')){ state = { view:'list' }; render(); } }catch(e){}
+        purchPaint();
+        window.mkPurchLoad();
+      });
+  };
+  /* le chat et les anciens liens ouvrent maintenant cet écran */
+  var op0 = window.openPurchases;
+  window.openPurchases = function(){ if(session()) return window.mkPurchases(); return op0 && op0.apply(this, arguments); };
+  try{ if(window.FPB_HELP_GO && FPB_HELP_GO.purchases) FPB_HELP_GO.purchases[1] = function(){ window.mkPurchases(); }; }catch(e){}
+  try{ if(typeof FPB_HELP_GO !== 'undefined' && FPB_HELP_GO.purchases) FPB_HELP_GO.purchases[1] = function(){ window.mkPurchases(); }; }catch(e){}
+  /* Espace administrateur : réservé au compte propriétaire (administrateur de la plateforme) */
+  window.mkAdmin = function(){
+    var s = session(); if(!s || !isOwner()) return;
+    fetch('/api/mk-account', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ action:'admintoken', phone:s.phone, code:s.code }) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){ if(j && j.adminToken){ try{ sessionStorage.setItem('fpb_admin_token', j.adminToken); }catch(e){} } location.href = 'admin-dashboard.html'; })
+      .catch(function(){ location.href = 'admin-dashboard.html'; });
+  };
   var r0 = window.render;
   window.render = function(){ var r = r0.apply(this, arguments); try{ sync(); }catch(e){ console.error(e); } return r; };
   var c0 = window.fpbHelpClose;

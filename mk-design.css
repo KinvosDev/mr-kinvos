@@ -1,0 +1,91 @@
+/* ===== MR KINVOS — REFONTE DESIGN COMPLETE 12/2026 (style seul ; pour annuler : retirer le <link> mk-design.css) ===== */
+:root{--bg:#F3F6FC;--bg-soft:#E6EFFC;--line:#E3EAF5;--ink:#0E1B33;--ink-soft:#5E6C84;--blue:#0A6CF0;--blue-dark:#0646B8;--navy:#0B2A52;
+--r-sm:12px;--r-md:16px;--r-lg:22px;--radius-card:20px;--radius-ctl:14px;--radius-s:12px;--radius-m:16px;
+--sh-1:0 1px 2px rgba(14,27,51,.05),0 6px 18px rgba(14,27,51,.06);--sh-2:0 2px 4px rgba(14,27,51,.06),0 14px 30px rgba(14,27,51,.12);
+--shadow-card:0 1px 2px rgba(14,27,51,.05),0 8px 22px rgba(14,27,51,.07);--shadow-float:0 14px 34px rgba(14,27,51,.16);--sh-blue:0 10px 24px rgba(10,108,240,.30);
+--mkd-grad:linear-gradient(135deg,#34A8FF,#0A6CF0 55%,#0646B8)}
+html body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+html body h1,html body h2,html body h3{font-family:Poppins,Inter,sans-serif;letter-spacing:-.015em;color:var(--ink)}
+html body ::selection{background:#CFE3FF}
+html body *{-webkit-tap-highlight-color:transparent}
+/* ---------- Boutons ---------- */
+html body button,html body .cta,html body .btn-pill,html body .newbtn{transition:transform .12s,box-shadow .18s,filter .18s}
+html body button:active:not(:disabled){transform:scale(.97)}
+html body .cta,html body .newbtn,html body .home-cta,html body .fm-gen,html body .fm-export{background:var(--mkd-grad);color:#fff;border:0;border-radius:16px;font-weight:700;box-shadow:var(--sh-blue)}
+html body .cta:hover,html body .newbtn:hover{filter:brightness(1.06)}
+/* ---------- Champs ---------- */
+html body input:not([type=checkbox]):not([type=radio]):not([type=range]),html body select,html body textarea{border:none;border-radius:14px;background:#F2F6FC;box-shadow:inset 0 0 0 1px var(--line);padding:13px 14px;font-family:Inter,sans-serif;color:var(--ink);transition:box-shadow .15s,background .15s}
+html body input:focus,html body select:focus,html body textarea:focus{outline:none;background:#fff;box-shadow:0 0 0 4px rgba(10,108,240,.12),inset 0 0 0 1.5px #5AA9FF}
+html body .field label,html body label{font-weight:600;color:var(--ink);letter-spacing:.01em}
+/* ---------- En-têtes et bandeaux ---------- */
+html body .appheader{background:rgba(255,255,255,.86);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid var(--line);box-shadow:0 4px 18px rgba(14,27,51,.05)}
+html body .topbanner,html body .masthead,html body .hero-txt{border-radius:0 0 26px 26px}
+html body .backbtn{width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:var(--sh-1);border:0}
+html body .appfooter{color:var(--ink-soft)}
+/* ---------- Cartes (accueil, listes, tuiles) ---------- */
+html body .picker-card,html body .home-tile,html body .fichecard,html body .fiche-row,html body .stat-card,html body .plancard,html body .amb-card,html body .free-card,html body .panel,html body .ready-row,html body .exo-item{border:none;border-radius:20px;background:#fff;box-shadow:var(--sh-1),inset 0 0 0 1px var(--line);transition:transform .14s,box-shadow .2s}
+html body .picker-card:hover,html body .home-tile:hover,html body .fichecard:hover,html body .fiche-row:hover,html body .plancard:hover{transform:translateY(-2px);box-shadow:var(--sh-2),inset 0 0 0 1px #CFE0F7}
+html body .picker-card:active,html body .home-tile:active,html body .fiche-row:active{transform:scale(.98)}
+html body .picker-icon,html body .fc-ic,html body .stat-ic,html body .amb-ic{border-radius:16px;box-shadow:inset 0 0 0 1px rgba(10,108,240,.08)}
+html body .badge3d{border-radius:999px;font-weight:700;letter-spacing:.02em}
+html body .search-box{border-radius:16px;background:#fff;box-shadow:var(--sh-1),inset 0 0 0 1px var(--line)}
+html body .tr-tab,html body .fm-chip,html body .hp-chip{border-radius:999px}
+html body .tr-tab.on,html body .fm-chip.on{background:var(--mkd-grad);color:#fff;box-shadow:0 6px 16px rgba(10,108,240,.25)}
+html body .hr--vivid{height:3px;border:0;border-radius:3px;background:linear-gradient(90deg,#34A8FF,#0A6CF0,#0646B8);opacity:.9}
+/* ---------- Fenêtres / feuilles ---------- */
+html body .installSheet,html body .dlp-overlay>*,html body .hp-sheet{border-radius:26px 26px 0 0;box-shadow:0 -18px 50px rgba(14,27,51,.22)}
+/* ---------- Connexion / création de compte ---------- */
+#mkAuth{background:radial-gradient(120% 70% at 85% -10%,#CFE3FF 0%,rgba(207,227,255,0) 60%),radial-gradient(90% 60% at 0% 0%,#E6F0FF 0%,rgba(230,240,255,0) 70%),#F3F6FC!important;font-family:Inter,Poppins,sans-serif!important}
+#mkAuth .ma-logo{width:76px;height:76px;border-radius:24px;box-shadow:0 14px 30px rgba(10,108,240,.32),0 0 0 4px #fff}
+#mkAuth .ma-brand h1{font:800 28px/1.1 Poppins,sans-serif;background:linear-gradient(120deg,#0646B8,#0A6CF0 45%,#34A8FF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+#mkAuth .ma-card{border:none;border-radius:26px;box-shadow:0 20px 50px rgba(14,27,51,.12),inset 0 0 0 1px #E3EAF5;padding:20px 18px 22px}
+#mkAuth .ma-tabs{background:#EAF1FB;border-radius:16px}
+#mkAuth .ma-tabs button{border-radius:12px;padding:11px 6px}
+#mkAuth .ma-tabs button.on{color:#0646B8;box-shadow:0 4px 12px rgba(14,27,51,.12)}
+#mkAuth input{border:none!important;background:#F2F6FC;border-radius:14px;padding:14px!important;box-shadow:inset 0 0 0 1px #E3EAF5}
+#mkAuth input:focus{background:#fff;box-shadow:0 0 0 4px rgba(10,108,240,.12),inset 0 0 0 1.5px #5AA9FF}
+#mkAuth .ma-go{border-radius:16px;padding:15px 8px;background:var(--mkd-grad);box-shadow:0 10px 24px rgba(10,108,240,.30)}
+#mkAuth .ma-go.green{background:linear-gradient(135deg,#2DC98A,#1D9A6C 55%,#117A52);box-shadow:0 10px 24px rgba(29,154,108,.28)}
+#mkAuth .ma-price{border-radius:18px;background:linear-gradient(135deg,#F2F8FF,#E6F0FF);border:1.5px dashed #9CC4F5}
+#mkAuth .ma-ic{border-radius:18px;background:linear-gradient(145deg,#EAF3FF,#D2E5FF)}
+/* ---------- Chat Mr KINVOS ---------- */
+.hp-head{background:var(--mkd-grad)!important;color:#fff;box-shadow:0 6px 20px rgba(10,108,240,.28)}
+.hp-msgs{background:linear-gradient(180deg,#F3F6FC,#EAF1FB)}
+.hp-m{border-radius:20px;box-shadow:var(--sh-1);line-height:1.5}
+.hp-m.bot{background:#fff;border-bottom-left-radius:6px;box-shadow:var(--sh-1),inset 0 0 0 1px var(--line)}
+.hp-m.me{background:var(--mkd-grad);color:#fff;border-bottom-right-radius:6px;box-shadow:0 8px 18px rgba(10,108,240,.25)}
+.hp-chip{background:#fff;color:var(--blue-dark);box-shadow:var(--sh-1),inset 0 0 0 1.5px #CFE3FF;font-weight:600}
+.hp-chip:active{background:#EAF3FF}
+.hp-form{background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.hp-form textarea{border-radius:22px}
+.hp-send{background:var(--mkd-grad)!important;box-shadow:0 8px 18px rgba(10,108,240,.3)}
+.hp-menu,.hp-sheet{border-radius:24px}
+.hp-ti{border-radius:16px}
+/* ---------- Mes achats ---------- */
+.mp-wrap{background:var(--bg)}
+.mp-top{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 4px 18px rgba(14,27,51,.06)}
+.mp-top h2{font:800 20px Poppins,sans-serif;letter-spacing:-.01em}
+.mp-bk,.mp-rf{background:#fff;border-radius:50%;box-shadow:var(--sh-1)}
+.mp-card{border:none!important;border-radius:22px!important;box-shadow:var(--sh-1),inset 0 0 0 1px var(--line)!important}
+.mp-gh{border-radius:18px;box-shadow:var(--sh-1)}
+.mp-card button,.mp-wrap button.mp-dl{border-radius:14px;background:var(--mkd-grad);color:#fff;font-weight:700;box-shadow:0 8px 18px rgba(10,108,240,.26)}
+/* ---------- Profil ---------- */
+.mkp-wrap{background:var(--bg)}
+.mkp-card{border:none;border-radius:24px;box-shadow:var(--sh-1),inset 0 0 0 1px var(--line)}
+.mkp-cover{border-radius:0 0 28px 28px}
+.mkp-av{box-shadow:0 0 0 4px #fff,0 10px 24px rgba(10,108,240,.25)}
+.mkp-save{background:var(--mkd-grad);border-radius:16px;box-shadow:var(--sh-blue)}
+/* ---------- Pages publiques (fonctionnalités, aide...) ---------- */
+.top{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 4px 18px rgba(14,27,51,.06)}
+.open{background:var(--mkd-grad);border-radius:999px;box-shadow:0 6px 16px rgba(10,108,240,.28)}
+.more,.feat li{border:none;border-radius:20px;box-shadow:var(--sh-1),inset 0 0 0 1px var(--line)}
+/* ---------- Tableau de bord administrateur ---------- */
+body .card,body .box,body .tile,body .kpi,body .stat,body .user-card,body .panel{border:none;border-radius:20px;box-shadow:var(--sh-1),inset 0 0 0 1px var(--line)}
+body table{border-collapse:separate;border-spacing:0;border-radius:16px;overflow:hidden}
+body th{background:#EAF1FB;color:var(--navy);font-weight:700;letter-spacing:.02em}
+/* ---------- Mouvement doux ---------- */
+@keyframes mkdIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+html body .picker-card,html body .fiche-row,html body .fichecard,html body .mp-card,.hp-m{animation:mkdIn .28s cubic-bezier(.2,.7,.2,1) both}
+@media (prefers-reduced-motion:reduce){html body *{animation:none!important;transition:none!important}}
+/* ---------- Impression : aucun effet ---------- */
+@media print{html body *{box-shadow:none!important;animation:none!important}}

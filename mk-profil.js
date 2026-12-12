@@ -147,6 +147,8 @@
         field('E-mail', 'mpEmail', 'email', p.email, 'type="email" inputmode="email" placeholder="exemple@gmail.com"') +
         field('WhatsApp', 'mpWa', 'whatsapp', p.whatsapp, 'inputmode="tel" placeholder="Ex : 0197001234"') + '</div>' +
 
+      '<div class="mkp-card" id="mkMsgrCard">' + (window.mkMsgrCardHtml ? window.mkMsgrCardHtml() : '') + '</div>' +
+
       '<div class="mkp-card"><h3>Présentation</h3><label class="mkp-f"><textarea id="mpBio" maxlength="500" placeholder="Quelques mots sur toi, ta classe, ta façon d’enseigner…">' + val('bio', p.bio) + '</textarea></label></div>' +
 
       '<div class="mkp-card"><h3>Mes photos (' + g.length + '/' + gmax + ')</h3><div class="mkp-gal">' +
@@ -189,6 +191,7 @@
     draft = null;
     try{ if(window.fpbProf && window.fpbProf.phone === s.phone) P = window.fpbProf; else P = null; }catch(e){ P = null; }
     render(); load();
+    try{ if(window.mkMsgrLoad) window.mkMsgrLoad(); }catch(e){}
     if(where === 'edit') setTimeout(function(){ var t = q('mpSecId'); if(t && t.scrollIntoView) try{ t.scrollIntoView({ block:'start' }); }catch(e){} }, 350);
   };
   window.mkProfClose = function(){

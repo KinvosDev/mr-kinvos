@@ -1,3 +1,78 @@
+MISE A JOUR MR KINVOS (12/12/2026) - ADMINISTRATEUR RECONNU DANS LA MESSAGERIE
+  Le compte proprietaire (0166661846 / email administrateur) est reconnu dans le groupe : ses messages portent le nom « Administrateur »,
+  il peut supprimer le message de n'importe qui (menu du message > Supprimer pour tous) et epingler / desepingler un message en haut du groupe.
+  Les autres comptes ne le peuvent pas (refus cote serveur). La moderation avancee (blocages, sondages admin, membres) reste dans l'espace administrateur du Menu.
+  Fichiers : functions/api/chat-room.js, messenger.js, service-worker.js (cache v34). A DEPLOYER : le Worker ET le site.
+
+MISE A JOUR MR KINVOS (12/12/2026) - GROUPE : CORRECTION « IMPOSSIBLE DE REJOINDRE » + FONCTIONS FACON WHATSAPP
+  1) REJOINDRE LE GROUPE : le compte proprietaire (0166661846 / email administrateur) n'existait pas dans la table users, donc la messagerie le refusait
+     (« Impossible de rejoindre le groupe. Verifie ta connexion. »). Il est maintenant cree automatiquement a la premiere utilisation (getUserOrOwner dans _shared.js).
+     Les messages d'erreur sont aussi plus clairs (session expiree, compte desactive, service qui ne repond pas avec son code).
+  2) FONCTIONS : toucher un message ouvre un menu : reactions (👍 ❤️ 😂 😮 😢 🙏, visibles par tous sous la bulle), repondre, copier, transferer vers une autre discussion,
+     marquer important (liste « Messages importants » dans les options du groupe), supprimer pour tous (ses propres messages).
+     Zone d'ecriture : bouton emojis 😊, bouton « + » (photo, document PDF/Word/Excel/PowerPoint/texte 3 Mo max, sondage cree par n'importe quel membre),
+     bouton « descendre » quand on remonte dans la conversation. Vaut pour le groupe, les discussions privees et l'administrateur (sondage : groupe seulement).
+  Fichiers : messenger.js, functions/api/chat-room.js, chat-media.js, _chatroom.js, _shared.js, service-worker.js (cache v33).
+  Base de donnees : rien a lancer (table mk_reacts creee toute seule). A DEPLOYER : le Worker (npx wrangler deploy) ET le site.
+
+MISE A JOUR MR KINVOS (12/12/2026) - STATUTS FACON MESSENGER + BULLES DE DISCUSSION
+  1) STATUTS : en haut de l'onglet Conversation, les raccourcis de taches sont remplaces par des ronds (statuts) : « Mon statut » (+) puis ceux des autres enseignants.
+     Anneau bleu = pas encore vu. Un clic ouvre le plein ecran (photo ou texte colore), barres de progression, toucher a gauche/droite pour naviguer, passage automatique.
+     Publier : texte (8 couleurs) ou photo avec legende. Valable 24 h, 10 statuts actifs maximum par compte, suppression avec la corbeille. Visible par tous les comptes actifs.
+  2) BULLES : messages plus arrondis, bulle envoyee en degrade bleu, bulle recue blanche avec ombre douce.
+  Fichiers : messenger.js, functions/api/chat-room.js (nouvelles actions status-list / status-post / status-delete), service-worker.js (cache v32).
+  Base de donnees : rien a lancer (table mk_status creee toute seule). A DEPLOYER : le Worker (npx wrangler deploy) ET le site.
+
+MISE A JOUR MR KINVOS (12/12/2026) - REFONTE DESIGN COMPLETE DE TOUS LES ECRANS
+  Style uniquement (aucune logique, aucun serveur) : nouveau fichier mk-design.css, lie dans index.html, admin-dashboard.html et les pages publiques.
+  Couvre : boutons, champs, en-tetes, cartes de l'accueil/listes, connexion et creation de compte, chat Mr KINVOS (bulles, entete, saisie), Mes achats, profil,
+  pages publiques, tableau de bord administrateur. Pour revenir a l'ancien aspect : retirer la ligne <link ... mk-design.css> des pages.
+  Fichiers : mk-design.css (NOUVEAU), index.html, admin-dashboard.html, pages .html, service-worker.js (cache v31).
+  A DEPLOYER : le site seulement.
+
+MISE A JOUR MR KINVOS (12/12/2026) - 10 DISCUSSIONS, SUPPRESSION POUR TOUTES, IDENTIFIANT ET STATUT EN LIGNE DANS LES PARAMETRES
+  1) CONVERSATION MR KINVOS : jusqu'a 10 discussions par compte (compteur « n/10 » sur « Nouvelle discussion »).
+  2) SUPPRESSION : le bouton 🗑 est present sur TOUTES les discussions. Sur la discussion d'origine (liee au compte), il efface tous ses messages
+     (aussi sur les autres telephones) ; elle reapparait ensuite vide et sert de nouvelle discussion. Une confirmation est demandee.
+  3) TEAM MR KINVOS : l'identifiant de compte et le bouton « Statut en ligne visible / masque » ne sont plus dans l'onglet. Ils sont dans
+     Menu > Paramètres du compte > carte « Messagerie » (identifiant + Copier, masquer / afficher mon statut). « Ajouter un enseignant » reste dans l'onglet Team.
+  Fichiers : messenger.js, mk-profil.js (NOUVEAU dans ce zip), service-worker.js (cache v30), LISEZMOI-MISE-A-JOUR.txt (+ tous les fichiers des mises a jour precedentes).
+  A DEPLOYER : le site seulement pour cette mise a jour (le Worker doit deja etre deploye pour les mises a jour precedentes de ce zip).
+
+MISE A JOUR MR KINVOS (12/12/2026) - ADMINISTRATEUR RECONNU, PLUS D'AFFICHAGE FICHEPROBOT, MES ACHATS PROPRE A MR KINVOS
+  1) ADMINISTRATEUR : l'email kinvoedofrejus@gmail.com avec le mot de passe « Kinvos » (ecran « Se connecter ») ouvre directement le compte proprietaire
+     (acces illimite, aucun paiement, aucune creation de compte). Cet email ne peut plus etre utilise pour « Creer un compte » ni pour « Mot de passe oublie ».
+     Un autre mot de passe avec cet email : « Email ou mot de passe incorrect ». Le mot de passe est dans functions/api/mk-account.js (constante MK_ADMIN_PASSWORD).
+     Menu (onglet du bas) : nouvelle ligne « Espace administrateur » (compte proprietaire seulement) -> ouvre le tableau de bord admin sans nouvelle saisie.
+     L'ecran de connexion du tableau de bord accepte aussi « Kinvos » (l'ancien mot de passe 1996 reste valable).
+  2) FICHEPROBOT QUI APPARAISSAIT EN DEFILANT : corrige. Quand un compte est connecte, l'ancienne application (accueil « Nouvelle fiche », fiches restantes...) est retiree
+     de l'ecran ET du defilement (classe mk-home sur la page, appliquee des le chargement, sans clignotement). Le defilement ne « traverse » plus vers l'arriere
+     (overscroll-behavior). L'ancien accueil FicheProBot ne s'affiche plus jamais, meme en revenant d'un ecran classique ; barre d'icones FicheProBot masquee.
+  3) MES ACHATS : nouvel ecran Mr KINVOS (cartes bleues, boutons « Telecharger », bouton 🔄, retour fleche), ouvert depuis Menu > Mes achats, le chat et le message
+     de paiement reussi. Memes achats et memes telechargements qu'avant ; « Tous les niveaux » se choisit avec Mr KINVOS ; erreurs affichees dans l'ecran.
+  Fichiers : index.html, messenger.js, service-worker.js (cache v29), functions/api/mk-account.js, functions/api/admin-login.js (NOUVEAU dans ce zip),
+  LISEZMOI-MISE-A-JOUR.txt (+ tous les fichiers des mises a jour precedentes non deployees, deja dans ce zip cumulatif).
+  A DEPLOYER : le site ET le Worker (npx wrangler deploy : mk-account.js et admin-login.js ont change). Base de donnees : rien a lancer.
+
+MISE A JOUR MR KINVOS (12/12/2026) - COMPTE PAR EMAIL + MOT DE PASSE, DROITS D'ACCES 10 200 F (FEDAPAY)
+  Quand personne n'est connecte (ouverture du site ou apres « Se deconnecter ») : un seul ecran, sans « Continuer sans compte », sans ancienne page d'accueil, sans formule.
+  1) SE CONNECTER : email + mot de passe. En bas : lien « Mot de passe oublie ? ».
+  2) CREER UN COMPTE : nom, prenoms, email, numero de telephone, mot de passe, repeter le mot de passe, puis « Valider ».
+     -> page « Valide ton compte » : droits d'acces 10 200 F, bouton « Payer 10 200 F » -> page de paiement FedaPay.
+     -> au retour sur le site, le paiement est verifie tout de suite (le serveur interroge FedaPay, meme si le webhook tarde) et le compte est valide automatiquement.
+     -> l'utilisateur se connecte ensuite avec son email et son mot de passe. Un compte cree mais non paye reste en attente : a la connexion, la page de paiement revient.
+  3) MOT DE PASSE OUBLIE : email -> code a 6 chiffres recu par email -> nouveau mot de passe (2 fois). Les anciens comptes (crees par code email, ou par telephone avec un email enregistre)
+     choisissent ainsi leur mot de passe de la meme facon ; leur code d'acces et leur historique sont conserves.
+  4) SECURITE : mot de passe stocke hache (PBKDF2), blocage 15 min apres 8 essais rates, meme message pour « email inconnu » et « mauvais mot de passe ».
+  5) NIVEAU DU COMPTE PAYE : meme niveau que « Premium gratuit » (duree illimitee), libelle « Accès Mr KINVOS » ; les limites se reglent toujours dans l'admin (Abonnements > niveau Gratuit).
+  6) MONTANT : constante MK_ACCESS_AMOUNT = 10200 dans functions/api/_mkaccount.js. Le paiement apparait dans l'admin (Paiements, type mkaccess) et compte dans le chiffre d'affaires.
+  7) ACCES DE SECOURS (non affiche) : taper un numero de telephone a la place de l'email et le code d'acces a la place du mot de passe ouvre le compte proprietaire et les anciens comptes.
+  8) Les anciens ecrans (Me connecter / formules / Premium gratuit) ne sont plus accessibles sans compte.
+  Fichiers : index.html, service-worker.js (cache v28), worker.js (nouvelle route /api/mk-account), functions/api/mk-account.js (NOUVEAU), functions/api/_mkaccount.js (NOUVEAU),
+  functions/api/_pay-finalize.js, functions/api/payment-status.js, functions/api/_verify.js, LISEZMOI-MISE-A-JOUR.txt (+ les fichiers des mises a jour precedentes, deja dans ce zip).
+  Base de donnees : rien a lancer (table mk_credentials creee toute seule).
+  A DEPLOYER : le site ET le Worker (npx wrangler deploy : nouvelle route). « Mot de passe oublie » exige les secrets RESEND_API_KEY et RESEND_FROM (deja requis par l'acces par email).
+
 MISE A JOUR MR KINVOS (12/12/2026) - ECRAN SIMPLE A DEUX COLONNES (visiteur / apres deconnexion)
   Quand personne n'est connecte (ouverture du site ou apres « Se deconnecter »), on ne voit plus l'accueil de type FicheProBot mais un cadre a deux colonnes :
   - gauche « Se connecter » : numero de telephone + code d'acces (+ « Code oublie ? ») ;
