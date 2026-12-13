@@ -6473,8 +6473,8 @@ function resumesPaidOnlyForMe(){ return downloadPolicies.resumes === 'payant' &&
 function resourcesFree(){ return downloadPolicies.resources === 'gratuit'; }
 function resumesFree(){ return downloadPolicies.resumes === 'gratuit'; }
 const RESUME_BUNDLE_PRICE_LABEL = '500 FCFA';
-const RESUME_CLASSE_BUNDLE_PRICE = 1500;
-const RESUME_CLASSE_BUNDLE_PRICE_LABEL = '1 500 FCFA';
+const RESUME_CLASSE_BUNDLE_PRICE = 1000;
+const RESUME_CLASSE_BUNDLE_PRICE_LABEL = '1 000 FCFA';
 let RESUME_CLASS_PRICES = {};
 function resumeClassePriceLabel(classe){ const n = RESUME_CLASS_PRICES[classe]; return Number.isFinite(n) ? (n === 0 ? 'Gratuit' : n.toLocaleString('fr-FR') + ' FCFA') : RESUME_CLASSE_BUNDLE_PRICE_LABEL; }
 const RESOURCE_PRICE_LABEL_ONE = '500 FCFA';
@@ -6524,8 +6524,8 @@ function askPayerPhone(){
   try{ localStorage.setItem('fpb_payer_phone', digits); }catch(e){}
   return digits;
 }
-const RESUME_ALL_BUNDLE_PRICE = 5200;
-const RESUME_ALL_BUNDLE_PRICE_LABEL = '5 200 FCFA';
+const RESUME_ALL_BUNDLE_PRICE = 4000;
+let RESUME_ALL_BUNDLE_PRICE_LABEL = '4 000 FCFA';
 const RESUME_FREE_DOWNLOAD_LIMIT = 5;
 
 const PROFILE_KEY = 'ficheprobot_profile_v1';
@@ -7333,9 +7333,9 @@ function render(){
   else if(state.view==='paperDone') renderPaperDone();
   else if(state.view==='history') renderHistory();
   else if(state.view==='modepicker') renderModePicker();
-  else if(state.view==='readyClasse') renderReadyClasse();
-  else if(state.view==='readyMatiere') renderReadyMatiere();
-  else if(state.view==='readyHome') renderReadyHome();
+  else if(state.view==='readyClasse') renderReadyBrowse();
+  else if(state.view==='readyMatiere') renderReadyBrowse();
+  else if(state.view==='readyHome') renderReadyBrowse();
   else if(state.view==='readyPickClasse') renderReadyPickClasse();
   else if(state.view==='readyPick') renderReadyPick();
   else if(state.view==='readyPickPay') renderReadyPickPay();
@@ -10123,27 +10123,107 @@ async function loadReadyStatus(){
   render();
 }
 
-function renderReadyClasse(){
-  const colors = ['blue','green','orange','purple'];
+/* ===== Fiches prêtes : un seul écran — ligne des classes, ligne des matières, puis les fiches avec « Télécharger » ===== */
+let readyListQuery = '', readyListQueryKey = '', readyOneBusy = false, readyOneSource = null;
+function renderReadyBrowse(){
+  const classe = readyClasseSel;
+  const matieres = classe ? readyMatieresForClasse(classe) : {};
+  const keys = Object.keys(matieres).filter(k => !READY_WORD_ONLY_CLASSES.includes(classe) || (readyDocxAvail[classe]||[]).includes(k)).sort((a,b) => (matieres[a].matiereLabel||a).localeCompare(matieres[b].matiereLabel||b));
+  const key = keys.includes(readyMatiereSel) ? readyMatiereSel : null;
+  const k = classe + '::' + key;
+  if(readyListQueryKey !== k){ readyListQueryKey = k; readyListQuery = ''; }
+  if(key && readyPick.titles[k] === undefined) readyBrowseLoadTitles(classe, key);
+  let body = '';
+  if(!classe) body = `<div class="empty">Choisissez une classe ci-dessus.</div>`;
+  else if(readyFichesDataLoading) body = `<div class="empty">Chargement…</div>`;
+  else if(!keys.length) body = `<div class="empty">Aucune fiche prête pour cette classe pour le moment.</div>`;
+  else if(!key) body = `<div class="empty">Choisissez une matière ci-dessus.</div>`;
+  else body = readyBrowseListHtml(classe, key, matieres[key]);
   document.getElementById('viewport').innerHTML = `
-    <button class="backbtn" onclick="state={view:'readyHome'}; render();">← Retour</button>
-    <div class="masthead" style="border-bottom:none; margin-bottom:16px;">
-      <div>
-        <span class="eyebrow">Fiche Prête — Toute la classe</span>
-        <h1>Choisissez la <em>classe</em></h1>
-      </div>
+    <button class="backbtn" onclick="state={view:'modepicker'}; render();">← Retour</button>
+    <div class="masthead" style="border-bottom:none; margin-bottom:10px;">
+      <div><span class="eyebrow">Fiche Prête</span><h1>Vos <em>fiches prêtes</em></h1></div>
     </div>
-    <div class="grid grid--2 grid--cols2">
-      ${READY_CLASSES.map((c,i) => `
-        <div class="fichecard pc-nf picker-card picker-card--${colors[i%colors.length]}" onclick="openReadyClasse('${c.key}')">
-          <div class="picker-icon">${PICKER_ICONS.ce1cm2}</div>
-          <h3>${c.label}</h3>
-        </div>
-      `).join('')}
-    </div>
-    <div style="margin-top:18px;">${fpbMyPurchasesBtnHtml()}</div>
-    <p style="text-align:center; margin-top:10px;"><a href="#" onclick="state={view:'readyRecover'}; render(); return false;" style="font-size:12px; color:var(--ink-soft); text-decoration:underline;">J'ai perdu mon achat</a></p>
-  `;
+    <div style="${RP_ROW}">${rpChips(READY_CLASSES.map(c => ({ id:c.key, label:c.label })), classe, 'openReadyClasse')}</div>
+    ${classe && keys.length ? `<div style="${RP_ROW}">${rpChips(keys.map(x => ({ id:x, label:matieres[x].matiereLabel || x })), key, 'readyBrowseMatiere')}</div>` : ''}
+    ${body}
+    <button class="newbtn" style="width:100%; margin-top:16px;" onclick="state={view:'readyPickClasse'}; render();">Regrouper quelques fiches en un seul PDF</button>
+    <div style="margin-top:10px;">${fpbMyPurchasesBtnHtml()}</div>
+    <p style="text-align:center; margin-top:10px;"><a href="#" onclick="state={view:'readyRecover'}; render(); return false;" style="font-size:12px; color:var(--ink-soft); text-decoration:underline;">J'ai perdu mon achat</a></p>`;
+}
+function readyBrowseMatiere(key){ readyMatiereSel = key; render(); }
+async function readyBrowseLoadTitles(classe, key){
+  const k = classe + '::' + key;
+  readyPick.titles[k] = 'loading';
+  try{
+    await loadRegroupLib();
+    const doc = await window.FPBRegroup.fetchTitles(PAYMENT_API_BASE, classe, key);
+    readyPick.titles[k] = doc ? doc.titles : 'none';
+  }catch(e){ readyPick.titles[k] = null; }   // null : échec réseau, réessai en retouchant la matière
+  if(state.view && state.view.indexOf('ready') === 0 && readyClasseSel === classe) render();
+}
+/* Mêmes droits que downloadReadyFiche : propriétaire, achat du compte, achat sans compte, matière gratuite. */
+function readyOneAccess(classe, key){
+  const s = getSession();
+  const hasAccount = !!(s && s.phone && s.code);
+  const acct = hasAccount && (readyStatus.purchases||[]).some(p => p.classe===classe && (p.matiere==='*' || p.matiere===key)) && !hasReadyFicheDownloaded(classe, key);
+  const guest = readyGuestAvailable(classe, key);
+  if(isOwnerAccount() || (hasAccount && (acct || (!guest && readyFicheIsFree(classe, key))))) return { phone:s.phone, code:s.code };
+  if(guest) return { guest:true, txId:guest.txId, guestToken:guest.token };
+  if(readyFicheIsFree(classe, key)) return { guest:true };
+  return null;
+}
+function readyBrowseListHtml(classe, key, m){
+  const titles = readyPick.titles[classe + '::' + key];
+  const access = readyOneAccess(classe, key);
+  const all = `<button class="newbtn" style="width:100%; margin:4px 0 10px;" onclick="openReadyName('${classe}','${key}')">${ROW_ICONS.download}Toute la matière${access ? '' : ' — ' + readyFichePriceLabel(classe, key)}</button>`;
+  const preview = (!access && m.apercu) ? `<p style="text-align:center; margin:0 0 10px;"><button class="ready-badge ready-badge--preview" type="button" onclick="readyPreviewChooser('${classe}','${key}')">Aperçu</button></p>` : '';
+  if(titles === 'loading') return all + preview + `<div class="empty">Chargement des fiches…</div>`;
+  if(!Array.isArray(titles) || READY_WORD_ONLY_CLASSES.includes(classe)) return all + preview + `<div class="empty">La liste fiche par fiche n'est pas disponible pour cette matière.</div>`;
+  const q = readyListQuery.trim().toLowerCase();
+  const rows = titles.map((t, i) => {
+    const info = [t.d ? (t.dk || 'Dossier') + ' ' + t.d : '', t.a ? 'SA ' + t.a : '', t.th || '', t.s || ''].filter(Boolean).join(' · ');
+    const hay = (t.t + ' ' + info).toLowerCase();
+    return `<div class="ready-row" data-q="${escapeHtml(hay)}" style="${q && hay.indexOf(q) < 0 ? 'display:none;' : ''}"><span class="rr-name">${escapeHtml(t.t)}${info ? `<br><span style="font-weight:400; font-size:11px; color:var(--ink-soft);">${escapeHtml(info)}</span>` : ''}</span><button class="ready-badge ready-badge--owned" type="button" onclick="downloadOneReadyFiche('${classe}','${key}',${i})">${ROW_ICONS.download}Télécharger</button></div>`;
+  }).join('');
+  return all + preview + `<input type="text" placeholder="Rechercher un titre…" value="${escapeHtml(readyListQuery)}" oninput="readyBrowseSearch(this.value)" style="width:100%; box-sizing:border-box; padding:11px; border:1px solid var(--line); border-radius:8px; font-size:13px; margin-bottom:8px;"><div class="ready-list">${rows}</div>`;
+}
+function readyBrowseSearch(v){
+  readyListQuery = String(v || '');
+  const q = readyListQuery.trim().toLowerCase();
+  document.querySelectorAll('#viewport .ready-row[data-q]').forEach(r => { r.style.display = (!q || r.dataset.q.indexOf(q) >= 0) ? '' : 'none'; });
+}
+async function downloadOneReadyFiche(classe, key, i){
+  if(readyOneBusy) return;
+  const access = readyOneAccess(classe, key);
+  if(!access){ openReadyName(classe, key); return; }   // matière non payée : écran d'achat
+  readyOneBusy = true;
+  try{
+    const owner = isOwnerAccount();
+    if(!owner && !knownTeacherName() && !(await ensureResumeTeacherName())) return;
+    const name = knownTeacherName();   // nom du compte (saisie demandée seulement sans compte)
+    const s = getSession() || {};
+    const watermark = owner ? !!s.watermarkEnabled : true;
+    dlProgressStart('Préparation de ta fiche', 'Récupération du document…');
+    await loadRegroupLib();
+    const id = classe + '::' + key;
+    if(!readyOneSource || readyOneSource.id !== id){
+      readyOneSource = null;
+      const init = { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ ...access, classe, matiere:key }) };
+      const [pdfRes, metaRes] = await Promise.all([ fetch(`${PAYMENT_API_BASE}/api/get-readyfiche-pdf`, init), fetch(`${PAYMENT_API_BASE}/api/get-readyfiche-meta`, init) ]);
+      const data = metaRes.ok ? await metaRes.json() : null;
+      if(!pdfRes.ok || !data || !data.ok || !data.meta) throw new Error("Le document n'a pas pu être récupéré. Vérifiez votre connexion.");
+      readyOneSource = { id, meta:data.meta, bytes: await pdfRes.arrayBuffer() };
+    }
+    if(i >= (readyOneSource.meta.pageStarts || []).length) throw new Error('La liste des fiches a changé : rechargez la page.');
+    dlProgressSet(60, 'Ajout du nom…');
+    const one = await window.FPBRegroup.buildSelection([{ bytes: readyOneSource.bytes.slice(0), meta: readyOneSource.meta, indices:[i] }], () => {});
+    const out = await stampReadyFichePdf(one.bytes, one.meta, name, { watermark });
+    const t = (readyPick.titles[id] || [])[i];
+    const file = ('Fiche_' + classe + '_' + ((t && t.t) || (i + 1))).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\-]+/g, '_').slice(0, 90) + '.pdf';
+    downloadPdfBlob(new Blob([out], { type:'application/pdf' }), file);
+  }catch(e){ dlProgressHide(); alert(e && e.message ? e.message : e); }
+  finally{ readyOneBusy = false; }
 }
 
 /* ===== « J'ai perdu mon achat » (29/10/2026) =====
@@ -10211,54 +10291,6 @@ async function openReadyClasse(classeKey){
   loadReadyStatus();
 }
 
-function renderReadyMatiere(){
-  const classe = readyClasseSel;
-  const matieres = readyMatieresForClasse(classe);
-  const keys = Object.keys(matieres).filter(k => !READY_WORD_ONLY_CLASSES.includes(classe) || (readyDocxAvail[classe]||[]).includes(k)).sort((a,b) => (matieres[a].matiereLabel||a).localeCompare(matieres[b].matiereLabel||b));
-  const classeOwned = hasReadyClassePurchased(classe);
-  document.getElementById('viewport').innerHTML = `
-    <button class="backbtn" onclick="state={view:'readyClasse'}; render();">← Retour</button>
-    <div class="masthead" style="border-bottom:none; margin-bottom:10px;">
-      <div>
-        <span class="eyebrow">Fiche Prête — ${escapeHtml(classe)}</span>
-        <h1>Choisissez la <em>matière</em></h1>
-      </div>
-    </div>
-    ${fpbMyPurchasesBtnHtml()}
-    ${readyFichesDataLoading || readyStatusLoading ? `<div class="empty">Chargement…</div>` : ''}
-    ${keys.length > 1 && !readyFichesDataLoading ? (readyBundleRemaining(classe) > 0 ? `
-      <div class="panel" style="background:#EAF6EF; border:1.5px solid var(--ok); text-align:center; font-size:11.5px; color:var(--ok); font-weight:600; margin-bottom:14px;">Forfait ${escapeHtml(classe)} payé — il vous reste ${readyBundleRemaining(classe)} matière(s) à télécharger (une fois chacune).</div>
-    ` : (keys.every(k => readyFicheIsFree(classe, k)) ? '' : `
-      ${READY_WORD_ONLY_CLASSES.includes(classe) ? '' : `<button class="newbtn" style="width:100%; margin-bottom:${readyWordAll(classe) ? '8' : '14'}px;" onclick="openReadyBundle('${classe}','pdf')">${ROW_ICONS.package}Toutes les fiches de ${escapeHtml(classe)} en PDF — ${READYFICHE_CLASSE_PRICE_LABEL}</button>`}
-      ${readyWordAll(classe) ? `<button class="newbtn" style="width:100%; margin-bottom:14px;" onclick="openReadyBundle('${classe}','word')">${ROW_ICONS.package}Toutes les fiches de ${escapeHtml(classe)} en Word — ${READYFICHE_CLASSE_PRICE_LABEL_WORD}</button>` : ''}
-    `)) : ''}
-    ${!keys.length && !readyFichesDataLoading ? `
-      <div class="empty">Aucune fiche prête pour la classe ${escapeHtml(classe)} pour le moment. Revenez bientôt.</div>
-    ` : `
-      ${!classeOwned ? '' : `
-        <div class="panel" style="background:#EAF6EF; border:1.5px solid var(--ok); text-align:center; font-size:11.5px; color:var(--ok); font-weight:600; margin-bottom:14px;">Classe entière déjà payée — chaque matière reste téléchargeable une seule fois.</div>
-      `}
-      ${(readyBundleRemaining(classe) > 0 || classeOwned) ? readyAllButtonHtml(classe) : ''}
-      <div class="ready-list">
-        ${keys.map(key => {
-          const m = matieres[key];
-          const owned = classeOwned || hasReadyFichePurchased(classe, key);
-          const upd = owned && readyUpdateFor(classe, key);
-          const badge = owned
-              ? `<button class="ready-badge ready-badge--owned" type="button" onclick="openReadyName('${classe}','${key}')">${ROW_ICONS.download}${upd ? 'Version corrigée' : 'À télécharger'}</button>`
-              : `<button class="ready-badge ready-badge--buy" type="button" onclick="openReadyName('${classe}','${key}')">${ROW_ICONS.card}${readyFichePriceLabel(classe, key)}</button>`;
-          const hasWordPrev = (readyDocxPreviews[classe]||[]).includes(key);
-          const apercu = (!owned && (m.apercu || hasWordPrev))
-            ? `<button class="ready-badge ready-badge--preview" type="button" onclick="readyPreviewChooser('${classe}','${key}')">Aperçu</button>`
-            : '';
-          const updNote = upd ? `<div style="font-size:11px; color:var(--ok); padding:0 6px 10px; margin-top:-4px;">Version corrigée disponible — téléchargement gratuit.${readyUpdateNote(classe, key) ? ' ' + escapeHtml(readyUpdateNote(classe, key)) : ''}</div>` : '';
-          return `<div class="ready-row"><span class="rr-name">${escapeHtml(m.matiereLabel||key)}</span>${apercu}${badge}</div>${updNote}`;
-        }).join('')}
-      </div>
-    `}
-  `;
-}
-
 /* ===== « Regrouper quelques fiches » (novembre 2026) =====
    Fiches prêtes → 2 cartes : « Toute la classe » (achat existant) et « Regrouper quelques fiches ».
    Parcours : classe → matière → dossier/unité → SA → titres à cocher (les niveaux absents d'une matière sont sautés).
@@ -10294,27 +10326,6 @@ let readyPick = { classe:'', matiere:'', dossier:null, sa:null, titles:{}, sel:{
 let readySelCurrent = null, readySelTimer = null, readySelAttempts = 0, readySelAuto = false;
 
 /* --- écran d'entrée : 2 cartes --- */
-function renderReadyHome(){
-  document.getElementById('viewport').innerHTML = `
-    <button class="backbtn" onclick="state={view:'modepicker'}; render();">← Retour</button>
-    <div class="masthead" style="border-bottom:none; margin-bottom:16px;">
-      <div><span class="eyebrow">Fiche Prête</span><h1>Que <em>voulez-vous</em> ?</h1></div>
-    </div>
-    <div class="grid grid--2 grid--cols2">
-      <div class="fichecard pc-nf picker-card picker-card--blue" onclick="state={view:'readyClasse'}; render();">
-        <div class="picker-icon">${PICKER_ICONS.ce1cm2}</div>
-        <h3>Toute la classe</h3>
-        <p style="font-size:11px; margin:6px 0 0; opacity:.85;">Toutes les fiches d'une classe ou d'une matière</p>
-      </div>
-      <div class="fichecard pc-nf picker-card picker-card--orange" onclick="state={view:'readyPickClasse'}; render();">
-        <div class="picker-icon">${PICKER_ICONS.ce1cm2}</div>
-        <h3>Regrouper quelques fiches</h3>
-        <p style="font-size:11px; margin:6px 0 0; opacity:.85;">Vous cochez vos titres : un seul PDF</p>
-      </div>
-    </div>
-    <div style="margin-top:18px;">${fpbMyPurchasesBtnHtml()}</div>`;
-}
-
 /* --- choix de la classe (regroupement) + regroupements déjà payés --- */
 function readySelMineHtml(){
   const l = readySelList().filter(g => g.status === 'paid' || g.status === 'pending').slice().reverse();
@@ -10700,6 +10711,8 @@ function renderReadyName(){
   const isBundle = key === '*';
   const m = isBundle ? null : (READY_FICHES[classe]||{})[key];
   const owned = isBundle ? false : (hasReadyClassePurchased(classe) || hasReadyFichePurchased(classe, key));
+  const lockName = !isOwnerAccount() && !!(getSession() || {}).phone && !!knownTeacherName();
+  if(lockName) readyTeacherName = knownTeacherName();
   if(!readyTeacherName){
     const p = getProfile(); const session = getSession();
     const nom = (session && session.nom) || p.nom || '';
@@ -10716,7 +10729,7 @@ function renderReadyName(){
     </div>
     <div class="panel">
       <p style="font-size:11.5px; color:var(--ink-soft); margin-bottom:10px;">Ce nom apparaîtra en filigrane sur chaque page de la fiche.</p>
-      <input type="text" id="readyNameInput" value="${escapeHtml(readyTeacherName)}" placeholder="Votre nom et prénom(s)" style="width:100%; padding:12px; border:1.5px solid var(--line); border-radius:9px; font-family:'Inter',sans-serif; font-size:13px; margin-bottom:14px; box-sizing:border-box;" oninput="readyTeacherName=this.value;">
+      <input type="text" id="readyNameInput" ${lockName ? 'readonly' : ''} value="${escapeHtml(readyTeacherName)}" placeholder="Votre nom et prénom(s)" style="width:100%; padding:12px; border:1.5px solid var(--line); border-radius:9px; font-family:'Inter',sans-serif; font-size:13px; margin-bottom:14px; box-sizing:border-box;" oninput="readyTeacherName=this.value;">
       ${readyFormatPickerHtml(classe)}
       ${owned ? '' : `<p style="font-size:11px; color:var(--ink-soft); margin:-4px 0 12px;">Aucun compte nécessaire : vous pouvez acheter autant de fiches que vous voulez.</p>`}
       <button class="newbtn" style="width:100%;" onclick="confirmReadyName('${classe}','${key}', ${owned})">${owned ? 'Continuer vers le téléchargement' : 'Continuer vers le paiement'}</button>
@@ -11267,7 +11280,7 @@ async function loadResumes(){
       resumesCache = data.resumes;
       resumePurchases = data.purchases || [];
       resumesHiddenMatieres = data.hiddenMatieres || [];
-      if(data.classPrices) RESUME_CLASS_PRICES = data.classPrices;
+      if(data.classPrices){ RESUME_CLASS_PRICES = data.classPrices; if(data.classPrices.ALL) RESUME_ALL_BUNDLE_PRICE_LABEL = Number(data.classPrices.ALL).toLocaleString('fr-FR') + ' FCFA'; }
       resumesError = null;
     } else {
       resumesError = (data && data.reason) || 'error';
@@ -11369,114 +11382,57 @@ function renderResumes(){
     return;
   }
 
-  // Niveau 1 : choix de la classe
-  if(!resumesSelectedClasse){
-    const counts = {};
-    (resumesCache||[]).forEach(r => { counts[r.classe] = (counts[r.classe]||0) + 1; });
-    viewport.innerHTML = `
-      <div class="masthead" style="border-bottom:none; margin-bottom:16px; display:flex; align-items:flex-end; justify-content:space-between; gap:10px;">
-        <div><span class="eyebrow">Résumés de cours</span><h1>Choisir la <em>classe</em></h1></div>
-        <button class="fr-btn" style="flex:none; width:36px; height:36px; padding:0; background:#fff; border:1.5px solid var(--line); color:var(--ink-soft);" title="Actualiser la liste" onclick="refreshResumesNow(this)">${ROW_ICONS.refresh}</button>
-      </div>
-      <button class="dl-banner" id="allBundleBtn" onclick="exportAllPdf()">
-        <span class="dl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 11l4.5 4.5L16.5 11"/><path d="M5 20h14"/></svg></span>
-        <span class="dl-sep"></span>
-        <span class="dl-txt">Télécharger tous les résumés<br>(CI → CM2) en PDF</span>
-        <span class="dl-art"><svg viewBox="0 0 90 76" aria-hidden="true"><rect x="30" y="10" width="44" height="54" rx="7" fill="#9CC2FF" transform="rotate(10 52 37)"/><rect x="22" y="8" width="44" height="54" rx="7" fill="#fff" transform="rotate(-6 44 35)"/><rect x="27" y="30" width="34" height="16" rx="4" fill="#2A63E6" transform="rotate(-6 44 38)"/><text x="44" y="42" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="800" font-size="11" fill="#fff" transform="rotate(-6 44 38)">PDF</text><path d="M80 12l5-5M84 24l6-1M72 4l1-6" stroke="#FFC857" stroke-width="3" stroke-linecap="round"/></svg></span>
-      </button>
-      ${hasAllPurchased() ? '' : `<p class="dl-note">${RESUME_ALL_BUNDLE_PRICE_LABEL} · téléchargement payant</p>`}
-      <div class="grid grid-2" style="margin-top:14px;">
-        ${RESUME_CLASSES.map((c,i) => `
-          <div class="fichecard picker-card pc-mini picker-card--${['blue','green','orange'][i%3]} pc-${i%6}" onclick="resumesSelectedClasse='${c}'; resumesSelectedMatiere=null; renderResumes();">
-            <div class="picker-icon pi-book">${BOOK_ICON}</div>
-            <div class="pm-tx"><h3>${c} : ${counts[c] || 0} résumé${(counts[c]||0)>1?'s':''}</h3></div>
-          </div>
-        `).join('')}
-      </div>
-    `;
-    return;
-  }
-
-  // Niveau 2 : choix de la matière (parmi celles programmées pour cette classe)
-  if(!resumesSelectedMatiere){
-    const classe = resumesSelectedClasse;
-    const forClasse = (resumesCache||[]).filter(r => r.classe === classe);
-    const counts = {};
-    forClasse.forEach(r => { counts[r.matiere] = (counts[r.matiere]||0) + 1; });
-    // Matières officielles de la classe, puis d'éventuelles matières "libres" présentes dans les
-    // données mais absentes de la liste officielle (résumés plus anciens). Les matières officielles
-    // masquées par l'admin sont retirées de la liste, même si des résumés y existent déjà
-    // (l'admin les retrouve toujours dans son tableau de bord).
-    const isHiddenMatiere = m => resumesHiddenMatieres.includes(`${classe}::${m}`);
-    const officielles = (RESUME_MATIERES_PAR_CLASSE[classe] || []).filter(m => !isHiddenMatiere(m));
-    const autres = Array.from(new Set(forClasse.map(r => r.matiere))).filter(m => !officielles.includes(m) && !isHiddenMatiere(m)).sort();
-    const matieres = [...officielles, ...autres];
-    viewport.innerHTML = `
-      <button class="backbtn" onclick="resumesSelectedClasse=null; renderResumes();" style="margin-bottom:14px;">← Retour aux classes</button>
-      <div class="masthead" style="border-bottom:none; margin-bottom:16px;">
-        <div><span class="eyebrow">Résumés — ${escapeHtml(classe)}</span><h1>Matières <em>${escapeHtml(classe)}</em></h1></div>
-      </div>
-      ${hasClassePurchased(classe) ? `
-        <button class="btn-pill btn-pill--blue" id="classeBundleBtn" style="width:100%; margin-bottom:14px;" onclick="exportClassePdf('${classe.replace(/'/g,"\\'")}')">📦 Télécharger toute la classe ${escapeHtml(classe)} (toutes matières) en PDF</button>
-      ` : `
-        <button class="btn-pill btn-pill--blue" style="width:100%; margin-bottom:6px;" id="classeBundleBtn" onclick="exportClassePdf('${classe.replace(/'/g,"\\'")}')">📦 Toutes les matières de ${escapeHtml(classe)} (1 seul PDF)</button>
-        <p style="text-align:center; font-size:11px; color:var(--ink-soft); margin:-2px 0 14px;">${resumeClasseNote(classe)}</p>
-      `}
-      <div class="grid grid-2">
-        ${matieres.map((m,i) => `
-          <div class="fichecard picker-card pc-mini picker-card--${['blue','green','orange'][i%3]} pc-${i%6}" onclick="resumesSelectedMatiere='${m.replace(/'/g,"\\'")}'; renderResumes();">
-            <div class="picker-icon pi-book">${BOOK_ICON}</div>
-            <div class="pm-tx"><h3>${escapeHtml(m)}</h3><p>${counts[m] || 0} résumé${(counts[m]||0)>1?'s':''}</p></div>
-          </div>
-        `).join('')}
-      </div>
-    `;
-    return;
-  }
-
-  // Niveau 3 : liste des résumés de cette classe + matière
+  // Un seul écran : « Débloquer toutes les classes », classes, « Débloquer la classe », matières, puis les résumés (Lire / Télécharger).
   const classe = resumesSelectedClasse;
-  const matiere = resumesSelectedMatiere;
+  const forClasse = classe ? (resumesCache||[]).filter(r => r.classe === classe) : [];
+  const isHidden = m => resumesHiddenMatieres.includes(`${classe}::${m}`);
+  const officielles = classe ? (RESUME_MATIERES_PAR_CLASSE[classe] || []).filter(m => !isHidden(m)) : [];
+  const matieres = [...officielles, ...Array.from(new Set(forClasse.map(r => r.matiere))).filter(m => !officielles.includes(m) && !isHidden(m)).sort()];
+  const matiere = matieres.includes(resumesSelectedMatiere) ? resumesSelectedMatiere : null;
+  const allOk = hasAllPurchased();
+  const classeOk = classe && hasClassePurchased(classe);
+  const open = matiere && hasMatierePurchased(classe, matiere);
+  const list = matiere ? sortResumes(forClasse.filter(r => r.matiere === matiere)) : [];
   const term = resumesSearchTerm.trim().toLowerCase();
-  const filtered = sortResumes((resumesCache || [])
-    .filter(r => r.classe === classe && r.matiere === matiere)
-    .filter(r => !term || (r.titre||'').toLowerCase().includes(term)));
+  let body = '';
+  if(!classe) body = `<div class="empty">Choisissez une classe ci-dessus.</div>`;
+  else if(!matiere) body = `<div class="empty">Choisissez une matière ci-dessus.</div>`;
+  else if(!list.length) body = `<div class="empty">Aucun résumé disponible pour l'instant pour cette matière.</div>`;
+  else body = `
+    ${open ? `<button class="bundle-btn" id="matiereBundleBtn" onclick="exportMatierePdf('${classe}','${matiere.replace(/'/g,"\\'")}')"><span class="bundle-ico">${ROW_ICONS.download}</span><span class="bundle-txt"><span class="bundle-title">Télécharger toute la matière</span></span></button>`
+      : `<p style="text-align:center; font-size:11.5px; color:var(--ink-soft); margin:0 0 10px;">🔒 Lecture seule. Débloquez la classe pour télécharger.</p>`}
+    <div class="searchbar" style="margin-bottom:10px;"><input type="text" placeholder="🔎 Rechercher un résumé…" value="${escapeHtml(resumesSearchTerm)}" oninput="resumeListSearch(this.value)"></div>
+    <div class="ready-list">${list.map(r => {
+      const info = [r.unite && `Unité ${r.unite}`, r.sa && `SA ${r.sa}`, r.sequence && `Séq. ${r.sequence}`, r.dossier && `Dossier ${r.dossier}`].filter(Boolean).join(' · ');
+      return `<div class="ready-row" data-q="${escapeHtml((r.titre||'').toLowerCase())}" style="flex-wrap:wrap; ${term && (r.titre||'').toLowerCase().indexOf(term) < 0 ? 'display:none;' : ''}">
+        <span class="rr-name" style="flex:1 1 100%;">${escapeHtml(r.titre)}${info ? `<br><span style="font-weight:400; font-size:11px; color:var(--ink-soft);">${escapeHtml(info)}</span>` : ''}</span>
+        <button class="ready-badge ready-badge--owned" type="button" onclick="exportResumePdf('${r.id}')">${open ? ROW_ICONS.download : '🔒 '}Télécharger</button>
+        <button class="ready-badge ready-badge--buy" type="button" onclick="selectedResumeId='${r.id}'; state={view:'resumeDetail'}; render();">📖 Lire</button></div>`;
+    }).join('')}</div>`;
 
   viewport.innerHTML = `
-    <button class="backbtn" onclick="resumesSelectedMatiere=null; renderResumes();" style="margin-bottom:14px;">← Retour aux matières</button>
-    <div class="masthead" style="border-bottom:none; margin-bottom:16px;">
-      <div><span class="eyebrow">${escapeHtml(classe)}</span><h1>${escapeHtml(classe)} · <em>${escapeHtml(matiere)}</em></h1></div>
+    <div class="masthead" style="border-bottom:none; margin-bottom:12px; display:flex; align-items:flex-end; justify-content:space-between; gap:10px;">
+      <div><span class="eyebrow">Résumés de cours</span><h1>Vos <em>résumés</em></h1></div>
+      <button class="fr-btn" style="flex:none; width:36px; height:36px; padding:0; background:#fff; border:1.5px solid var(--line); color:var(--ink-soft);" title="Actualiser la liste" onclick="refreshResumesNow(this)">${ROW_ICONS.refresh}</button>
     </div>
-    ${filtered.length > 0 ? `
-      <button class="bundle-btn" id="matiereBundleBtn" onclick="exportMatierePdf('${classe.replace(/'/g,"\\'")}','${matiere.replace(/'/g,"\\'")}')">
-        <span class="bundle-ico">${ROW_ICONS.download}</span>
-        <span class="bundle-txt">
-          <span class="bundle-title">Télécharger toute la matière</span>
-          <span class="bundle-sub">${hasMatierePurchased(classe, matiere) ? 'Accès illimité · tous les résumés en un PDF' : '1er téléchargement offert, puis ' + RESUME_BUNDLE_PRICE_LABEL + ' · tous les résumés en un PDF'}</span>
-        </span>
-        <span class="bundle-arrow">›</span>
-      </button>
-      <p style="text-align:center; font-size:11px; color:var(--ink-soft); margin:-4px 0 14px;">Lecture et copie toujours illimitées.</p>
-    ` : ''}
-    <div class="searchbar" style="margin-bottom:14px;">
-      <input type="text" placeholder="🔎 Rechercher un résumé…" value="${escapeHtml(resumesSearchTerm)}"
-        oninput="resumesSearchTerm=this.value; renderResumes();">
-    </div>
-    ${filtered.length === 0 ? `
-      <div class="empty" style="text-align:center; padding:30px 20px;">
-        <div style="font-size:31.5px; margin-bottom:8px;">📘</div>
-        <p style="color:var(--ink-soft); font-size:12px;">${term ? "Aucun résumé ne correspond à ta recherche." : "Aucun résumé disponible pour l'instant pour cette matière."}</p>
-      </div>
-    ` : filtered.map(r => `
-      <div class="fichecard resume-row" style="display:flex; align-items:center; gap:12px; margin-bottom:8px; cursor:pointer;" onclick="selectedResumeId='${r.id}'; state={view:'resumeDetail'}; render();">
-        <div style="width:38px; height:38px; border-radius:9px; background:${subjectColor(matiere)}22; color:${subjectColor(matiere)}; display:flex; align-items:center; justify-content:center; font-size:15.5px; flex-shrink:0;">📘</div>
-        <div style="flex:1; min-width:0;">
-          <h3 style="font-size:13.5px; margin:0 0 2px;">${escapeHtml(r.titre)}</h3>
-          <div class="meta">${[r.unite && `Unité ${escapeHtml(r.unite)}`, r.sa && `SA ${escapeHtml(r.sa)}`, r.sequence && `Séq. ${escapeHtml(r.sequence)}`, r.dossier && `Dossier ${escapeHtml(r.dossier)}`].filter(Boolean).join(' · ') || new Date(r.updatedAt).toLocaleDateString('fr-FR')}</div>
-        </div>
-      </div>
-    `).join('')}
-  `;
+    <button class="btn-pill btn-pill--blue" id="allBundleBtn" style="width:100%; margin-bottom:10px;" onclick="${allOk ? 'exportAllPdf()' : "unlockResumes(null)"}">${allOk ? '📦 Télécharger toutes les classes' : '🔓 Débloquer toutes les classes : ' + RESUME_ALL_BUNDLE_PRICE_LABEL}</button>
+    <div style="${RP_ROW}">${rpChips(RESUME_CLASSES.map(c => ({ id:c, label:c })), classe, 'resumePickClasse')}</div>
+    ${classe && !allOk ? `<button class="btn-pill btn-pill--blue" id="classeBundleBtn" style="width:100%; margin:2px 0 10px;" onclick="${classeOk ? `exportClassePdf('${classe}')` : `unlockResumes('${classe}')`}">${classeOk ? `📦 Télécharger toute la classe ${classe}` : `🔓 Débloquer la classe ${classe} : ${resumeClassePriceLabel(classe)}`}</button>` : ''}
+    ${classe && !classeOk && ambassadorFreeClassAvailable() ? `<p style="text-align:center; margin:0 0 8px;"><a href="#" onclick="exportClassePdf('${classe}'); return false;" style="font-size:12px;">Ambassadeur : utiliser ma classe gratuite</a></p>` : ''}
+    ${classe ? `<div style="${RP_ROW}">${rpChips(matieres.map(m => ({ id:m, label:m })), matiere, 'resumePickMatiere')}</div>` : ''}
+    ${body}`;
+}
+function resumePickClasse(c){ resumesSelectedClasse = c; resumesSelectedMatiere = null; resumesSearchTerm = ''; renderResumes(); }
+function resumePickMatiere(m){ resumesSelectedMatiere = m; resumesSearchTerm = ''; renderResumes(); }
+function resumeListSearch(v){
+  resumesSearchTerm = v;
+  const q = v.trim().toLowerCase();
+  document.querySelectorAll('#viewport .ready-row[data-q]').forEach(r => { r.style.display = (!q || r.dataset.q.indexOf(q) >= 0) ? 'flex' : 'none'; });
+}
+/* Déblocage payant : une classe, ou toutes les classes (classe = null). */
+function unlockResumes(classe){
+  if(fpbNeedAccountToDownload('les résumés')) return;   // le téléchargement exige un compte : on le demande avant de faire payer
+  startResumeBundlePurchase(classe, null, classe ? 'classe' : 'all');
 }
 
 /* ===== Défilement entre les résumés d'une matière (glisser à gauche = suivant, à droite = précédent) ===== */
@@ -11564,13 +11520,13 @@ function renderResumeDetail(){
       <h3 style="font-size:16.5px; margin:4px 0 10px;">${escapeHtml(r.titre)}</h3>
       <div class="meta" style="margin-bottom:4px;">${CLASSE_LABELS[r.classe] || escapeHtml(r.classe)} · mis à jour le ${new Date(r.updatedAt).toLocaleDateString('fr-FR')}</div>
       ${(r.unite || r.sa || r.sequence || r.dossier) ? `<div class="meta" style="margin-bottom:14px;">${[r.unite && `Unité : ${escapeHtml(r.unite)}`, r.sa && `SA : ${escapeHtml(r.sa)}`, r.sequence && `Séquence : ${escapeHtml(r.sequence)}`, r.dossier && `Dossier : ${escapeHtml(r.dossier)}`].filter(Boolean).join(' · ')}</div>` : ''}
-      <div class="resume-body" style="font-family:'Inter',sans-serif; font-size:13.5px; line-height:1.6; color:var(--ink); text-align:justify;">${renderResumeBodyHtml(r.texte)}</div>
+      <div class="resume-body" ${hasMatierePurchased(r.classe, r.matiere) ? '' : 'oncontextmenu="return false" oncopy="return false"'} style="${hasMatierePurchased(r.classe, r.matiere) ? '' : 'user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;'} font-family:'Inter',sans-serif; font-size:13.5px; line-height:1.6; color:var(--ink); text-align:justify;">${renderResumeBodyHtml(r.texte)}</div>
       ${buildResumeImagesGalleryHtml(r)}
       <div style="display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;">
         <button class="pdf" onclick="exportResumePdf('${r.id}')" id="resumePdfBtn">📥 Télécharger en PDF</button>
-        <button onclick="copyResumeText('${r.id}')" id="resumeCopyBtn">📋 Copier le texte</button>
+        ${hasMatierePurchased(r.classe, r.matiere) ? `<button onclick="copyResumeText('${r.id}')" id="resumeCopyBtn">📋 Copier le texte</button>` : ''}
       </div>
-      ${!hasMatierePurchased(r.classe, r.matiere) ? (resumesPaidOnlyForMe() ? `<p style="font-size:11px; color:var(--ink-soft); margin-top:10px;">Téléchargement PDF payant : achète la matière (${RESUME_BUNDLE_PRICE_LABEL}) pour télécharger (lecture à l'écran toujours possible).</p>` : `<p style="font-size:11px; color:var(--ink-soft); margin-top:10px;">2 téléchargements gratuits par matière ; à partir du 3e, achète la matière (${RESUME_BUNDLE_PRICE_LABEL}). Lecture et copie toujours illimitées.</p>`) : ''}
+      ${!hasMatierePurchased(r.classe, r.matiere) ? `<p style="font-size:11px; color:var(--ink-soft); margin-top:10px;">🔒 Lecture seule : débloquez la classe (${resumeClassePriceLabel(r.classe)}) ou toutes les classes (${RESUME_ALL_BUNDLE_PRICE_LABEL}) pour télécharger.</p>` : ''}
     </div>
     </div>
     ${sideArrow(-1, hasPrev)}${sideArrow(1, hasNext)}
@@ -11579,7 +11535,7 @@ function renderResumeDetail(){
 
 function copyResumeText(id){
   const r = (resumesCache || []).find(x => x.id === id);
-  if(!r) return;
+  if(!r || !hasMatierePurchased(r.classe, r.matiere)) return;
   const btn = document.getElementById('resumeCopyBtn');
   const done = () => { if(btn){ const orig = btn.textContent; btn.textContent = '✅ Copié !'; setTimeout(()=>{ btn.textContent = orig; }, 1800); } };
   if(navigator.clipboard && navigator.clipboard.writeText){
@@ -12133,36 +12089,11 @@ async function exportResumePdfCore(id){
 }
 
 async function consumeResumeDownloadQuota(resumeId){
-  // Politique admin « tout payant » : même un résumé à l'unité exige l'achat de sa matière (admin et ambassadeurs exemptés).
-  if(resumesPaidOnlyForMe() && !isOwnerAccount()){
-    const rr = (resumesCache || []).find(x => x.id === resumeId);
-    if(!rr || !hasMatierePurchased(rr.classe, rr.matiere)) return { ok:false, reason:'paid_only', classe: rr && rr.classe, matiere: rr && rr.matiere };
-  }
-  // Règle : 2 résumés gratuits par matière (comptés côté serveur), à partir du 3e il faut acheter la matière.
-  {
-    const rr = (resumesCache || []).find(x => x.id === resumeId);
-    if(!rr) return { ok:false, reason:'invalid' };
-    if(hasMatierePurchased(rr.classe, rr.matiere)) return { ok:true, unlimited:true };
-    const c = await claimResumeExport('resume', `${rr.classe}::${rr.matiere}::${resumeId}`);
-    if(c && c.ok) return c;
-    if(c && c.reason === 'payment_required') return { ok:false, reason:'paid_only', classe: rr.classe, matiere: rr.matiere, afterFree:true };
-    return { ok:false, reason: (c && c.reason) || 'network' };
-  }
-  const session = getSession();
-  if(session && session.unlimited) return { ok:true, unlimited:true };
+  // Sans paiement du déblocage : lecture seule (plus aucun résumé téléchargeable gratuitement).
   const r = (resumesCache || []).find(x => x.id === resumeId);
-  if(r && hasMatierePurchased(r.classe, r.matiere)) return { ok:true, unlimited:true };
-  if(!session || !session.phone || !session.code) return { ok:false, reason:'invalid' };
-  try{
-    const res = await fetch(`${PAYMENT_API_BASE}/api/record-resume-download`, {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ phone: session.phone, code: session.code, resumeId })
-    });
-    const data = await res.json();
-    return data;
-  }catch(e){
-    return { ok:false, reason:'network' };
-  }
+  if(!r) return { ok:false, reason:'invalid' };
+  if(hasMatierePurchased(r.classe, r.matiere)) return { ok:true, unlimited:true };
+  return { ok:false, reason:'paid_only', classe: r.classe, matiere: r.matiere };
 }
 
 async function exportResumePdf(id){
@@ -12178,8 +12109,7 @@ async function exportResumePdf(id){
   if(!allowed.ok){
     if(btn){ btn.textContent = originalLabel; btn.disabled = false; }
     if(allowed.reason === 'paid_only'){
-      if(allowed.classe && allowed.matiere) startResumeBundlePurchase(allowed.classe, allowed.matiere, 'matiere');
-      else alert("Le téléchargement des résumés est payant : achète la matière pour télécharger.");
+      if(confirm(`Résumé en lecture seule.\n\nDébloquer la classe ${allowed.classe} pour ${resumeClassePriceLabel(allowed.classe)} ?`)) startResumeBundlePurchase(allowed.classe, null, 'classe');
       return;
     }
     if(allowed.reason === 'limit'){
@@ -12555,21 +12485,7 @@ async function exportMatierePdf(classe, matiere){
     return;
   }
 
-  let paidMatiere = resumeReallyPurchased(classe, matiere);
-  if(!hasMatierePurchased(classe, matiere)){
-    setBusy('Vérification…');
-    const claim = await claimResumeExport('matiere', `${classe}::${matiere}`);
-    if(!claim.ok){
-      reset();
-      if(claim.reason === 'payment_required'){
-        startResumeBundlePurchase(classe, matiere, 'matiere');
-      } else {
-        alert("Impossible de vérifier ton téléchargement pour le moment. Vérifie ta connexion et réessaie.");
-      }
-      return;
-    }
-    if(claim.purchased) paidMatiere = true;
-  }
+  if(!hasMatierePurchased(classe, matiere)){ unlockResumes(classe); return; }
   if(!(await ensureResumeTeacherName())){
     reset();
     return;   // sans nom : pas de téléchargement
@@ -12628,7 +12544,7 @@ function resumeBuyPriceLabel(){
   const tier = resumeBuyState.tier;
   if(tier === 'resource' || tier === 'ee' || tier === 'dem') return resumeBuyState.price || '';
   if(tier === 'all') return RESUME_ALL_BUNDLE_PRICE_LABEL;
-  if(tier === 'classe') return RESUME_CLASSE_BUNDLE_PRICE_LABEL;
+  if(tier === 'classe') return resumeClassePriceLabel(resumeBuyState.classe);
   return RESUME_BUNDLE_PRICE_LABEL;
 }
 

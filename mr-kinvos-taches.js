@@ -1157,8 +1157,8 @@ AUTO.resumesDl = {
       busy(false);
       if(q && q.reason === 'paid_only'){
         T = null; syncInput();
-        say('Ce résumé fait partie d’une matière à acheter (tes téléchargements gratuits sont épuisés). Je t’ouvre l’achat de la matière **' + (q.matiere || d.matiere) + '** (' + (q.classe || d.classe) + ').');
-        try{ startResumeBundlePurchase(q.classe || d.classe, q.matiere || d.matiere, 'matiere'); }catch(e){ console.error(e); }
+        say('Ce résumé est en **lecture seule**. Pour le télécharger, il faut débloquer la classe **' + (q.classe || d.classe) + '**. Je t’ouvre le paiement.');
+        try{ startResumeBundlePurchase(q.classe || d.classe, null, 'classe'); }catch(e){ console.error(e); }
         return;
       }
       T.phase = 'recap';
@@ -1995,8 +1995,8 @@ AUTO.paiement = {
     { k:'ztier', skip: function(){ return !payIs('resumes'); }, q:'Quel achat de résumés ?',
       pre: function(){ return ensureResumesLoaded(); },
       noMatch:'Choisis ci-dessous.',
-      chipsFn: function(){ return [ { l:'Une matière — ' + RESUME_BUNDLE_PRICE_LABEL, v:'matiere' }, { l:'Toute une classe — ' + RESUME_CLASSE_BUNDLE_PRICE_LABEL, v:'classe' }, { l:'Toutes les classes (CI → CM2) — ' + RESUME_ALL_BUNDLE_PRICE_LABEL, v:'all' } ]; },
-      resolve: function(q){ var t = norm(q); if(/^all$|toutes les classes|ci cm2/.test(t)) return 'all'; if(/classe/.test(t)) return 'classe'; if(/matiere/.test(t)) return 'matiere'; if(/tout/.test(t)) return 'all'; return null; } },
+      chipsFn: function(){ return [ { l:'Toute une classe — ' + RESUME_CLASSE_BUNDLE_PRICE_LABEL, v:'classe' }, { l:'Toutes les classes (CI → CM2) — ' + RESUME_ALL_BUNDLE_PRICE_LABEL, v:'all' } ]; },
+      resolve: function(q){ var t = norm(q); if(/^all$|toutes les classes|ci cm2/.test(t)) return 'all'; if(/classe|matiere/.test(t)) return 'classe'; if(/tout/.test(t)) return 'all'; return null; } },
     { k:'zclasse', skip: function(){ return !payIs('resumes') || T.data.ztier === 'all'; }, q:'Pour quelle **classe** ?', choices:CLASSES },
     { k:'zmatiere', skip: function(){ return !payIs('resumes') || T.data.ztier !== 'matiere'; }, q:'Quelle **matière** ?',
       noMatch:'Je n’ai pas trouvé cette matière dans les résumés de cette classe. Choisis ci-dessous.',

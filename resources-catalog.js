@@ -11,6 +11,7 @@
    1er téléchargement offert, paiement à partir du 2e (voir downloadResource). */
 (function(){
   const NIVEAUX = {
+    maternelle:{ suffix:'maternelle', label:'Maternelle', classes:['MATERNELLE'] },
     ci:       { suffix: 'ci',      label: 'CI',      classes: ['CI'] },
     cp:       { suffix: 'cp',      label: 'CP',      classes: ['CP'] },
     'ce1-cm2':{ suffix: 'ce1-cm2', label: 'CE1-CM2', classes: ['CE1','CE2','CM1','CM2'] },
@@ -20,15 +21,19 @@
     cm2:      { suffix: 'cm2',     label: 'CM2',     classes: ['CM2'] }
   };
   const N_CE_CM = ['ce1-cm2','ce1','ce2','cm1','cm2'];
-  const N_CI_CM = ['ci','cp'].concat(N_CE_CM);          // + CI et CP (Projet de planification, Schéma / Support)
-  const N_PAR_CLASSE = ['ci','cp','ce1','ce2','cm1','cm2']; // une ressource par classe (Emploi du temps, Fournitures)
+  const N_CI_CM = ['ci','cp'].concat(N_CE_CM);          // Projet de planification, Schéma / Support
+  const N_PAR_CLASSE = ['ci','cp','ce1','ce2','cm1','cm2']; // Fournitures
+  const N_TOUS = ['maternelle'].concat(N_PAR_CLASSE);       // Maternelle → CM2
+  const N_TOUS_CM = ['maternelle','ci','cp'].concat(N_CE_CM); // idem + document commun CE1-CM2 (déjà déposé)
   const GROUPES = [
-    { group: 'exercices',            prefix: 'exercices-structuraux', title: 'Exercices structuraux',   niveaux: N_CE_CM },
-    { group: 'calcul-mental',        prefix: 'calcul-mental',         title: 'Calcul mental',           niveaux: N_CE_CM },
+    { group: 'planification-mensuelle', prefix: 'planification-mensuelle', title: 'Planification mensuelle', niveaux: N_TOUS },
+    { group: 'emploi-du-temps',      prefix: 'emploi-du-temps',       title: 'Emploi du temps',         niveaux: N_TOUS },
+    { group: 'calcul-mental',        prefix: 'calcul-mental',         title: 'Calcul mental',           niveaux: N_TOUS_CM },
+    { group: 'exercices',            prefix: 'exercices-structuraux', title: 'Exercices structuraux',   niveaux: N_TOUS_CM },
+    { group: 'images',               prefix: 'images',                title: 'Images',                  niveaux: N_TOUS },
     { group: 'concretisation',       prefix: 'concretisation',        title: 'Concrétisation',          niveaux: N_CE_CM },
     { group: 'projet-planification', prefix: 'projet-planification',  title: 'Projet de planification', niveaux: N_CI_CM },
     { group: 'schema-support',       prefix: 'schema-support',        title: 'Schéma / Support',        niveaux: N_CI_CM },
-    { group: 'emploi-du-temps',      prefix: 'emploi-du-temps',       title: 'Emploi du temps',         niveaux: N_PAR_CLASSE },
     { group: 'fournitures-scolaires',prefix: 'fournitures-scolaires', title: 'Fournitures scolaires',   niveaux: N_PAR_CLASSE }
   ];
   const catalog = [];

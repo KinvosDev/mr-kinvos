@@ -691,47 +691,37 @@ async function renderLibraryTab(box){
   const resBody = `
     <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 8px;">Dans Mr KINVOS : onglet <b>Ressources</b> › la carte du type › le niveau.</p>
     <label style="font-size:13px;">1. Type de ressource</label>
-    <select id="libResGroup" ${LIB_INP} onchange="libResGroupChange()">${Object.keys(groups).map(g => `<option value="${g}">${escapeHtml(groups[g].label)}</option>`).join('')}</select>
+    <select id="libResGroup" ${LIB_INP} onchange="libResGroupChange()">${Object.keys(groups).filter(g => g !== 'autres').map(g => `<option value="${g}">${escapeHtml(groups[g].label)}</option>`).join('')}<option value="__autres">Autres</option></select>
     <label style="font-size:13px;">2. Niveau</label>
     <select id="libResNiv" ${LIB_INP} onchange="libResWhere()"></select>
+    <input id="libOthTitle" type="text" placeholder="Titre affiché dans Mr KINVOS" ${LIB_INP}>
     <div id="libResWhere" style="font-size:12.5px; background:#F4F6FA; border-radius:10px; padding:10px 12px; margin-bottom:8px; line-height:1.5;"></div>
-    <label style="font-size:13px;">3. Fichier PDF (20 Mo max)</label>
-    <input id="libResFile" type="file" accept="application/pdf" ${LIB_INP}>
-    <label style="font-size:13px;">Fichier .meta.json (facultatif : positions du « Par : » pour inscrire le nom de l'enseignant)</label>
-    <input id="libResMeta" type="file" accept=".json,application/json" ${LIB_INP}>
+    <label style="font-size:13px;">3. Fichiers : PDF et .meta.json ensemble (images acceptées pour le type « Images »)</label>
+    <input id="libResFile" type="file" multiple accept=".pdf,.json,application/pdf,application/json,image/*" ${LIB_INP}>
     <button class="bkBtn" onclick="libUploadResource()" style="width:100%;">📤 Envoyer dans Ressources</button>
     <div id="libResMsg" style="font-size:12.5px; min-height:18px; margin-top:6px;"></div>
     <h3 style="font-size:13px; margin:14px 0 6px;">Ce qui est déjà déposé pour ce type</h3>
-    <div id="libResList"></div>
-    <h3 style="font-size:13px; margin:18px 0 6px;">Carte « Autres » (document libre)</h3>
-    <p style="font-size:12px; color:var(--ink-soft); margin:0 0 6px;">Pour un document qui n'entre dans aucun type ci-dessus : il apparaît dans la carte <b>Autres</b> de l'onglet Ressources, sous le titre que tu donnes.</p>
-    <input id="libOthTitle" type="text" placeholder="Titre affiché dans Mr KINVOS" ${LIB_INP}>
-    <input id="libOthFile" type="file" accept="application/pdf" ${LIB_INP}>
-    <button class="bkBtn" onclick="libUploadOther()" style="width:100%;">📤 Ajouter à « Autres »</button>
-    <div id="libOthMsg" style="font-size:12.5px; min-height:18px; margin-top:6px;"></div>
-    <div id="libOthList" style="margin-top:6px;"></div>`;
+    <div id="libResList"></div>`;
 
   const fpBody = `
     <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 8px;">Dans Mr KINVOS : onglet <b>Fiches prêtes</b> › la classe › la matière.</p>
     <label style="font-size:13px;">1. Classe</label>
-    <select id="libFpClasse" ${LIB_INP} onchange="libFpClasseChange()">${Object.keys(cat).map(c => `<option>${escapeHtml(c)}</option>`).join('')}</select>
+    <select id="libFpClasse" ${LIB_INP} onchange="libFpClasseChange()">${LIB_CLASSES.map(c => `<option>${c}</option>`).join('')}</select>
     <label style="font-size:13px;">2. Matière</label>
     <select id="libFpMat" ${LIB_INP} onchange="libFpWhere()"></select>
     <div id="libFpWhere" style="font-size:12.5px; background:#F4F6FA; border-radius:10px; padding:10px 12px; margin-bottom:8px; line-height:1.5;"></div>
-    <label style="font-size:13px;">3. PDF de la matière (60 Mo max)</label>
-    <input id="libFpFile" type="file" accept="application/pdf" ${LIB_INP}>
-    <label style="font-size:13px;">Fichier .meta.json de la matière (conseillé : sans lui, le nom de l'enseignant ne peut pas être placé)</label>
-    <input id="libFpMeta" type="file" accept=".json,application/json" ${LIB_INP}>
+    <label style="font-size:13px;">3. Fichiers : PDF et .meta.json ensemble (60 Mo max)</label>
+    <input id="libFpFile" type="file" multiple accept=".pdf,.json,application/pdf,application/json" ${LIB_INP}>
     <button class="bkBtn" onclick="libUploadReady()" style="width:100%;">📤 Envoyer dans Fiches prêtes</button>
     <div id="libFpMsg" style="font-size:12.5px; min-height:18px; margin-top:6px;"></div>
     <h3 style="font-size:13px; margin:14px 0 6px;">État de la classe choisie</h3>
     <div id="libFpList"></div>
-    <p style="font-size:12px; color:var(--ink-soft); margin:12px 0 0;">Beaucoup de fichiers d'un coup ? <a href="admin-upload-readyfiche-pdfs.html">Dépôt groupé des PDF</a> · <a href="admin-upload-readyfiche-word.html">Dépôt des versions Word</a></p>`;
+    <p style="font-size:12px; color:var(--ink-soft); margin:12px 0 0;">Beaucoup de fichiers d'un coup ? <a href="admin-upload-readyfiche-pdfs.html">Dépôt groupé des PDF</a> (Maternelle comprise) · <a href="admin-upload-readyfiche-word.html">Dépôt des versions Word</a></p>`;
 
   const resumeBody = `
     <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 10px; line-height:1.5;">Les résumés ne passent pas par un PDF : ils sont écrits (texte + images) dans l'onglet « Résumés de cours », et s'affichent dans l'onglet <b>Résumés</b> de Mr KINVOS. Ils restent <b>à débloquer</b> : l'enseignant les paie à part, par classe.</p>
     <button class="bkBtn" onclick="switchTab('resumes')" style="width:100%; margin-bottom:12px;">📘 Ouvrir « Résumés de cours »</button>
-    <h3 style="font-size:13px; margin:0 0 4px;">Prix de déblocage (par classe)</h3>
+    <h3 style="font-size:13px; margin:0 0 4px;">Prix de déblocage</h3>
     <p style="font-size:12px; color:var(--ink-soft); margin:0 0 8px;">Une fois la classe débloquée, le téléchargement est gratuit. 0 = gratuit.</p>
     <div id="libPrices" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">Chargement…</div>
     <button class="bkBtn" onclick="saveLibPrices()" style="width:100%; margin-top:6px;">Enregistrer les prix</button>
@@ -742,32 +732,73 @@ async function renderLibraryTab(box){
     + libSection('#1E9E5A', '📄', 'Fiches prêtes', fpBody)
     + libSection('#E8892B', '📘', 'Résumés de cours (à débloquer)', resumeBody);
 
-  libResGroupChange(); libFpClasseChange(); libLoadOthers();
+  libResGroupChange(); libFpClasseChange();
   try{
     const r = await apiPost('admin-resume-prices', {});
-    document.getElementById('libPrices').innerHTML = LIB_CLASSES.map(c => `<label style="font-size:13px;">${c}<input type="number" min="0" id="libP_${c}" value="${r.prices[c]}" ${LIB_INP}></label>`).join('');
+    document.getElementById('libPrices').innerHTML = LIB_CLASSES.map(c => `<label style="font-size:13px;">${c}<input type="number" min="0" id="libP_${c}" value="${r.prices[c]}" ${LIB_INP}></label>`).join('')
+      + `<label style="font-size:13px; grid-column:1 / -1;"><b>Toutes les classes</b> (100 F minimum)<input type="number" min="100" id="libP_ALL" value="${r.prices.ALL}" ${LIB_INP}></label>`;
   }catch(e){ const el = document.getElementById('libPrices'); if(el) el.textContent = e.message; }
 }
 
 /* ----- Ressources ----- */
 function libResEntries(){ const g = document.getElementById('libResGroup').value; return (window.RESOURCES_CATALOG || []).filter(r => r.group === g); }
+const LIB_NIVEAUX = ['Maternelle','CI','CP','CE1','CE2','CM1','CM2'];
+const libIsOther = () => document.getElementById('libResGroup').value === '__autres';
 function libResGroupChange(){
   const sel = document.getElementById('libResNiv'); if(!sel) return;
-  sel.innerHTML = libResEntries().map(r => `<option value="${r.id}">${escapeHtml(r.niveau)}</option>`).join('');
+  const other = libIsOther();
+  document.getElementById('libOthTitle').style.display = other ? '' : 'none';
+  sel.innerHTML = other ? LIB_NIVEAUX.map(n => `<option value="${n}">${n}</option>`).join('')
+    : libResEntries().map(r => `<option value="${r.id}">${escapeHtml(r.niveau)}</option>`).join('');
   libResWhere(); libResList();
 }
 function libResWhere(){
   const id = (document.getElementById('libResNiv') || {}).value; const el = document.getElementById('libResWhere'); if(!el) return;
+  if(libIsOther()){ el.innerHTML = '📍 Apparaîtra dans Mr KINVOS : <b>Ressources › Autres</b>, sous votre titre suivi du niveau. Téléchargement libre.'; return; }
   const e = (window.RESOURCES_CATALOG || []).find(r => r.id === id); if(!e){ el.textContent = ''; return; }
   const done = libDeposited.resource.has(`resource-pdfs/${id}.pdf`);
   el.innerHTML = `📍 Apparaîtra dans Mr KINVOS : <b>Ressources › ${escapeHtml(window.RESOURCE_GROUPS[e.group].label)} › ${escapeHtml(e.niveau)}</b><br>État : ${libOk(done, 'déjà déposé (un nouvel envoi le remplace)', 'pas encore déposé')}`;
 }
 function libResList(){
   const el = document.getElementById('libResList'); if(!el) return;
+  if(libIsOther()){ el.innerHTML = '<div id="libOthList">Chargement…</div>'; libLoadOthers(); return; }
   el.innerHTML = libResEntries().map(r => {
     const key = `resource-pdfs/${r.id}.pdf`, done = libDeposited.resource.has(key);
     return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; padding:6px 0; border-bottom:1px solid #eef0f5;"><span>${escapeHtml(r.title)}</span><span>${libOk(done, 'déposé', 'manquant')}${done ? ` <button class="small danger" onclick="libDel('${key}')">🗑</button>` : ''}</span></div>`;
   }).join('');
+}
+/* Un seul champ de fichiers : on reconnaît chaque fichier à son nom (PDF, .meta.json, .titles.json, images). */
+function libSortFiles(inputId){
+  const out = { pdf:null, meta:null, titles:null, images:[] };
+  for(const f of Array.from(document.getElementById(inputId).files)){
+    const n = f.name.toLowerCase();
+    if(f.type.startsWith('image/')){ out.images.push(f); continue; }
+    const kind = n.endsWith('.pdf') ? 'pdf' : n.endsWith('.titles.json') ? 'titles' : n.endsWith('.json') ? 'meta' : '';
+    if(!kind) throw new Error('Fichier non reconnu : ' + f.name);
+    if(out[kind]) throw new Error('Deux fichiers du même genre : ' + f.name + '. Un seul document à la fois.');
+    out[kind] = f;
+  }
+  return out;
+}
+async function libImagesToPdf(files){
+  await libLoadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js', () => window.PDFLib);
+  if(!window.PDFLib) throw new Error('Outil PDF non chargé (vérifiez la connexion).');
+  const doc = await PDFLib.PDFDocument.create();
+  for(const f of files){
+    const url = URL.createObjectURL(f);
+    try{
+      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('Image illisible : ' + f.name)); i.src = url; });
+      const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
+      const pic = await doc.embedJpg(await blob.arrayBuffer());
+      const land = c.width > c.height, W = land ? 841.89 : 595.28, H = land ? 595.28 : 841.89;
+      const z = Math.min((W - 40) / c.width, (H - 40) / c.height);
+      doc.addPage([W, H]).drawImage(pic, { x:(W - c.width * z) / 2, y:(H - c.height * z) / 2, width:c.width * z, height:c.height * z });
+    } finally { URL.revokeObjectURL(url); }
+  }
+  return new File([await doc.save()], 'images.pdf', { type:'application/pdf' });
 }
 async function libPost(path, fields){
   const fd = new FormData(); fd.append('token', token);
@@ -779,14 +810,29 @@ async function libPost(path, fields){
 }
 function libMsg(id, ok, text){ const m = document.getElementById(id); if(!m) return; m.style.color = ok ? '#0a7a3b' : '#c0392b'; m.textContent = text; }
 async function libUploadResource(){
-  const id = document.getElementById('libResNiv').value, f = document.getElementById('libResFile').files[0], mf = document.getElementById('libResMeta').files[0];
-  if(!f && !mf) return libMsg('libResMsg', false, 'Choisis au moins un PDF.');
-  const m = document.getElementById('libResMsg'); m.style.color = ''; m.textContent = 'Envoi en cours…';
+  const sel = document.getElementById('libResNiv').value, group = document.getElementById('libResGroup').value;
+  const m = document.getElementById('libResMsg');
   try{
-    if(f) await libPost('admin-upload-resource-pdf', { id, kind:'pdf', file:f });
-    if(mf) await libPost('admin-upload-resource-pdf', { id, kind:'meta', file:mf });
-    libMsg('libResMsg', true, '✅ Envoyé : ' + id);
-    document.getElementById('libResFile').value = ''; document.getElementById('libResMeta').value = '';
+    const f = libSortFiles('libResFile');
+    if(f.titles) throw new Error('Le fichier .titles.json concerne seulement les fiches prêtes.');
+    if(f.images.length){
+      if(group !== 'images' && group !== '__autres') throw new Error('Les images vont dans le type « Images » ou « Autres ».');
+      if(f.pdf) throw new Error('Choisissez soit un PDF, soit des images.');
+      f.pdf = await libImagesToPdf(f.images);
+    }
+    if(!f.pdf && !f.meta) throw new Error('Choisis au moins un PDF.');
+    m.style.color = ''; m.textContent = 'Envoi en cours…';
+    if(libIsOther()){
+      const t = document.getElementById('libOthTitle').value.trim();
+      if(!t || !f.pdf) throw new Error('Donne un titre et choisis un PDF.');
+      await libPost('admin-add-custom-resource', { title: t + ' — ' + sel, file:f.pdf });
+      document.getElementById('libOthTitle').value = '';
+    } else {
+      if(f.pdf) await libPost('admin-upload-resource-pdf', { id:sel, kind:'pdf', file:f.pdf });
+      if(f.meta) await libPost('admin-upload-resource-pdf', { id:sel, kind:'meta', file:f.meta });
+    }
+    libMsg('libResMsg', true, '✅ Envoyé' + (f.meta && !libIsOther() ? ' (avec le .meta.json)' : ''));
+    document.getElementById('libResFile').value = '';
     await libRefreshDeposits(); libResWhere(); libResList();
   }catch(e){ libMsg('libResMsg', false, e.message); }
 }
@@ -798,53 +844,49 @@ async function libLoadOthers(){
     el.innerHTML = list.length ? list.map(x => `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; padding:6px 0; border-bottom:1px solid #eef0f5;"><span>${escapeHtml(x.title)}</span><button class="small danger" onclick="libDelOther('${escapeHtml(x.id)}')">🗑</button></div>`).join('') : '<div style="font-size:12.5px; color:var(--ink-soft);">Aucun document dans « Autres ».</div>';
   }catch(e){ el.textContent = e.message; }
 }
-async function libUploadOther(){
-  const t = document.getElementById('libOthTitle').value.trim(), f = document.getElementById('libOthFile').files[0];
-  if(!t || !f) return libMsg('libOthMsg', false, 'Donne un titre et choisis un PDF.');
-  libMsg('libOthMsg', true, 'Envoi en cours…');
-  try{
-    await libPost('admin-add-custom-resource', { title:t, file:f });
-    libMsg('libOthMsg', true, '✅ Ajouté dans « Autres ».');
-    document.getElementById('libOthTitle').value = ''; document.getElementById('libOthFile').value = '';
-    libLoadOthers();
-  }catch(e){ libMsg('libOthMsg', false, e.message); }
-}
 async function libDelOther(id){
   if(!confirm('Supprimer ce document de « Autres » ?')) return;
   try{ await apiPost('admin-delete-custom-resource', { ids:[id] }); libLoadOthers(); }catch(e){ alert(e.message); }
 }
 
 /* ----- Fiches prêtes ----- */
+/* Matières proposées : les 8 du CP au CM2 ; le CI garde ses matières par période (celles que l'application affiche). */
+const LIB_FP_MATIERES = [['francais1','FRANÇAIS 1'],['francais2','FRANÇAIS 2'],['francais3','FRANÇAIS 3'],['mathematique','MATHÉMATIQUE'],['est','EST'],['educationSociale','ES'],['eps','EPS'],['educationArtistique','EA']];
+function libFpMatieres(c){
+  const cat = (window.READY_CATALOGUE || {})[c] || {};
+  if(c === 'CI') return Object.keys(cat).map(k => [k, cat[k].matiereLabel || k]);
+  return LIB_FP_MATIERES;
+}
 function libFpClasseChange(){
-  const c = (document.getElementById('libFpClasse') || {}).value; const cat = (window.READY_CATALOGUE || {})[c] || {};
+  const c = (document.getElementById('libFpClasse') || {}).value;
   const sel = document.getElementById('libFpMat'); if(!sel) return;
-  sel.innerHTML = Object.keys(cat).map(k => `<option value="${escapeHtml(k)}">${escapeHtml(cat[k].matiereLabel || k)}</option>`).join('');
+  sel.innerHTML = libFpMatieres(c).map(([k, l]) => `<option value="${escapeHtml(k)}">${escapeHtml(l)}</option>`).join('');
   libFpWhere(); libFpList();
 }
 function libFpWhere(){
   const c = document.getElementById('libFpClasse').value, m = document.getElementById('libFpMat').value, el = document.getElementById('libFpWhere'); if(!el) return;
-  const e = ((window.READY_CATALOGUE || {})[c] || {})[m]; if(!e){ el.textContent = ''; return; }
+  const x = libFpMatieres(c).find(p => p[0] === m); if(!x){ el.textContent = ''; return; }
+  const e = { matiereLabel: x[1], count: (((window.READY_CATALOGUE || {})[c] || {})[m] || {}).count };
   const done = libDeposited.readyfiche.has(`readyfiche-pdfs/${c}/${m}.pdf`);
   el.innerHTML = `📍 Apparaîtra dans Mr KINVOS : <b>Fiches prêtes › ${escapeHtml(c)} › ${escapeHtml(e.matiereLabel || m)}</b> (${e.count || '?'} fiches)<br>État : ${libOk(done, 'PDF déjà déposé (un nouvel envoi le remplace)', 'PDF pas encore déposé')}`;
 }
 function libFpList(){
   const c = document.getElementById('libFpClasse').value, el = document.getElementById('libFpList'); if(!el) return;
-  const cat = (window.READY_CATALOGUE || {})[c] || {};
-  el.innerHTML = Object.keys(cat).map(k => {
+  el.innerHTML = libFpMatieres(c).map(([k, label]) => {
     const key = `readyfiche-pdfs/${c}/${k}.pdf`, done = libDeposited.readyfiche.has(key);
-    return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12.5px; padding:6px 0; border-bottom:1px solid #eef0f5;"><span>${escapeHtml(cat[k].matiereLabel || k)}</span><span style="white-space:nowrap;">${libOk(done, 'déposé', 'manquant')}${done ? ` <button class="small danger" onclick="libDel('${key}')">🗑</button>` : ''}</span></div>`;
+    return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12.5px; padding:6px 0; border-bottom:1px solid #eef0f5;"><span>${escapeHtml(label)}</span><span style="white-space:nowrap;">${libOk(done, 'déposé', 'manquant')}${done ? ` <button class="small danger" onclick="libDel('${key}')">🗑</button>` : ''}</span></div>`;
   }).join('') || '<div style="font-size:12.5px; color:var(--ink-soft);">Aucune matière pour cette classe.</div>';
 }
 async function libUploadReady(){
   const classe = document.getElementById('libFpClasse').value, matiere = document.getElementById('libFpMat').value;
-  const f = document.getElementById('libFpFile').files[0], mf = document.getElementById('libFpMeta').files[0];
-  if(!f && !mf) return libMsg('libFpMsg', false, 'Choisis au moins le PDF.');
-  libMsg('libFpMsg', true, 'Envoi en cours… (un gros PDF peut prendre du temps)');
   try{
-    if(f) await libPost('admin-upload-readyfiche-pdf', { classe, matiere, kind:'pdf', file:f });
-    if(mf) await libPost('admin-upload-readyfiche-pdf', { classe, matiere, kind:'meta', file:mf });
-    libMsg('libFpMsg', true, `✅ Envoyé : ${classe} / ${matiere}`);
-    document.getElementById('libFpFile').value = ''; document.getElementById('libFpMeta').value = '';
+    const f = libSortFiles('libFpFile');
+    if(f.images.length) throw new Error('Les fiches prêtes se déposent en PDF.');
+    if(!f.pdf && !f.meta && !f.titles) throw new Error('Choisis au moins le PDF.');
+    libMsg('libFpMsg', true, 'Envoi en cours… (un gros PDF peut prendre du temps)');
+    for(const kind of ['pdf','meta','titles']) if(f[kind]) await libPost('admin-upload-readyfiche-pdf', { classe, matiere, kind, file:f[kind] });
+    libMsg('libFpMsg', true, `✅ Envoyé : ${classe} / ${matiere}` + (f.meta ? ' (avec le .meta.json)' : ''));
+    document.getElementById('libFpFile').value = '';
     await libRefreshDeposits(); libFpWhere(); libFpList();
   }catch(e){ libMsg('libFpMsg', false, e.message); }
 }
@@ -860,6 +902,8 @@ async function libDel(key){
 }
 async function saveLibPrices(){
   const prices = {}; LIB_CLASSES.forEach(c => prices[c] = Number(document.getElementById('libP_'+c).value));
+  prices.ALL = Number(document.getElementById('libP_ALL').value);
+  if(!(prices.ALL >= 100)) return libMsg('libPMsg', false, '« Toutes les classes » : 100 F minimum.');
   try{ await apiPost('admin-resume-prices', { prices }); libMsg('libPMsg', true, '✅ Prix enregistrés'); }
   catch(e){ libMsg('libPMsg', false, e.message); }
 }
