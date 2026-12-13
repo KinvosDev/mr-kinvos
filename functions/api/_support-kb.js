@@ -77,7 +77,7 @@ LISTE DE LA CLASSE (menu > Liste de la classe) : liste alphabétique des élève
 
 STATISTIQUES DE CLASSE (menu > Statistiques de classe) : saisir les statistiques d'évaluation et de fin de mois ; les pourcentages sont calculés et la fiche PDF est prête à signer.
 
-RÉSUMÉS DE COURS (onglet Résumés) : résumés par classe et par matière, du CI au CM2. La lecture et la copie sont libres. En PDF : 2 résumés différents gratuits par matière (re-télécharger l'un des 2 reste gratuit) ; à partir du 3e, acheter la matière (500 FCFA). Téléchargement d'une matière complète : le premier est offert pour chaque matière, ensuite payant. Prix : une matière 500 FCFA, toutes les matières d'une classe 1 500 FCFA, toutes les classes 5 200 FCFA. L'équipe peut changer ces règles (tout payant ou tout gratuit) : le message à l'écran fait foi. Les résumés payés se retrouvent dans « Mes achats ».
+RÉSUMÉS DE COURS (onglet Résumés) : un seul écran (classe, matière, puis chaque résumé avec « Lire » et « Télécharger »). Sans déblocage payé, les résumés sont en lecture seule. Débloquer une classe : 1 000 FCFA ; toutes les classes : 4 000 FCFA. Il faut un compte pour télécharger. Les achats se retrouvent dans « Mes achats ».
 
 RESSOURCES DIDACTIQUES (onglet Ressources) : exercices structuraux, calcul mental, concrétisation, projet de planification, schémas et supports, emploi du temps, fournitures scolaires, en PDF du CI au CM2. Dans chaque type de ressource, 1 niveau est gratuit (5 pour un ambassadeur) ; un autre niveau coûte 500 FCFA, tous les niveaux du type 1 500 FCFA.
 

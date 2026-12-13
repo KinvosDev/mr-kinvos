@@ -497,8 +497,8 @@ export async function setHiddenClasse(db, classe, hidden) {
 /* ---------- Résumés : téléchargement gratuit limité + achat d'une matière complète ---------- */
 
 export const RESUME_BUNDLE_PRICE = 500;        // FCFA, une matière complète
-export const RESUME_CLASSE_BUNDLE_PRICE = 1500; // FCFA, toutes les matières d'une classe (19/10/2026 : 3 000 → 1 500)
-export const RESUME_ALL_BUNDLE_PRICE = 5200;    // FCFA, toutes les classes (CI à CM2) (19/10/2026 : 8 000 → 5 200)
+export const RESUME_CLASSE_BUNDLE_PRICE = 1000; // FCFA, toutes les matières d'une classe (19/10/2026 : 3 000 → 1 500)
+export const RESUME_ALL_BUNDLE_PRICE = 4000;    // FCFA, toutes les classes (CI à CM2) (19/10/2026 : 8 000 → 5 200)
 export const RESUME_FREE_DOWNLOAD_LIMIT = 5;
 export const RESUME_FREE_DOWNLOAD_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -1047,7 +1047,7 @@ export const DEM_FREE_COUNT = 4;
 export const DEM_ALL_PRICE = 1500;
 export const DEM_ALL_RESOURCE_ID = 'demarches-all';
 export const RESOURCE_GROUP_PREFIXES = ['exercices-structuraux', 'calcul-mental', 'concretisation', 'projet-planification',
-  'schema-support', 'emploi-du-temps', 'fournitures-scolaires'];
+  'schema-support', 'emploi-du-temps', 'fournitures-scolaires', 'planification-mensuelle', 'images'];
 export function resourceGroupOf(id) {
   const s = String(id || '');
   return RESOURCE_GROUP_PREFIXES.find(g => s.startsWith(g + '-')) || '';
@@ -1451,6 +1451,8 @@ export async function getResumeClassPrices(db) {
     const n = v ? Number(v[c]) : NaN;
     out[c] = Number.isFinite(n) && n >= 0 ? Math.round(n) : RESUME_CLASSE_BUNDLE_PRICE;
   }
+  const all = v ? Number(v.ALL) : NaN;   // « toutes les classes »
+  out.ALL = Number.isFinite(all) && all >= 100 ? Math.round(all) : RESUME_ALL_BUNDLE_PRICE;
   return out;
 }
 export async function setResumeClassPrices(db, value) {
@@ -1459,6 +1461,8 @@ export async function setResumeClassPrices(db, value) {
     const n = Number(value && value[c]);
     if (Number.isFinite(n) && n >= 0) cur[c] = Math.round(n);
   }
+  const all = Number(value && value.ALL);
+  if (Number.isFinite(all) && all >= 100) cur.ALL = Math.round(all);
   await setSetting(db, 'resume_class_prices', cur);
   return cur;
 }

@@ -24,8 +24,6 @@ import {
    Niveaux de compte (novembre 2026) : un compte connecté (hors ambassadeur) dispose en plus du nombre de
    téléchargements de ressources (« ressourcesDl ») et de matières de résumés (« resumesDl ») inclus dans son niveau
    (réglé par l'admin) : ils s'appliquent AVANT de demander un paiement, même en politique « payant ». */
-const RESUME_FREE_PER_MATIERE = 2;
-
 export async function onRequestPost(context) {
   const { request, env } = context;
   const db = env.FPB_DB;
@@ -97,46 +95,17 @@ export async function onRequestPost(context) {
     const [classe, matiere] = (kind === 'matiere' || kind === 'resume') ? cleanRef.split('::') : kind === 'classe' ? [cleanRef, '*'] : ['*', '*'];
     if (hasResumePurchase(purchases, classe, matiere)) return json({ ok: true, free: false, purchased: true });
 
-    if (kind === 'resume') {
-      const resumeId = cleanRef.split('::')[2];
-      if (!classe || !matiere || !resumeId) return json({ ok: false, reason: 'invalid' }, 400);
-      if (paidOnly) return json({ ok: false, reason: 'payment_required', paidOnly: true });
-      const mKey = classe + '::' + matiere;
-      // Déjà l'un des résumés gratuits de cette matière : reste téléchargeable.
-      if (await getUsage(db, owner, 'resume-one', cleanRef)) return json({ ok: true, free: true });
-      const used = await getUsage(db, owner, 'resume-one-count', mKey);
-      if (used < RESUME_FREE_PER_MATIERE) {
-        await incUsage(db, owner, 'resume-one', cleanRef);
-        await incUsage(db, owner, 'resume-one-count', mKey);
-        return json({ ok: true, free: true, freeLeft: RESUME_FREE_PER_MATIERE - used - 1 });
-      }
-      return json({ ok: false, reason: 'payment_required', classe, matiere });
-    }
-
-    if (paidOnly) {
-      if (kind === 'matiere' && await tierGrant('resumesDl', () => addResumePurchase(db, owner, classe, matiere, 'tier'))) {
-        return json({ ok: true, free: false, tier: true });
-      }
-      return json({ ok: false, reason: 'payment_required', paidOnly: true });
-    }
+    // Résumés (13/12/2026) : sans déblocage payé, lecture seule (aucun téléchargement gratuit).
+    if (kind === 'resume' || kind === 'matiere') return json({ ok: false, reason: 'payment_required', classe, matiere });
 
     // Ambassadeur : UNE seule classe entière gratuite. Elle est enregistrée comme achat (classe, '*') pour que
     // la classe reste téléchargeable ensuite ; toutes les autres classes, et « toutes les classes », sont payantes.
-    if (ambassador && kind === 'classe') {
+    if (ambassador && !paidOnly && kind === 'classe') {
       const used = await getUsage(db, owner, 'resume-class-free', '*');
       if (used < RESUME_AMBASSADOR_FREE_CLASSES) {
         await incUsage(db, owner, 'resume-class-free', '*');
         await addResumePurchase(db, owner, classe, '*', 'ambassadeur-free');
         return json({ ok: true, free: true, freeLeft: RESUME_AMBASSADOR_FREE_CLASSES - used - 1 });
-      }
-    }
-    if (kind === 'matiere') {
-      if (!(await getUsage(db, owner, 'matiere', cleanRef)) && !(await hasFirstDownload(db, owner, 'matiere', cleanRef))) {
-        await incUsage(db, owner, 'matiere', cleanRef);
-        return json({ ok: true, free: true });
-      }
-      if (await tierGrant('resumesDl', () => addResumePurchase(db, owner, classe, matiere, 'tier'))) {
-        return json({ ok: true, free: false, tier: true });
       }
     }
     return json({ ok: false, reason: 'payment_required' });
