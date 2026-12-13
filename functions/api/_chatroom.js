@@ -8,7 +8,8 @@ export const KEEP_PER_ROOM = 1500;
 let ready = false;
 export async function ensureChatTables(db) {
   if (ready) return;
-  await db.prepare(`CREATE TABLE IF NOT EXISTS mk_msgs (
+  const st = [];   // toutes les créations de tables partent en UNE seule requête (avant : une trentaine, l'une après l'autre)
+  st.push(db.prepare(`CREATE TABLE IF NOT EXISTS mk_msgs (
     id      INTEGER PRIMARY KEY AUTOINCREMENT,
     room    TEXT NOT NULL,
     phone   TEXT NOT NULL,
@@ -18,55 +19,68 @@ export async function ensureChatTables(db) {
     ts      INTEGER NOT NULL,
     k       TEXT NOT NULL DEFAULT '',
     deleted INTEGER NOT NULL DEFAULT 0
-  )`).run();
-  await db.prepare('CREATE INDEX IF NOT EXISTS mk_msgs_room ON mk_msgs (room, id)').run();
-  await db.prepare('CREATE INDEX IF NOT EXISTS mk_msgs_k ON mk_msgs (room, phone, k)').run();
-  await db.prepare('CREATE TABLE IF NOT EXISTS mk_reads (who TEXT NOT NULL, room TEXT NOT NULL, last_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (who, room))').run();
-  await db.prepare('CREATE TABLE IF NOT EXISTS mk_members (phone TEXT PRIMARY KEY, ts INTEGER NOT NULL)').run();
-  await db.prepare('CREATE TABLE IF NOT EXISTS mk_mutes (phone TEXT PRIMARY KEY, ts INTEGER NOT NULL)').run();
+  )`));
+  st.push(db.prepare('CREATE INDEX IF NOT EXISTS mk_msgs_room ON mk_msgs (room, id)'));
+  st.push(db.prepare('CREATE INDEX IF NOT EXISTS mk_msgs_k ON mk_msgs (room, phone, k)'));
+  st.push(db.prepare('CREATE TABLE IF NOT EXISTS mk_reads (who TEXT NOT NULL, room TEXT NOT NULL, last_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (who, room))'));
+  st.push(db.prepare('CREATE TABLE IF NOT EXISTS mk_members (phone TEXT PRIMARY KEY, ts INTEGER NOT NULL)'));
+  st.push(db.prepare('CREATE TABLE IF NOT EXISTS mk_mutes (phone TEXT PRIMARY KEY, ts INTEGER NOT NULL)'));
   // présence : dernière activité de chaque enseignant dans l'application (statut « en ligne » / « actif il y a … »)
-  await db.prepare('CREATE TABLE IF NOT EXISTS mk_presence (phone TEXT PRIMARY KEY, ts INTEGER NOT NULL)').run();
-  try { await db.prepare('ALTER TABLE mk_presence ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* déjà présente */ }
+  st.push(db.prepare('CREATE TABLE IF NOT EXISTS mk_presence (phone TEXT PRIMARY KEY, ts INTEGER NOT NULL)'));
   // « est en train d'écrire… » : dernière frappe par salon et par compte
-  await db.prepare('CREATE TABLE IF NOT EXISTS mk_typing (room TEXT NOT NULL, phone TEXT NOT NULL, name TEXT NOT NULL DEFAULT \'\', ts INTEGER NOT NULL, PRIMARY KEY (room, phone))').run();
+  st.push(db.prepare('CREATE TABLE IF NOT EXISTS mk_typing (room TEXT NOT NULL, phone TEXT NOT NULL, name TEXT NOT NULL DEFAULT \'\', ts INTEGER NOT NULL, PRIMARY KEY (room, phone))'));
   // identifiant public du compte (MK-XXXXXX) : donné par le système, modifiable uniquement par l'administrateur
-  try { await db.prepare('ALTER TABLE users ADD COLUMN mk_id TEXT').run(); } catch (e) { /* déjà présente */ }
-  try { await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS users_mk_id ON users (mk_id)').run(); } catch (e) { /* ignoré */ }
   // contacts : « uid » a ajouté « other » (identifiants MK-…) ; la discussion privée est ensuite visible des deux côtés
-  await db.prepare('CREATE TABLE IF NOT EXISTS mk_contacts (uid TEXT NOT NULL, other TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (uid, other))').run();
+  st.push(db.prepare('CREATE TABLE IF NOT EXISTS mk_contacts (uid TEXT NOT NULL, other TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (uid, other))'));
   // sondages : un vote par compte et par sondage (le sondage est un message de kind « poll »)
-  await db.prepare('CREATE TABLE IF NOT EXISTS mk_votes (msg_id INTEGER NOT NULL, phone TEXT NOT NULL, opt INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (msg_id, phone))').run();
+  st.push(db.prepare('CREATE TABLE IF NOT EXISTS mk_votes (msg_id INTEGER NOT NULL, phone TEXT NOT NULL, opt INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (msg_id, phone))'));
   // Colonnes ajoutées après coup (photo / vocal / message épinglé) : chaque ALTER échoue sans gravité si la colonne existe déjà.
-  for (const ddl of [
-    "ALTER TABLE mk_msgs ADD COLUMN kind TEXT NOT NULL DEFAULT 'text'",
-    "ALTER TABLE mk_msgs ADD COLUMN media TEXT NOT NULL DEFAULT ''",
-    "ALTER TABLE mk_msgs ADD COLUMN dur INTEGER NOT NULL DEFAULT 0",
-    "ALTER TABLE mk_msgs ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0",
-    // réponse à un message (décembre 2026) : id du message cité + copie de son auteur et d'un extrait de son contenu
-    "ALTER TABLE mk_msgs ADD COLUMN reply_id INTEGER NOT NULL DEFAULT 0",
-    "ALTER TABLE mk_msgs ADD COLUMN reply_name TEXT NOT NULL DEFAULT ''",
-    "ALTER TABLE mk_msgs ADD COLUMN reply_text TEXT NOT NULL DEFAULT ''",
-    // blocage temporaire du groupe (décembre 2026) : date de fin en ms, 0 = sans limite
-    "ALTER TABLE mk_mutes ADD COLUMN until INTEGER NOT NULL DEFAULT 0"
-  ]) { try { await db.prepare(ddl).run(); } catch (e) { /* déjà présente */ } }
-  await db.prepare('CREATE TABLE IF NOT EXISTS mk_media (id TEXT PRIMARY KEY, phone TEXT NOT NULL, kind TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL DEFAULT 0, ts INTEGER NOT NULL)').run();
+  st.push(db.prepare('CREATE TABLE IF NOT EXISTS mk_media (id TEXT PRIMARY KEY, phone TEXT NOT NULL, kind TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL DEFAULT 0, ts INTEGER NOT NULL)'));
+  st.push(db.prepare('CREATE INDEX IF NOT EXISTS mk_msgs_phone ON mk_msgs (phone, ts)'));   // limite d'envoi par minute : plus de parcours complet de la table
+  await db.batch(st);
+  // colonnes ajoutées après coup : on ne lance un ALTER que pour celles qui manquent vraiment
+  const cols = async t => new Set(((await db.prepare('PRAGMA table_info(' + t + ')').all()).results || []).map(r => r.name));
+  const [cMsgs, cPres, cUsers, cMutes] = await Promise.all([cols('mk_msgs'), cols('mk_presence'), cols('users'), cols('mk_mutes')]);
+  const want = [
+    [cPres, 'hidden', 'ALTER TABLE mk_presence ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0'],
+    [cUsers, 'mk_id', 'ALTER TABLE users ADD COLUMN mk_id TEXT'],
+    [cMsgs, 'kind', "ALTER TABLE mk_msgs ADD COLUMN kind TEXT NOT NULL DEFAULT 'text'"],
+    [cMsgs, 'media', "ALTER TABLE mk_msgs ADD COLUMN media TEXT NOT NULL DEFAULT ''"],
+    [cMsgs, 'dur', 'ALTER TABLE mk_msgs ADD COLUMN dur INTEGER NOT NULL DEFAULT 0'],
+    [cMsgs, 'pinned', 'ALTER TABLE mk_msgs ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0'],
+    [cMsgs, 'reply_id', 'ALTER TABLE mk_msgs ADD COLUMN reply_id INTEGER NOT NULL DEFAULT 0'],
+    [cMsgs, 'reply_name', "ALTER TABLE mk_msgs ADD COLUMN reply_name TEXT NOT NULL DEFAULT ''"],
+    [cMsgs, 'reply_text', "ALTER TABLE mk_msgs ADD COLUMN reply_text TEXT NOT NULL DEFAULT ''"],
+    [cMutes, 'until', 'ALTER TABLE mk_mutes ADD COLUMN until INTEGER NOT NULL DEFAULT 0'],
+    [cMsgs, 'edited', 'ALTER TABLE mk_msgs ADD COLUMN edited INTEGER NOT NULL DEFAULT 0'],     // message modifié (date de la modification, 0 = jamais)
+    [cMsgs, 'exp', 'ALTER TABLE mk_msgs ADD COLUMN exp INTEGER NOT NULL DEFAULT 0']          // message temporaire : date de disparition (0 = permanent)
+  ];
+  for (const [set, col, ddl] of want) { if (!set.has(col)) { try { await db.prepare(ddl).run(); } catch (e) { /* déjà présente */ } } }
+  try { await db.prepare('CREATE INDEX IF NOT EXISTS mk_msgs_edited ON mk_msgs (room, id) WHERE edited > 0').run(); } catch (e) { /* ignoré */ }
+  try { await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS users_mk_id ON users (mk_id)').run(); } catch (e) { /* ignoré */ }
   ready = true;
 }
 
+
+
 /* Médias : « image » (photo) ou « voice » (message vocal), stockés dans R2 sous chat/<id>. */
 export const MEDIA_MAX = 3 * 1024 * 1024;
+export const MEDIA_MAX_VIDEO = 12 * 1024 * 1024; // courte vidéo (30 s environ)
 export const MEDIA_MAX_VOICE = 8 * 1024 * 1024; // vocal jusqu'à 5 min, même si l'appareil ignore le débit demandé
 export const MEDIA_MIMES = {
   image: ['image/jpeg', 'image/png', 'image/webp'],
   file: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'text/plain', 'text/csv'],
+  video: ['video/mp4', 'video/webm', 'video/quicktime', 'video/3gpp'],
   voice: ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac', 'audio/x-m4a', 'audio/m4a', 'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/3gpp', 'video/mp4', 'video/webm']
 };
 export function cleanMime(m) { return String(m || '').split(';')[0].trim().toLowerCase(); }
 export function mediaKey(id) { return 'chat/' + id; }
 export function previewOf(r) {
+  if (r && (!r.kind || r.kind === 'text') && typeof r.text === 'string' && r.text.indexOf('e2e1:') === 0) return '\uD83D\uDD12 Message chiffré';   // discussion privée chiffrée de bout en bout : le serveur ne lit pas le contenu
   if (r && r.kind === 'poll') return '\uD83D\uDCCA Sondage : ' + (parsePoll(r.text).q || '');
   if (r && r.kind === 'file') return '\uD83D\uDCC4 Document : ' + (r.text || '');
   if (r && r.kind === 'image') return '\uD83D\uDCF7 Photo' + (r.text ? ' : ' + r.text : '');
+  if (r && r.kind === 'video') return '\uD83C\uDFAC Vidéo' + (r.text ? ' : ' + r.text : '');
   if (r && r.kind === 'voice') return '\uD83C\uDFA4 Message vocal';
   return (r && r.text) || '';
 }
@@ -120,13 +134,13 @@ export function blockMessage(until) {
   return "L'administrateur a suspendu ton accès au groupe jusqu'au " + p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + ' à ' + p(d.getUTCHours()) + 'h' + p(d.getUTCMinutes()) + '.';
 }
 
-/* État des sondages récents d'un salon : { id: { counts:[...], total, mine } } (+ votants par option si withVoters). */
+/* État des sondages récents d'un salon : { id: { counts:[...], total, mine } } (+ votants par option si withVoters ; 'public' = noms courts, sans numéro). */
 export async function pollStates(db, room, phone, withVoters) {
   const polls = (await db.prepare("SELECT id, text FROM mk_msgs WHERE room = ? AND kind = 'poll' AND deleted = 0 ORDER BY id DESC LIMIT 30").bind(room).all()).results || [];
   const out = {};
   if (!polls.length) return out;
   const ids = polls.map(p => p.id);
-  const votes = (await db.prepare('SELECT v.msg_id AS msg_id, v.phone AS phone, v.opt AS opt, u.prenom AS prenom, u.nom AS nom FROM mk_votes v LEFT JOIN users u ON u.phone = v.phone WHERE v.msg_id IN (' + ids.map(() => '?').join(',') + ')').bind(...ids).all()).results || [];
+  const votes = (await db.prepare('SELECT v.msg_id AS msg_id, v.phone AS phone, v.opt AS opt, u.prenom AS prenom, u.nom AS nom FROM mk_votes v LEFT JOIN users u ON u.phone = v.phone WHERE v.msg_id IN (' + ids.map(() => '?').join(',') + ') ORDER BY v.ts ASC').bind(...ids).all()).results || [];
   for (const p of polls) {
     const n = parsePoll(p.text).o.length;
     out[p.id] = { counts: new Array(n).fill(0), total: 0, mine: -1 };
@@ -136,12 +150,15 @@ export async function pollStates(db, room, phone, withVoters) {
     const st = out[v.msg_id]; if (!st || v.opt < 0 || v.opt >= st.counts.length) continue;
     st.counts[v.opt]++; st.total++;
     if (phone && v.phone === phone) st.mine = v.opt;
-    if (withVoters) st.voters[v.opt].push(((v.prenom || '') + ' ' + (v.nom || '')).trim() || v.phone);
+    if (withVoters === 'public') st.voters[v.opt].push(phone && v.phone === phone ? 'Toi' : displayName({ prenom: v.prenom, nom: v.nom }));   /* membres : noms seulement, jamais le numéro */
+    else if (withVoters) st.voters[v.opt].push(((v.prenom || '') + ' ' + (v.nom || '')).trim() || v.phone);
   }
   return out;
 }
 export function rowOut(r) {
   const o = { id: r.id, phone: r.phone, name: r.name, role: r.role, text: r.text, ts: r.ts, k: r.k, kind: r.kind || 'text', media: r.media || '', dur: r.dur || 0, pinned: r.pinned ? 1 : 0 };
+  if (r.edited) o.edited = r.edited;
+  if (r.exp) o.exp = r.exp;
   if (o.kind === 'poll') { const pl = parsePoll(r.text); o.poll = pl; o.text = pl.q; }
   if (r.reply_id) o.reply = { id: r.reply_id, name: r.reply_name || '', text: r.reply_text || '' };
   return o;
@@ -164,14 +181,15 @@ export async function insertMsg(db, m) {
     if (dup) return dup;
   }
   const rp = m.reply || null;
-  const r = await db.prepare('INSERT INTO mk_msgs (room, phone, name, role, text, ts, k, kind, media, dur, reply_id, reply_name, reply_text) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(m.room, m.phone, m.name, m.role, m.text, m.ts, m.k || '', m.kind || 'text', m.media || '', Math.max(0, Math.min(600, Number(m.dur) || 0)), rp ? rp.id : 0, rp ? rp.name : '', rp ? rp.text : '').run();
+  const r = await db.prepare('INSERT INTO mk_msgs (room, phone, name, role, text, ts, k, kind, media, dur, reply_id, reply_name, reply_text, exp) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(m.room, m.phone, m.name, m.role, m.text, m.ts, m.k || '', m.kind || 'text', m.media || '', Math.max(0, Math.min(600, Number(m.dur) || 0)), rp ? rp.id : 0, rp ? rp.name : '', rp ? rp.text : '', Number(m.exp) || 0).run();
   const id = r.meta && r.meta.last_row_id;
   // Nettoyage occasionnel : on ne garde que les derniers messages d'un salon.
   if (id && id % 50 === 0) {
     await db.prepare('DELETE FROM mk_msgs WHERE room = ? AND id <= ?').bind(m.room, id - KEEP_PER_ROOM).run().catch(() => {});
+    await db.prepare('DELETE FROM mk_msgs WHERE exp > 0 AND exp < ?').bind(Date.now()).run().catch(() => {});   // messages temporaires échus
   }
-  return { id, ...m, reply_id: rp ? rp.id : 0, reply_name: rp ? rp.name : '', reply_text: rp ? rp.text : '' };
+  return { id, ...m, exp: Number(m.exp) || 0, reply_id: rp ? rp.id : 0, reply_name: rp ? rp.name : '', reply_text: rp ? rp.text : '' };
 }
 
 export async function listAfter(db, room, after, limit = 80) {
@@ -182,7 +200,8 @@ export async function listAfter(db, room, after, limit = 80) {
   } else {
     rows = ((await db.prepare('SELECT * FROM mk_msgs WHERE room = ? ORDER BY id DESC LIMIT ?').bind(room, limit).all()).results || []).reverse();
   }
-  return rows;
+  const nowMs = Date.now();
+  return rows.filter(r => !(r.exp > 0 && r.exp <= nowMs));
 }
 
 
@@ -207,8 +226,9 @@ export async function ensureUid(db, phone) {
   return '';
 }
 export async function uidsFor(db, phones) {
-  const o = {};
-  for (const p of Array.from(new Set(phones))) o[p] = await ensureUid(db, p);
+  const o = {}, list = Array.from(new Set(phones));
+  const ids = await Promise.all(list.map(p => ensureUid(db, p)));
+  list.forEach((p, i) => { o[p] = ids[i]; });
   return o;
 }
 export async function userByUid(db, uid) {

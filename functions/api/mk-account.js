@@ -2,6 +2,7 @@ import { json, normalizePhone, getUser, upsertTx, pickCallbackUrl, fetchFedaTran
 import { OWNER_PHONE_HARDCODED, OWNER_CODE_HARDCODED } from './user-login.js';
 import { cleanEmail, maskEmail, sendEmail, codeEmailHtml, codeEmailText, issueCode, checkCode, verifState } from './_verify.js';
 import { processApprovedTransaction } from './_pay-finalize.js';
+import { rateHit } from './_ratelimit.js';
 import {
   MK_ACCESS_AMOUNT, MK_ACCESS_LABEL, MK_PASSWORD_MIN,
   ensureMkTables, accountIdFor, hashPassword, checkPassword, getCred
@@ -17,6 +18,7 @@ import {
                 le couple { phone, code } ouvre ensuite la session avec /api/user-login, comme avant
      forgot   : { email }                                             -> { ok, masked }   (code à 6 chiffres envoyé par email si un compte existe)
      reset    : { email, code, password, password2 }                  -> { ok }
+     delete   : { email, password, confirm:'SUPPRIMER' }               -> { ok }   (l'utilisateur supprime lui-même son compte : définitif, 13/12/2026)
    ADMINISTRATEUR : l'email de l'administrateur (ADMIN_EMAIL_HARDCODED) + le mot de passe MK_ADMIN_PASSWORD ouvrent le compte propriétaire
      (login -> { ok, admin:true, adminToken, phone, code ... }) ; adminToken ouvre l'espace administrateur sans nouvelle saisie.
    Le paiement lui-même est confirmé par le webhook FedaPay ou par /api/payment-status (voir _pay-finalize.js, type « mkaccess »). */
@@ -27,6 +29,45 @@ const MK_ADMIN_PASSWORD = 'Kinvos';
 const MAX_FAILS = 8;
 const LOCK_MS = 15 * 60 * 1000;
 const FEDAPAY_API_BASE = 'https://api.fedapay.com/v1';
+
+/* Suppression définitive d'un compte par son propriétaire (13/12/2026).
+   Efface le compte, ses identifiants, son profil, ses photos / vocaux / vidéos (R2), ses appartenances aux groupes, ses contacts, blocages, réglages et abonnements de notification.
+   Ses messages restent dans les discussions des autres mais sont vidés (« message supprimé »). Les paiements sont conservés (obligation comptable). */
+async function eraseAccount(env, db, cred) {
+  const phone = String(cred.account_id);
+  const email = String(cred.email);
+  const run = async (sql, ...binds) => { try { await db.prepare(sql).bind(...binds).run(); } catch (e) { /* table absente : rien à effacer */ } };
+  const all = async (sql, ...binds) => { try { return (await db.prepare(sql).bind(...binds).all()).results || []; } catch (e) { return []; } };
+  let uid = '';
+  try { const r = await db.prepare('SELECT mk_id FROM users WHERE phone = ?').bind(phone).first(); uid = (r && r.mk_id) || ''; } catch (e) {}
+  const ids = uid ? [phone, uid, 'u:' + uid] : [phone];
+
+  // fichiers stockés (R2) : médias de la messagerie + photos de profil
+  const bucket = env.FPB_IMAGES;
+  if (bucket) {
+    const keys = [];
+    for (const r of await all('SELECT id FROM mk_media WHERE phone = ?', phone)) keys.push('chat/' + r.id);
+    const pr = (await all('SELECT avatar, cover, gallery FROM user_profiles WHERE phone = ?', phone))[0];
+    if (pr) {
+      for (const k of [pr.avatar, pr.cover]) if (k && typeof k === 'string') keys.push(k);
+      try { for (const k of JSON.parse(pr.gallery || '[]')) if (typeof k === 'string') keys.push(k); } catch (e) {}
+    }
+    for (const k of keys) { try { await bucket.delete(k); } catch (e) {} }
+  }
+
+  // messages : vidés (le fil des autres personnes reste lisible)
+  for (const id of ids) await run("UPDATE mk_msgs SET deleted = 1, text = '', media = '' WHERE phone = ?", id);
+  for (const t of ['mk_media', 'mk_members', 'mk_mutes', 'mk_presence', 'mk_typing', 'mk_votes', 'mk_prefs', 'mk_state', 'mk_gmembers', 'user_profiles', 'push_subs', 'account_emails', 'contacts']) {
+    await run('DELETE FROM ' + t + ' WHERE phone = ?', phone);
+  }
+  for (const id of ids) {
+    await run('DELETE FROM mk_reads WHERE who = ?', id);
+    await run('DELETE FROM mk_blocks WHERE phone = ? OR other = ?', id, id);
+    await run('DELETE FROM mk_contacts WHERE uid = ? OR other = ?', id, id);
+  }
+  await run('DELETE FROM mk_credentials WHERE email = ?', email);
+  await run('DELETE FROM users WHERE phone = ?', phone);
+}
 
 function bad(error, reason, status = 400, extra) { return json(Object.assign({ ok: false, error, reason: reason || 'invalid' }, extra || {}), status); }
 
@@ -128,6 +169,9 @@ export async function onRequestPost(context) {
 
     /* ---------- Création du compte (en attente de paiement) ---------- */
     if (action === 'register') {
+      // anti-abus : au plus 8 créations par heure et par connexion, 5 par heure et par email
+      const ipKey = request.headers.get('CF-Connecting-IP') || 'inconnue';
+      if (await rateHit(db, 'reg-ip:' + ipKey, 8, 3600000) || (email && await rateHit(db, 'reg-mail:' + email, 5, 3600000))) return bad('Trop de tentatives de création de compte. Réessaie dans une heure.', 'rate', 429);
       const nom = String(body.nom || '').trim().slice(0, 80);
       const prenom = String(body.prenom || '').trim().slice(0, 80);
       const tel = normalizePhone(body.phone);
@@ -247,6 +291,17 @@ export async function onRequestPost(context) {
           VALUES (?,?,?,?,?,?, 'active', 0, 0, ?, ?)`)
           .bind(email, found.accountId, u.nom || '', u.prenom || '', (found.accountId.length === 12 && found.accountId.startsWith('99')) ? '' : found.accountId, pwd, Date.now(), Date.now()).run();
       }
+      return json({ ok: true });
+    }
+
+    /* ---------- Suppression du compte par son propriétaire ---------- */
+    if (action === 'delete') {
+      if (email && email === String(ADMIN_EMAIL_HARDCODED).trim().toLowerCase()) return bad('Le compte administrateur ne peut pas être supprimé ici.', 'forbidden', 403);
+      if (String(body.confirm || '').trim().toUpperCase() !== 'SUPPRIMER') return bad('Écris SUPPRIMER pour confirmer.', 'confirm');
+      const a = await authCred(db, email, body.password);
+      if (a.error) return a.error;
+      if (normalizePhone(a.cred.account_id) === normalizePhone(OWNER_PHONE_HARDCODED)) return bad('Le compte propriétaire ne peut pas être supprimé ici.', 'forbidden', 403);
+      await eraseAccount(env, db, Object.assign({}, a.cred, { email }));
       return json({ ok: true });
     }
 

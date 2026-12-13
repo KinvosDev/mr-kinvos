@@ -1,8 +1,11 @@
 import { normalizePhone, json, getUser, getUserOrOwner } from './_shared.js';
 import { notifyChat } from './_chatpush.js';
+import { rateHit } from './_ratelimit.js';
+import { notifyRoom } from './_hub.js';
 import { audienceSql } from './admin-notify.js';
 import { RECIPIENT_FROM } from './_notify.js';
 import { handleGroupAction } from './_groupactions.js';
+import { ensureSocialTables, blockedEither, blockedBy, prefsOf } from './social.js';
 import { ensureGroupTables, ensureOfficial, groupByRoom, groupCtx, parseGroupRoom, roomOfGroup, groupRoom, memberCount, groupCard, settingsOut } from './_groups.js';
 import { GROUP, ensureChatTables, adminRoom, displayName, cleanText, rowOut, insertMsg, listAfter, checkMedia, previewOf, buildReply, getBlock, blockMessage, pollStates, parsePoll, ensureUid, uidsFor, userByUid, dmRoom, outFor, touchPresence, agoOf, presenceOf, setHidden, presInfo, ADMIN_PRES, setTyping, typingIn } from './_chatroom.js';
 
@@ -23,6 +26,13 @@ import { GROUP, ensureChatTables, adminRoom, displayName, cleanText, rowOut, ins
      action « join » / « leave » : rejoindre / quitter le groupe (il faut avoir rejoint pour lire et écrire dans le groupe)
    Authentification : même principe que sync-chat (identifiant + code d'accès du compte). */
 let reactsReady = false;
+let keysReady = false;
+/* Clés publiques du chiffrement de bout en bout (+ copie de la clé privée protégée par le code de sécurité de l'utilisateur : illisible pour le serveur) */
+async function ensureKeys(db) {
+  if (keysReady) return;
+  await db.prepare('CREATE TABLE IF NOT EXISTS mk_keys (phone TEXT PRIMARY KEY, pub TEXT NOT NULL, wrapped TEXT NOT NULL DEFAULT \'\', ts INTEGER NOT NULL)').run();
+  keysReady = true;
+}
 const OWNER_UID = 'MK-AAAAAA';
 async function takeOwnerUid(db, phone, old) {
   const other = await db.prepare('SELECT 1 AS x FROM users WHERE mk_id = ? AND phone <> ?').bind(OWNER_UID, phone).first();
@@ -40,7 +50,24 @@ async function takeOwnerUid(db, phone, old) {
   await db.batch(q);
   return OWNER_UID;
 }
+/* Temps réel : après une action qui change le contenu d'une discussion, on prévient les téléphones qui l'ont ouverte (voir _hub.js). */
+const RT_ACTIONS = { send: 1, 'msg-edit': 1, 'msg-delete': 1, react: 1, 'msg-pin': 1, vote: 1, typing: 1 };
+let rtReady = false;
 export async function onRequestPost(context) {
+  const rt = {};
+  const res = await handlePost(context, rt);
+  try {
+    if (rt.room && RT_ACTIONS[rt.action] && res.status === 200 && context.env && context.env.MK_HUB) {
+      const j = await res.clone().json().catch(() => null);
+      if (j && j.ok) {
+        const job = notifyRoom(context.env, rt.room, { t: rt.action === 'typing' ? 'ty' : 'ch', a: rt.action, p: rt.phone });
+        if (context.waitUntil) context.waitUntil(job); else await job;
+      }
+    }
+  } catch (e) {}
+  return res;
+}
+async function handlePost(context, rt) {
   const { request, env } = context;
   const db = env.FPB_DB;
   try {
@@ -51,22 +78,30 @@ export async function onRequestPost(context) {
     const user = await getUserOrOwner(db, phone, code);
     if (!user || String(user.code || '').toUpperCase() !== code) return json({ ok: false, reason: 'invalid' }, 401);
     if (!user.active) return json({ ok: false, reason: 'inactive' }, 403);
-    await ensureChatTables(db);
-    await ensureGroupTables(db);
+    await Promise.all([ensureChatTables(db), ensureGroupTables(db), ensureSocialTables(db)]);
     if (!reactsReady) { await db.prepare('CREATE TABLE IF NOT EXISTS mk_reacts (msg_id INTEGER NOT NULL, phone TEXT NOT NULL, emoji TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (msg_id, phone))').run(); reactsReady = true; }
-    await touchPresence(db, phone).catch(() => {});
+    // présence : écriture en arrière-plan (la réponse ne l'attend plus)
+    const presJob = touchPresence(db, phone).catch(() => {});
+    if (context.waitUntil) context.waitUntil(presJob); else await presJob;
     if (body.action === 'ping') return json({ ok: true });
     const ownerPhone = normalizePhone('0166661846');
     const isOwner = phone === ownerPhone && code === 'KINVOS';
-    let myUid = await ensureUid(db, phone);
+    // quatre lectures indépendantes : lancées ensemble au lieu de l'une après l'autre
+    const [uid0, myPres, memberRow, block0] = await Promise.all([
+      ensureUid(db, phone),
+      presInfo(db, phone),
+      db.prepare('SELECT 1 AS m FROM mk_members WHERE phone = ?').bind(phone).first(),
+      getBlock(db, phone)
+    ]);
+    let myUid = uid0;
     // identifiant réservé au compte propriétaire ; ses contacts et discussions privées suivent
     if (isOwner && myUid && myUid !== OWNER_UID) myUid = await takeOwnerUid(db, phone, myUid);
-    const myHidden = (await presInfo(db, phone)).hidden;
+    const myHidden = myPres.hidden;
     const vis = (ago, hid) => (myHidden || hid) ? -1 : ago;   // -1 = statut non visible
 
     const rooms = { group: GROUP, admin: adminRoom(phone) };
     const action = body.action || 'list';
-    let joined = !!(await db.prepare('SELECT 1 AS m FROM mk_members WHERE phone = ?').bind(phone).first());
+    let joined = !!memberRow;
     // le groupe officiel est dans tous les profils : chaque compte actif en devient membre automatiquement (et ne peut plus le quitter)
     if (!joined) { await db.prepare('INSERT OR IGNORE INTO mk_members (phone, ts) VALUES (?, ?)').bind(phone, Date.now()).run(); joined = true; }
 
@@ -84,7 +119,7 @@ export async function onRequestPost(context) {
     }
 
     // accès au groupe suspendu par l'administrateur (pour une durée donnée ou sans limite)
-    const block = await getBlock(db, phone);
+    const block = block0;
     if (block && (action === 'members' || ((action === 'list' || action === 'send' || action === 'vote') && body.room === 'group'))) {
       return json({ ok: false, reason: 'blocked', until: block.until, error: blockMessage(block.until) }, 403);
     }
@@ -166,6 +201,8 @@ export async function onRequestPost(context) {
       return json({ ok: true, members: list, total: list.length });
     }
 
+    /* ===== Chiffrement de bout en bout (discussions privées) : annuaire des clés publiques ===== */
+
     if (action === 'find') {
       const q = String(body.q || '').trim();
       if (q.length < 3) return json({ ok: true, results: [] });
@@ -182,6 +219,7 @@ export async function onRequestPost(context) {
       const results = [];
       for (const r of rows) {
         if (!r.active || r.phone === phone) continue;
+        if (await blockedEither(db, phone, r.phone)) continue;
         const id = r.mk_id || await ensureUid(db, r.phone);
         if (id) { const pi = await presInfo(db, r.phone); results.push({ id, name: displayName(r), contact: mine.has(id), ago: vis(pi.ago, pi.hidden) }); }
       }
@@ -190,6 +228,7 @@ export async function onRequestPost(context) {
     if (action === 'contact-add' || action === 'contact-remove') {
       const peer = await userByUid(db, body.uid);
       if (!peer || !peer.active || peer.phone === phone) return json({ ok: false, reason: 'contact', error: 'Enseignant introuvable.' }, 404);
+      if (action === 'contact-add' && await blockedEither(db, phone, peer.phone)) return json({ ok: false, reason: 'peerblock', error: 'Tu ne peux pas écrire à cet enseignant.' }, 403);
       if (action === 'contact-remove') {
         await db.prepare('DELETE FROM mk_contacts WHERE uid = ? AND other = ?').bind(myUid, peer.mk_id).run();
         return json({ ok: true });
@@ -199,41 +238,42 @@ export async function onRequestPost(context) {
     }
 
     if (action === 'summary') {
+      // tout ce qui est indépendant part en même temps (avant : plus de vingt requêtes l'une après l'autre)
+      const nowX = Date.now();
+      const lastOf = r => db.prepare('SELECT * FROM mk_msgs WHERE room = ? AND deleted = 0 AND (exp = 0 OR exp > ?) ORDER BY id DESC LIMIT 1').bind(r, nowX).first();
+      const unreadOf = (r, seen) => db.prepare('SELECT COUNT(*) AS n FROM mk_msgs WHERE room = ? AND id > ? AND deleted = 0 AND phone != ? AND (exp = 0 OR exp > ?)').bind(r, seen, phone, nowX).first();
+      const roomInfo = async (r, seen) => { const last = await lastOf(r); const un = last ? await unreadOf(r, seen) : null; return { last, un }; };
       const out = {};
-      for (const key of ['group', 'admin']) {
-        if (key === 'group' && (!joined || block)) { out[key] = { latest: 0, last: null, unread: 0 }; continue; }
-        const last = await db.prepare('SELECT * FROM mk_msgs WHERE room = ? AND deleted = 0 ORDER BY id DESC LIMIT 1').bind(rooms[key]).first();
-        const seen = Number(body.seen && body.seen[key]) || 0;
-        const un = await db.prepare('SELECT COUNT(*) AS n FROM mk_msgs WHERE room = ? AND id > ? AND deleted = 0 AND phone != ?').bind(rooms[key], seen, phone).first();
-        out[key] = last ? { latest: last.id, last: rowOut(last), unread: Math.min(un ? un.n : 0, 99) } : { latest: 0, last: null, unread: 0 };
-      }
-      if (out.group.last) out.group.last = outFor(await db.prepare('SELECT * FROM mk_msgs WHERE id = ?').bind(out.group.last.id).first(), phone, await uidsFor(db, [out.group.last.phone]));
-      // discussions privées avec les autres enseignants
-      const dms = [];
-      const crow = (await db.prepare('SELECT c.other AS other, u.prenom AS prenom, u.nom AS nom, p.ts AS seen, COALESCE(p.hidden, 0) AS hid FROM mk_contacts c LEFT JOIN users u ON u.mk_id = c.other LEFT JOIN mk_presence p ON p.phone = u.phone WHERE c.uid = ? ORDER BY c.ts DESC LIMIT 100').bind(myUid).all()).results || [];
-      for (const c of crow) {
-        const r = dmRoom(myUid, c.other);
-        const last = await db.prepare('SELECT * FROM mk_msgs WHERE room = ? AND deleted = 0 ORDER BY id DESC LIMIT 1').bind(r).first();
-        const seen = Number(body.seen && body.seen['dm:' + c.other]) || 0;
-        const un = last ? await db.prepare('SELECT COUNT(*) AS n FROM mk_msgs WHERE room = ? AND id > ? AND deleted = 0 AND phone != ?').bind(r, seen, phone).first() : null;
-        dms.push({ id: c.other, name: displayName(c), ago: vis(agoOf(c.seen), c.hid), latest: last ? last.id : 0, last: last ? { text: previewOf(last), ts: last.ts, mine: last.phone === phone } : null, unread: Math.min(un ? un.n : 0, 99) });
-      }
-      const members = await db.prepare('SELECT COUNT(*) AS n FROM mk_members').first().catch(() => null);
-      // groupe officiel (nom / photo / description modifiables) + les autres groupes dont je fais partie
-      const off = await ensureOfficial(db);
-      const offCtx = await groupCtx(db, off, phone, isOwner);
-      const groups = [];
-      const grows = (await db.prepare("SELECT g.* FROM mk_gmembers gm JOIN mk_groups g ON g.id = gm.gid WHERE gm.phone = ? AND gm.st = 'in' AND g.official = 0 ORDER BY g.created DESC LIMIT 100").bind(phone).all()).results || [];
-      for (const g of grows) {
-        const r = groupRoom(g.id);
-        const last = await db.prepare('SELECT * FROM mk_msgs WHERE room = ? AND deleted = 0 ORDER BY id DESC LIMIT 1').bind(r).first();
-        const seen = Number(body.seen && body.seen[r]) || 0;
-        const un = last ? await db.prepare('SELECT COUNT(*) AS n FROM mk_msgs WHERE room = ? AND id > ? AND deleted = 0 AND phone != ?').bind(r, seen, phone).first() : null;
-        const entry = { ...groupCard(g, 0), latest: last ? last.id : 0, unread: Math.min(un ? un.n : 0, 99), last: null };
-        if (last) { const lo = outFor(last, phone, await uidsFor(db, last.role === 'user' && last.phone !== phone ? [last.phone] : [])); entry.last = lo; }
-        groups.push(entry);
-      }
-      return json({ ok: true, groups, official: groupCard(off, members ? members.n : 0), officialCan: offCtx.can, rooms: out, dms, uid: myUid, owner: isOwner, members: members ? members.n : 0, joined, muted: !!block, mutedUntil: block ? block.until : 0, me: displayName(user), hidden: myHidden, adminAgo: myHidden ? -1 : await presenceOf(db, ADMIN_PRES) });
+      const keyJobs = ['group', 'admin'].map(async key => {
+        if (key === 'group' && (!joined || block)) { out[key] = { latest: 0, last: null, unread: 0 }; return; }
+        const { last, un } = await roomInfo(rooms[key], Number(body.seen && body.seen[key]) || 0);
+        if (!last) { out[key] = { latest: 0, last: null, unread: 0 }; return; }
+        let lo = rowOut(last);
+        if (key === 'group') lo = outFor(last, phone, await uidsFor(db, [last.phone]));
+        out[key] = { latest: last.id, last: lo, unread: Math.min(un ? un.n : 0, 99) };
+      });
+      const dmsJob = (async () => {
+        const crow = (await db.prepare('SELECT c.other AS other, u.prenom AS prenom, u.nom AS nom, p.ts AS seen, COALESCE(p.hidden, 0) AS hid FROM mk_contacts c LEFT JOIN users u ON u.mk_id = c.other LEFT JOIN mk_presence p ON p.phone = u.phone WHERE c.uid = ? ORDER BY c.ts DESC LIMIT 100').bind(myUid).all()).results || [];
+        return Promise.all(crow.map(async c => {
+          const { last, un } = await roomInfo(dmRoom(myUid, c.other), Number(body.seen && body.seen['dm:' + c.other]) || 0);
+          return { id: c.other, name: displayName(c), ago: vis(agoOf(c.seen), c.hid), latest: last ? last.id : 0, last: last ? { text: previewOf(last), ts: last.ts, mine: last.phone === phone } : null, unread: Math.min(un ? un.n : 0, 99) };
+        }));
+      })();
+      const membersJob = db.prepare('SELECT COUNT(*) AS n FROM mk_members').first().catch(() => null);
+      const officialJob = (async () => { const off = await ensureOfficial(db); return { off, offCtx: await groupCtx(db, off, phone, isOwner) }; })();
+      const groupsJob = (async () => {
+        const grows = (await db.prepare("SELECT g.* FROM mk_gmembers gm JOIN mk_groups g ON g.id = gm.gid WHERE gm.phone = ? AND gm.st = 'in' AND g.official = 0 ORDER BY g.created DESC LIMIT 100").bind(phone).all()).results || [];
+        return Promise.all(grows.map(async g => {
+          const r = groupRoom(g.id);
+          const { last, un } = await roomInfo(r, Number(body.seen && body.seen[r]) || 0);
+          const entry = { ...groupCard(g, 0), latest: last ? last.id : 0, unread: Math.min(un ? un.n : 0, 99), last: null };
+          if (last) entry.last = outFor(last, phone, await uidsFor(db, last.role === 'user' && last.phone !== phone ? [last.phone] : []));
+          return entry;
+        }));
+      })();
+      const adminAgoJob = myHidden ? Promise.resolve(-1) : presenceOf(db, ADMIN_PRES);
+      const [, dms, members, { off, offCtx }, groups, adminAgo] = await Promise.all([Promise.all(keyJobs), dmsJob, membersJob, officialJob, groupsJob, adminAgoJob]);
+      return json({ ok: true, groups, official: groupCard(off, members ? members.n : 0), officialCan: offCtx.can, rooms: out, dms, uid: myUid, owner: isOwner, members: members ? members.n : 0, joined, muted: !!block, mutedUntil: block ? block.until : 0, me: displayName(user), hidden: myHidden, adminAgo });
     }
 
     // historique des notifications (onglet « Notifications ») : derniers messages reçus des autres, tous salons confondus, sur 14 jours
@@ -262,8 +302,8 @@ export async function onRequestPost(context) {
       for (const c of crow) keyOf[dmRoom(myUid, c.other)] = 'dm:' + c.other;
       const names = Object.keys(keyOf);
       const since = Date.now() - 14 * 86400000;
-      const rows = (await db.prepare('SELECT id, room, phone, name, role, kind, text, ts FROM mk_msgs WHERE room IN (' + names.map(() => '?').join(',') + ') AND phone != ? AND deleted = 0 AND ts > ? ORDER BY id DESC LIMIT 40')
-        .bind(...names, phone, since).all()).results || [];
+      const rows = (await db.prepare('SELECT id, room, phone, name, role, kind, text, ts FROM mk_msgs WHERE room IN (' + names.map(() => '?').join(',') + ') AND phone != ? AND deleted = 0 AND ts > ? AND (exp = 0 OR exp > ?) ORDER BY id DESC LIMIT 40')
+        .bind(...names, phone, since, Date.now()).all()).results || [];
       const items = rows.map(r => ({ id: r.id, room: keyOf[r.room], name: r.role === 'admin' ? 'Administrateur' : r.name, admin: r.role === 'admin', text: previewOf(r), ts: r.ts }));
       // activités : contacts, groupes, demandes, statuts (30 jours) ; chaque requête est isolée
       const from = Date.now() - 30 * 86400000;
@@ -302,6 +342,16 @@ export async function onRequestPost(context) {
       room = dmRoom(myUid, peer.mk_id);
     }
     if (!room) return json({ ok: false, reason: 'room' }, 400);
+    rt.room = room; rt.action = action; rt.phone = phone;
+    if (action === 'rt-ticket') {   // jeton à usage unique pour ouvrir la connexion temps réel de CE salon (accès déjà vérifié ci-dessus)
+      if (!env.MK_HUB) return json({ ok: false, reason: 'rt-off' });
+      if (!rtReady) { await db.prepare('CREATE TABLE IF NOT EXISTS mk_rt (token TEXT PRIMARY KEY, room TEXT NOT NULL, exp INTEGER NOT NULL)').run(); rtReady = true; }
+      const raw = crypto.getRandomValues(new Uint8Array(24)), token = Array.from(raw).map(b => b.toString(16).padStart(2, '0')).join('');
+      await db.prepare('INSERT INTO mk_rt (token, room, exp) VALUES (?,?,?)').bind(token, room, Date.now() + 60000).run();
+      const clean = db.prepare('DELETE FROM mk_rt WHERE exp < ?').bind(Date.now() - 60000).run().catch(() => {});
+      if (context.waitUntil) context.waitUntil(clean);
+      return json({ ok: true, token });
+    }
 
     if (action === 'vote') {
       if (!isGrp) return json({ ok: false, reason: 'room' }, 400);
@@ -313,10 +363,24 @@ export async function onRequestPost(context) {
       if (opt === -1) await db.prepare('DELETE FROM mk_votes WHERE msg_id = ? AND phone = ?').bind(id, phone).run();
       else if (opt >= 0 && opt < n) await db.prepare('INSERT OR REPLACE INTO mk_votes (msg_id, phone, opt, ts) VALUES (?,?,?,?)').bind(id, phone, opt, Date.now()).run();
       else return json({ ok: false, reason: 'opt' }, 400);
-      const st = (await pollStates(db, room, phone, false))[id];
+      const st = (await pollStates(db, room, phone, 'public'))[id];
       return json({ ok: true, id, poll: st || null });
     }
     if (body.room === 'group' && !joined) return json({ ok: false, reason: 'not-member', error: 'Rejoins d\u2019abord le groupe.' }, 403);
+
+    if (action === 'export') {
+      // export de la conversation en texte (1500 derniers messages maximum), avec les mêmes droits que la lecture
+      if (await rateHit(db, 'export:' + phone, 10, 3600000)) return json({ ok: false, error: 'Trop d\u2019exports pour le moment. Réessaie plus tard.' }, 429);
+      const rows0 = ((await db.prepare('SELECT * FROM mk_msgs WHERE room = ? AND deleted = 0 AND (exp = 0 OR exp > ?) ORDER BY id DESC LIMIT 1500').bind(room, Date.now()).all()).results || []).reverse();
+      const blkX = isGrp ? await blockedBy(db, phone) : new Set();
+      const clrX = Number(body.clr) || 0;
+      const fmtX = ts => { try { return new Date(ts).toLocaleString('fr-FR', { timeZone: 'Africa/Porto-Novo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return new Date(ts).toISOString(); } };
+      const rowsX = rows0.filter(r => r.id > clrX && !blkX.has(r.phone));
+      const lines = rowsX.map(r => '[' + fmtX(r.ts) + '] ' + (r.phone === phone && r.role !== 'admin' ? 'Moi' : (r.role === 'admin' ? 'Administrateur' : (r.name || 'Enseignant'))) + ' : ' + ((!r.kind || r.kind === 'text') && String(r.text).indexOf('e2e1:') === 0 ? r.text : previewOf(r)).replace(/\r?\n/g, '\n    '));
+      const titleX = gctx ? gctx.g.name : (peer ? displayName(peer) : 'Administrateur');
+      const head = 'Mr KINVOS — ' + titleX + '\nExporté le ' + fmtX(Date.now()) + ' · ' + rowsX.length + ' message' + (rowsX.length > 1 ? 's' : '') + '\n' + '-'.repeat(32) + '\n';
+      return json({ ok: true, title: titleX, count: rowsX.length, text: head + (lines.length ? lines.join('\n') : '(aucun message)') + '\n' });
+    }
 
     if (action === 'typing') {
       if (body.stop) await db.prepare('DELETE FROM mk_typing WHERE room = ? AND phone = ?').bind(room, phone).run().catch(() => {});
@@ -325,38 +389,73 @@ export async function onRequestPost(context) {
     }
 
     if (action === 'list') {
-      const rows = (await listAfter(db, room, body.after)).filter(r => !r.deleted);
-      const delRows = Number(body.after) > 0
-        ? ((await db.prepare('SELECT id FROM mk_msgs WHERE room = ? AND deleted = 1 ORDER BY id DESC LIMIT 30').bind(room).all()).results || []).map(r => r.id)
-        : [];
-      let pinned = null, pr0 = null;
-      if (isGrp) {
-        const pr = await db.prepare('SELECT * FROM mk_msgs WHERE room = ? AND pinned = 1 AND deleted = 0 ORDER BY id DESC LIMIT 1').bind(room).first();
-        pr0 = pr; pinned = pr ? true : null;
-      }
-      const polls = isGrp ? await pollStates(db, room, phone, false) : {};
-      const uids = await uidsFor(db, rows.filter(r => r.role === 'user' && r.phone !== phone).map(r => r.phone));
-      // présence, « Vu » et « écrit… » : discussions privées et discussion avec l'administrateur ; présence des membres dans le groupe
-      let peerOut = null, pres = null, typing = [];
+      // « light » : sondage rapide (toutes les ~2,5 s) = seulement les nouveaux messages, suppressions, « écrit… » et « Vu » ;
+      // la version complète (réactions, sondages, épinglé, présence) est demandée de temps en temps seulement.
+      const after = Number(body.after) || 0;
+      const light = !!body.light && after > 0;
       const now = Date.now(), isAdminRoom = body.room === 'admin';
-      if (peer || isAdminRoom) {
-        if (rows.length) await db.prepare('INSERT INTO mk_reads (who, room, last_id) VALUES (?,?,?) ON CONFLICT(who, room) DO UPDATE SET last_id = MAX(last_id, excluded.last_id)').bind(phone, room, rows[rows.length - 1].id).run();
-        const pi = peer ? await presInfo(db, peer.phone) : await presInfo(db, ADMIN_PRES);
-        const rd = await db.prepare('SELECT last_id FROM mk_reads WHERE who = ? AND room = ?').bind(peer ? peer.phone : 'admin', room).first();
-        peerOut = { ago: vis(pi.ago, pi.hidden), read: (myHidden || pi.hidden) ? -1 : (rd ? rd.last_id : 0) };
+      const rowsP = listAfter(db, room, body.after).then(r => r.filter(x => !x.deleted));
+      const delP = after > 0
+        ? db.prepare('SELECT id FROM mk_msgs WHERE room = ? AND deleted = 1 ORDER BY id DESC LIMIT 30').bind(room).all().then(r => (r.results || []).map(x => x.id))
+        : Promise.resolve([]);
+      const full = isGrp && !light;
+      const pinP = full ? db.prepare('SELECT * FROM mk_msgs WHERE room = ? AND pinned = 1 AND deleted = 0 ORDER BY id DESC LIMIT 1').bind(room).first() : Promise.resolve(null);
+      const pollsP = full ? pollStates(db, room, phone, 'public') : Promise.resolve({});
+      const typingP = myHidden ? Promise.resolve([]) : typingIn(db, room, phone);
+      const presP = (full && !myHidden)
+        ? (body.room === 'group'
+          ? db.prepare('SELECT u.mk_id AS id, p.ts AS ts FROM mk_presence p JOIN mk_members m ON m.phone = p.phone JOIN users u ON u.phone = p.phone WHERE p.ts > ? AND COALESCE(p.hidden, 0) = 0 AND u.mk_id IS NOT NULL AND p.phone != ? LIMIT 300').bind(now - 120000, phone).all()
+          : db.prepare("SELECT u.mk_id AS id, p.ts AS ts FROM mk_presence p JOIN mk_gmembers m ON m.phone = p.phone AND m.gid = ? AND m.st = 'in' JOIN users u ON u.phone = p.phone WHERE p.ts > ? AND COALESCE(p.hidden, 0) = 0 AND u.mk_id IS NOT NULL AND p.phone != ? LIMIT 300").bind(gctx.g.id, now - 120000, phone).all())
+        : Promise.resolve(null);
+      const rxP = light ? Promise.resolve(null)
+        : db.prepare('SELECT r.msg_id AS id, r.emoji AS e, r.phone AS p FROM mk_reacts r JOIN mk_msgs m ON m.id = r.msg_id WHERE m.room = ? AND m.id > (SELECT COALESCE(MAX(id), 0) - 300 FROM mk_msgs WHERE room = ?)').bind(room, room).all();
+      // présence, « Vu » : discussions privées et discussion avec l'administrateur
+      const peerP = (peer || isAdminRoom) ? (async () => {
+        const rs = await rowsP;
+        if (rs.length) await db.prepare('INSERT INTO mk_reads (who, room, last_id) VALUES (?,?,?) ON CONFLICT(who, room) DO UPDATE SET last_id = MAX(last_id, excluded.last_id)').bind(phone, room, rs[rs.length - 1].id).run();
+        const [pi, rd] = await Promise.all([
+          peer ? presInfo(db, peer.phone) : presInfo(db, ADMIN_PRES),
+          db.prepare('SELECT last_id FROM mk_reads WHERE who = ? AND room = ?').bind(peer ? peer.phone : 'admin', room).first()
+        ]);
+        return { ago: vis(pi.ago, pi.hidden), read: (myHidden || pi.hidden) ? -1 : (rd ? rd.last_id : 0) };
+      })() : Promise.resolve(null);
+      const editP = db.prepare('SELECT id, text, edited FROM mk_msgs WHERE room = ? AND edited > 0 AND deleted = 0 ORDER BY id DESC LIMIT 20').bind(room).all();
+      const blkP = isGrp ? blockedBy(db, phone) : Promise.resolve(new Set());
+      const [rows0, delRows, pr0, polls, typing, presRows, rxRes, peerOut, editRes, blk] = await Promise.all([rowsP, delP, pinP, pollsP, typingP, presP, rxP, peerP, editP, blkP]);
+      const rows = blk.size ? rows0.filter(r => !blk.has(r.phone)) : rows0;   // messages des comptes que j'ai bloqués : masqués
+      const uids = await uidsFor(db, rows.filter(r => r.role === 'user' && r.phone !== phone).map(r => r.phone));
+      let pres = null;
+      if (presRows) { pres = {}; for (const r of (presRows.results || [])) pres[r.id] = agoOf(r.ts, now); }
+      const out = { ok: true, light, peer: peerOut, typing, messages: rows.map(r => outFor(r, phone, uids)), deleted: delRows, edits: ((editRes && editRes.results) || []).map(e => ({ id: e.id, text: e.text, edited: e.edited })) };
+      if (!light) {
+        const reacts = {};
+        for (const r of ((rxRes && rxRes.results) || [])) { const o = reacts[r.id] || (reacts[r.id] = { c: {}, mine: '' }); o.c[r.e] = (o.c[r.e] || 0) + 1; if (r.p === phone) o.mine = r.e; }
+        out.reacts = reacts; out.pres = pres; out.polls = polls;
+        out.pinned = pr0 ? outFor(pr0, phone, await uidsFor(db, [pr0.phone])) : null;
+        out.gperm = gctx ? { can: gctx.can, admin: gctx.admin, owner: gctx.owner, name: gctx.g.name, photo: gctx.g.photo || '', members: await memberCount(db, gctx.g) } : null;
       }
-      if (!myHidden) typing = await typingIn(db, room, phone);
-      if (isGrp && !myHidden) {
-        const pr = body.room === 'group'
-          ? (await db.prepare('SELECT u.mk_id AS id, p.ts AS ts FROM mk_presence p JOIN mk_members m ON m.phone = p.phone JOIN users u ON u.phone = p.phone WHERE p.ts > ? AND COALESCE(p.hidden, 0) = 0 AND u.mk_id IS NOT NULL AND p.phone != ? LIMIT 300').bind(now - 120000, phone).all()).results || []
-          : (await db.prepare("SELECT u.mk_id AS id, p.ts AS ts FROM mk_presence p JOIN mk_gmembers m ON m.phone = p.phone AND m.gid = ? AND m.st = 'in' JOIN users u ON u.phone = p.phone WHERE p.ts > ? AND COALESCE(p.hidden, 0) = 0 AND u.mk_id IS NOT NULL AND p.phone != ? LIMIT 300").bind(gctx.g.id, now - 120000, phone).all()).results || [];
-        pres = {}; for (const r of pr) pres[r.id] = agoOf(r.ts, now);
-      }
-      const rxRows = (await db.prepare('SELECT r.msg_id AS id, r.emoji AS e, r.phone AS p FROM mk_reacts r JOIN mk_msgs m ON m.id = r.msg_id WHERE m.room = ? AND m.id > (SELECT COALESCE(MAX(id), 0) - 300 FROM mk_msgs WHERE room = ?)').bind(room, room).all()).results || [];
-      const reacts = {};
-      for (const r of rxRows) { const o = reacts[r.id] || (reacts[r.id] = { c: {}, mine: '' }); o.c[r.e] = (o.c[r.e] || 0) + 1; if (r.p === phone) o.mine = r.e; }
-      return json({ ok: true, reacts, peer: peerOut, pres, typing, messages: rows.map(r => outFor(r, phone, uids)), deleted: delRows, pinned: pinned ? outFor(pr0, phone, await uidsFor(db, [pr0.phone])) : null, polls,
-        gperm: gctx ? { can: gctx.can, admin: gctx.admin, owner: gctx.owner, name: gctx.g.name, photo: gctx.g.photo || '', members: await memberCount(db, gctx.g) } : null });
+      return json(out);
+    }
+
+    if (action === 'msg-edit') {
+      const id = Number(body.id) || 0, t = cleanText(body.text);
+      if (!t) return json({ ok: false, reason: 'empty', error: 'Le message ne peut pas être vide.' }, 400);
+      const m = await db.prepare("SELECT * FROM mk_msgs WHERE id = ? AND room = ? AND phone = ? AND role = 'user' AND kind = 'text' AND deleted = 0").bind(id, room, phone).first();
+      if (!m) return json({ ok: false, reason: 'msg', error: 'Seuls tes messages texte peuvent être modifiés.' }, 404);
+      if (String(m.text).indexOf('e2e1:') === 0) return json({ ok: false, reason: 'enc', error: 'Un message chiffré ne peut pas être modifié.' }, 400);
+      if (Date.now() - m.ts > 24 * 3600000) return json({ ok: false, reason: 'late', error: 'Un message ne peut plus être modifié après 24 heures.' }, 403);
+      const at = Date.now();
+      await db.prepare('UPDATE mk_msgs SET text = ?, edited = ? WHERE id = ?').bind(t, at, id).run();
+      return json({ ok: true, message: outFor({ ...m, text: t, edited: at }, phone, {}) });
+    }
+    if (action === 'msg-search') {
+      const q = String(body.q || '').trim().toLowerCase().replace(/[%_\\]/g, ' ').slice(0, 60);
+      if (q.length < 2) return json({ ok: true, results: [] });
+      const rows = (await db.prepare("SELECT * FROM mk_msgs WHERE room = ? AND deleted = 0 AND kind IN ('text','file','image','video') AND text NOT LIKE 'e2e1:%' AND lower(text) LIKE ? AND (exp = 0 OR exp > ?) ORDER BY id DESC LIMIT 40").bind(room, '%' + q + '%', Date.now()).all()).results || [];
+      const blk = isGrp ? await blockedBy(db, phone) : new Set();
+      const shown = rows.filter(r => !blk.has(r.phone));
+      const uids = await uidsFor(db, shown.filter(r => r.role === 'user' && r.phone !== phone).map(r => r.phone));
+      return json({ ok: true, results: shown.map(r => outFor(r, phone, uids)) });
     }
 
     if (action === 'react') {
@@ -382,7 +481,7 @@ export async function onRequestPost(context) {
     }
 
     if (action === 'send') {
-      const kind = ['image', 'voice', 'file', 'poll'].includes(body.kind) ? body.kind : 'text';
+      const kind = ['image', 'voice', 'video', 'file', 'poll'].includes(body.kind) ? body.kind : 'text';
       let text = cleanText(body.text);
       let media = '';
       if (kind === 'poll') {
@@ -402,10 +501,21 @@ export async function onRequestPost(context) {
         if (!okSend) return json({ ok: false, reason: 'rights', error: kind === 'text' ? 'Seuls les administrateurs peuvent écrire dans ce groupe.' : (kind === 'poll' ? 'Seuls les administrateurs peuvent créer un sondage dans ce groupe.' : 'Seuls les administrateurs peuvent envoyer des photos, documents ou vocaux dans ce groupe.') }, 403);
       }
       const now = Date.now();
-      const recent = await db.prepare('SELECT COUNT(*) AS n FROM mk_msgs WHERE phone = ? AND role = ? AND ts > ?').bind(phone, 'user', now - 60000).first();
+      if (peer) {
+        if (await blockedEither(db, phone, peer.phone)) return json({ ok: false, reason: 'peerblock', error: 'Tu ne peux pas écrire à cet enseignant.' }, 403);
+        const pf = await prefsOf(db, peer.phone);
+        if (pf.who_msg === 'contacts') {
+          const known = await db.prepare('SELECT 1 AS x FROM mk_contacts WHERE uid = ? AND other = ?').bind(peer.mk_id, myUid).first();
+          if (!known) return json({ ok: false, reason: 'privacy', error: 'Cet enseignant n’accepte que les messages de ses contacts.' }, 403);
+        }
+      }
+      const ttl = [3600, 86400, 604800].includes(Number(body.ttl)) ? Number(body.ttl) : 0;   // message temporaire : 1 h, 24 h ou 7 jours
+      const [recent, reply] = await Promise.all([
+        db.prepare('SELECT COUNT(*) AS n FROM mk_msgs WHERE phone = ? AND role = ? AND ts > ?').bind(phone, 'user', now - 60000).first(),
+        buildReply(db, room, body.reply)
+      ]);
       if (recent && recent.n >= 20) return json({ ok: false, reason: 'rate', error: 'Trop de messages en une minute. Patiente un instant.' }, 429);
-      const reply = await buildReply(db, room, body.reply);
-      const m = await insertMsg(db, { room, phone, name: isOwner ? 'Administrateur' : displayName(user), role: 'user', text: kind === 'voice' ? '' : text, ts: now, k: String(body.k || '').slice(0, 60), kind, media, dur: body.dur, reply });
+      const m = await insertMsg(db, { room, phone, name: isOwner ? 'Administrateur' : displayName(user), role: 'user', text: kind === 'voice' ? '' : text, ts: now, k: String(body.k || '').slice(0, 60), kind, media, dur: body.dur, reply, exp: ttl ? now + ttl * 1000 : 0 });
       if (peer) await db.prepare('INSERT OR IGNORE INTO mk_contacts (uid, other, ts) VALUES (?,?,?)').bind(peer.mk_id, myUid, now).run();
       // notification push (bandeau sur le téléphone du destinataire) ; pas pour un renvoi déjà enregistré (m.deleted défini = doublon)
       if (m.deleted === undefined && (isGrp || peer)) {

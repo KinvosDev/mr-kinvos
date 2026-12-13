@@ -41,7 +41,7 @@ export async function notifyChat(env, db, msg, ctx) {
     if (ctx.room === 'group') {
       const now = Date.now();
       const blocks = await activeBlocks(db);
-      const rows = (await db.prepare('SELECT m.phone AS phone, COALESCE(p.ts, 0) AS ts FROM mk_members m LEFT JOIN mk_presence p ON p.phone = m.phone WHERE m.phone != ? ORDER BY ts DESC LIMIT 400')
+      const rows = (await db.prepare('SELECT m.phone AS phone, COALESCE(p.ts, 0) AS ts FROM mk_members m LEFT JOIN mk_presence p ON p.phone = m.phone WHERE m.phone != ? ORDER BY ts DESC LIMIT 1000')
         .bind(ctx.senderPhone || '').all()).results || [];
       phones = rows.filter(r => !(r.phone in blocks) && (now - Number(r.ts) > ACTIVE_MS)).map(r => r.phone);
       title = 'Groupe Mr KINVOS';
@@ -55,7 +55,7 @@ export async function notifyChat(env, db, msg, ctx) {
     if (!phones.length) return 0;
 
     let subs = await subsOf(db, phones);
-    if (ctx.room === 'group') subs = subs.slice(0, MAX_GROUP_DEVICES);
+    if (ctx.room === 'group') subs = subs.slice(0, Math.max(10, Math.min(900, Number(env && env.MK_PUSH_MAX) || MAX_GROUP_DEVICES)));   // réglable : variable MK_PUSH_MAX (40 par défaut ; plus haut seulement avec l'offre Workers payante)
     if (!subs.length) return 0;
 
     const payload = {

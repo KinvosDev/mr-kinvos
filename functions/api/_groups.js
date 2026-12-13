@@ -14,7 +14,8 @@ export const NAME_MAX = 60, DESCR_MAX = 500;
 let gReady = false;
 export async function ensureGroupTables(db) {
   if (gReady) return;
-  await db.prepare(`CREATE TABLE IF NOT EXISTS mk_groups (
+  const st = [];
+  st.push(db.prepare(`CREATE TABLE IF NOT EXISTS mk_groups (
     id       INTEGER PRIMARY KEY AUTOINCREMENT,
     name     TEXT NOT NULL,
     descr    TEXT NOT NULL DEFAULT '',
@@ -29,8 +30,8 @@ export async function ensureGroupTables(db) {
     s_add    TEXT NOT NULL DEFAULT 'admins',
     created  INTEGER NOT NULL,
     creator  TEXT NOT NULL DEFAULT ''
-  )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS mk_gmembers (
+  )`));
+  st.push(db.prepare(`CREATE TABLE IF NOT EXISTS mk_gmembers (
     gid    INTEGER NOT NULL,
     phone  TEXT NOT NULL,
     st     TEXT NOT NULL DEFAULT 'in',
@@ -38,9 +39,10 @@ export async function ensureGroupTables(db) {
     rights INTEGER NOT NULL DEFAULT 0,
     ts     INTEGER NOT NULL,
     PRIMARY KEY (gid, phone)
-  )`).run();
-  await db.prepare('CREATE INDEX IF NOT EXISTS mk_gmembers_phone ON mk_gmembers (phone, st)').run();
-  await db.prepare("CREATE INDEX IF NOT EXISTS mk_groups_invite ON mk_groups (invite)").run();
+  )`));
+  st.push(db.prepare('CREATE INDEX IF NOT EXISTS mk_gmembers_phone ON mk_gmembers (phone, st)'));
+  st.push(db.prepare("CREATE INDEX IF NOT EXISTS mk_groups_invite ON mk_groups (invite)"));
+  await db.batch(st);
   gReady = true;
 }
 
