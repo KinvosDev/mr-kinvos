@@ -414,13 +414,11 @@ const TABS = [
   { id:'stats',         ic:'📊', label:'Tableau de bord',       group:'Pilotage' },
   { id:'payments',      ic:'💳', label:'Paiements',             group:'Pilotage' },
   { id:'pending',       ic:'⏳', label:'Comptes en attente',    group:'Comptes' },
-  { id:'users',         ic:'👤', label:'Comptes',               group:'Comptes' },
-  { id:'generate',      ic:'🔑', label:'Générer un code',       group:'Comptes' },
   { id:'messages',      ic:'💬', label:'Team & discussions',    group:'Team' },
   { id:'signalements',  ic:'🚩', label:'Signalements',          group:'Team' },
   { id:'suggestions',   ic:'💡', label:'Suggestions & erreurs', group:'Team' },
   { id:'notif',         ic:'🔔', label:'Notifications',         group:'Team' },
-  { id:'subscriptions', ic:'🎚️', label:'Accès & formules',      group:'Réglages' },
+  { id:'subscriptions', ic:'🔑', label:'Accès Mr KINVOS',      group:'Réglages' },
   { id:'resumes',       ic:'📘', label:'Résumés de cours',      group:'Réglages' },
   { id:'library',       ic:'📚', label:'Bibliothèque PDF',      group:'Réglages' },
   { id:'backup',        ic:'💾', label:'Sauvegarde',            group:'Réglages' }
@@ -430,7 +428,7 @@ const GROUPS = [
   { id:'Pilotage', ic:'📊' }, { id:'Comptes', ic:'👤' }, { id:'Team', ic:'👥' }, { id:'Réglages', ic:'⚙️' }
 ];
 let lastTabByGroup = {};
-let pendingCount = 0, pendingList = [], pendingAmount = 10200;
+let pendingCount = 0, pendingList = [], pendingAmount = 10000;
 function groupOfTab(id){ const t = TABS.find(x => x.id === id); return t ? t.group : 'Pilotage'; }
 /* Barre complète (grands écrans) : tous les onglets, séparés par groupe. */
 function tabNavHtml(){
@@ -631,8 +629,6 @@ async function loadTab(){
   const box = document.getElementById('tabContent');
   try{
     if(currentTab === 'pending') return await renderPendingTab(box);
-    if(currentTab === 'users') return await renderUsersTab(box);
-    if(currentTab === 'generate') return await renderGenerateTab(box);
     if(currentTab === 'payments') return await renderPaymentsTab(box);
     if(currentTab === 'stats') return await renderStatsTab(box);
     if(currentTab === 'subscriptions') return await renderSubscriptionsTab(box);
@@ -654,68 +650,218 @@ const BK_KINDS = [
   { id:'comptes',     label:'👤 Comptes, paiements et messages (base)' }
 ];
 const LIB_CLASSES = ['CI','CP','CE1','CE2','CM1','CM2'];
-const LIB_TYPES = { resource:'Ressources (gratuit)', readyfiche:'Fiches prêtes (gratuit)', resume:'Résumés (à débloquer)' };
+const LIB_INP = 'style="width:100%; margin:4px 0 8px; padding:10px; border:1.5px solid #cfd6e4; border-radius:10px; font-size:14px; box-sizing:border-box;"';
+let libDeposited = { resource:new Set(), readyfiche:new Set() };
+function libLoadScript(src, test){
+  return new Promise(res => {
+    if(test()) return res();
+    const s = document.createElement('script'); s.src = src; s.onload = () => res(); s.onerror = () => res(); document.head.appendChild(s);
+  });
+}
+async function libRefreshDeposits(){
+  for(const t of ['resource','readyfiche']){
+    try{ const r = await apiPost('admin-library', { action:'list', type:t }); libDeposited[t] = new Set((r.items || []).map(i => i.key)); }
+    catch(e){ libDeposited[t] = new Set(); }
+  }
+}
+const libOk = (yes, a, b) => yes ? `<span style="color:#0a7a3b; font-weight:600;">✅ ${a}</span>` : `<span style="color:#c0392b; font-weight:600;">❌ ${b}</span>`;
+function libSection(color, icon, title, body){
+  return `<div class="card" style="border-top:4px solid ${color};"><h2 style="margin-top:0;">${icon} ${title}</h2>${body}</div>`;
+}
 async function renderLibraryTab(box){
-  const opt = LIB_CLASSES.map(c => `<option>${c}</option>`).join('');
-  const inp = 'style="width:100%; margin:4px 0 8px; padding:8px; border:1px solid #cfd6e4; border-radius:8px; font-size:14px;"';
-  box.innerHTML = `
-    <div class="card"><h2>Prix de déblocage des résumés (par classe)</h2>
-      <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 10px;">Une fois la classe débloquée, le téléchargement est gratuit. 0 = gratuit.</p>
-      <div id="libPrices" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">Chargement…</div>
-      <button class="bkBtn" onclick="saveLibPrices()" style="width:100%; margin-top:10px;">Enregistrer les prix</button><div id="libPMsg" style="font-size:12.5px; min-height:18px; margin-top:6px;"></div></div>
-    <div class="card"><h2>Ajouter un PDF</h2>
-      <label>Type</label><select id="libType" ${inp} onchange="libTypeChange()">${Object.keys(LIB_TYPES).map(k => `<option value="${k}">${LIB_TYPES[k]}</option>`).join('')}</select>
-      <div id="libFRes"><label>Identifiant de la ressource</label><input id="libId" ${inp} placeholder="ex : calcul-mental-cm1"></div>
-      <div id="libFCl" style="display:none"><label>Classe</label><select id="libClasse" ${inp}>${opt}</select><label>Matière</label><input id="libMat" ${inp} placeholder="ex : mathematique"></div>
-      <div id="libFTi" style="display:none"><label>Titre du résumé</label><input id="libTitre" ${inp}></div>
-      <label>Fichier PDF</label><input id="libFile" type="file" accept="application/pdf" ${inp}>
-      <button class="bkBtn" onclick="uploadLib()" style="width:100%;">📤 Envoyer</button><div id="libMsg" style="font-size:12.5px; min-height:18px; margin-top:6px;"></div></div>
-    <div class="card"><h2>PDF déjà envoyés</h2><div id="libList">Chargement…</div></div>`;
+  box.innerHTML = '<div class="empty">Chargement de la bibliothèque…</div>';
+  await Promise.all([
+    libLoadScript('resources-catalog.js', () => window.RESOURCES_CATALOG),
+    libLoadScript('ready-data/catalogue.js', () => window.READY_CATALOGUE),
+    libRefreshDeposits()
+  ]);
+  const groups = window.RESOURCE_GROUPS || {};
+  const cat = window.READY_CATALOGUE || {};
+  const intro = `
+    <div class="card" style="padding:14px 18px;">
+      <h2 style="margin:0 0 8px;">Où déposer chaque PDF</h2>
+      <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 10px; line-height:1.5;">Trois types de contenu, trois sections séparées ci-dessous. Chaque section te dit <b>où</b> le fichier apparaît dans Mr KINVOS.</p>
+      <div style="display:grid; gap:8px; font-size:12.5px; line-height:1.45;">
+        <div style="background:#EEF4FF; border-radius:10px; padding:10px 12px;"><b>📚 Ressources didactiques</b> → onglet <b>Ressources</b> de Mr KINVOS (une carte par type, un PDF par niveau). <b>Gratuit et illimité</b> une fois les droits d'accès payés.</div>
+        <div style="background:#EEF9F1; border-radius:10px; padding:10px 12px;"><b>📄 Fiches prêtes</b> → onglet <b>Fiches prêtes</b> (une matière = un PDF + son fichier .meta.json). <b>Gratuit et illimité</b> une fois les droits d'accès payés.</div>
+        <div style="background:#FFF8EF; border-radius:10px; padding:10px 12px;"><b>📘 Résumés de cours</b> → onglet <b>Résumés</b>. Ils ne se déposent <b>pas</b> en PDF : tu les crées dans « Résumés de cours ». <b>Seuls contenus à débloquer par un paiement à part.</b></div>
+      </div>
+    </div>`;
+
+  const resBody = `
+    <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 8px;">Dans Mr KINVOS : onglet <b>Ressources</b> › la carte du type › le niveau.</p>
+    <label style="font-size:13px;">1. Type de ressource</label>
+    <select id="libResGroup" ${LIB_INP} onchange="libResGroupChange()">${Object.keys(groups).map(g => `<option value="${g}">${escapeHtml(groups[g].label)}</option>`).join('')}</select>
+    <label style="font-size:13px;">2. Niveau</label>
+    <select id="libResNiv" ${LIB_INP} onchange="libResWhere()"></select>
+    <div id="libResWhere" style="font-size:12.5px; background:#F4F6FA; border-radius:10px; padding:10px 12px; margin-bottom:8px; line-height:1.5;"></div>
+    <label style="font-size:13px;">3. Fichier PDF (20 Mo max)</label>
+    <input id="libResFile" type="file" accept="application/pdf" ${LIB_INP}>
+    <label style="font-size:13px;">Fichier .meta.json (facultatif : positions du « Par : » pour inscrire le nom de l'enseignant)</label>
+    <input id="libResMeta" type="file" accept=".json,application/json" ${LIB_INP}>
+    <button class="bkBtn" onclick="libUploadResource()" style="width:100%;">📤 Envoyer dans Ressources</button>
+    <div id="libResMsg" style="font-size:12.5px; min-height:18px; margin-top:6px;"></div>
+    <h3 style="font-size:13px; margin:14px 0 6px;">Ce qui est déjà déposé pour ce type</h3>
+    <div id="libResList"></div>
+    <h3 style="font-size:13px; margin:18px 0 6px;">Carte « Autres » (document libre)</h3>
+    <p style="font-size:12px; color:var(--ink-soft); margin:0 0 6px;">Pour un document qui n'entre dans aucun type ci-dessus : il apparaît dans la carte <b>Autres</b> de l'onglet Ressources, sous le titre que tu donnes.</p>
+    <input id="libOthTitle" type="text" placeholder="Titre affiché dans Mr KINVOS" ${LIB_INP}>
+    <input id="libOthFile" type="file" accept="application/pdf" ${LIB_INP}>
+    <button class="bkBtn" onclick="libUploadOther()" style="width:100%;">📤 Ajouter à « Autres »</button>
+    <div id="libOthMsg" style="font-size:12.5px; min-height:18px; margin-top:6px;"></div>
+    <div id="libOthList" style="margin-top:6px;"></div>`;
+
+  const fpBody = `
+    <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 8px;">Dans Mr KINVOS : onglet <b>Fiches prêtes</b> › la classe › la matière.</p>
+    <label style="font-size:13px;">1. Classe</label>
+    <select id="libFpClasse" ${LIB_INP} onchange="libFpClasseChange()">${Object.keys(cat).map(c => `<option>${escapeHtml(c)}</option>`).join('')}</select>
+    <label style="font-size:13px;">2. Matière</label>
+    <select id="libFpMat" ${LIB_INP} onchange="libFpWhere()"></select>
+    <div id="libFpWhere" style="font-size:12.5px; background:#F4F6FA; border-radius:10px; padding:10px 12px; margin-bottom:8px; line-height:1.5;"></div>
+    <label style="font-size:13px;">3. PDF de la matière (60 Mo max)</label>
+    <input id="libFpFile" type="file" accept="application/pdf" ${LIB_INP}>
+    <label style="font-size:13px;">Fichier .meta.json de la matière (conseillé : sans lui, le nom de l'enseignant ne peut pas être placé)</label>
+    <input id="libFpMeta" type="file" accept=".json,application/json" ${LIB_INP}>
+    <button class="bkBtn" onclick="libUploadReady()" style="width:100%;">📤 Envoyer dans Fiches prêtes</button>
+    <div id="libFpMsg" style="font-size:12.5px; min-height:18px; margin-top:6px;"></div>
+    <h3 style="font-size:13px; margin:14px 0 6px;">État de la classe choisie</h3>
+    <div id="libFpList"></div>
+    <p style="font-size:12px; color:var(--ink-soft); margin:12px 0 0;">Beaucoup de fichiers d'un coup ? <a href="admin-upload-readyfiche-pdfs.html">Dépôt groupé des PDF</a> · <a href="admin-upload-readyfiche-word.html">Dépôt des versions Word</a></p>`;
+
+  const resumeBody = `
+    <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 10px; line-height:1.5;">Les résumés ne passent pas par un PDF : ils sont écrits (texte + images) dans l'onglet « Résumés de cours », et s'affichent dans l'onglet <b>Résumés</b> de Mr KINVOS. Ils restent <b>à débloquer</b> : l'enseignant les paie à part, par classe.</p>
+    <button class="bkBtn" onclick="switchTab('resumes')" style="width:100%; margin-bottom:12px;">📘 Ouvrir « Résumés de cours »</button>
+    <h3 style="font-size:13px; margin:0 0 4px;">Prix de déblocage (par classe)</h3>
+    <p style="font-size:12px; color:var(--ink-soft); margin:0 0 8px;">Une fois la classe débloquée, le téléchargement est gratuit. 0 = gratuit.</p>
+    <div id="libPrices" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">Chargement…</div>
+    <button class="bkBtn" onclick="saveLibPrices()" style="width:100%; margin-top:6px;">Enregistrer les prix</button>
+    <div id="libPMsg" style="font-size:12.5px; min-height:18px; margin-top:6px;"></div>`;
+
+  box.innerHTML = intro
+    + libSection('#2F6FED', '📚', 'Ressources didactiques', resBody)
+    + libSection('#1E9E5A', '📄', 'Fiches prêtes', fpBody)
+    + libSection('#E8892B', '📘', 'Résumés de cours (à débloquer)', resumeBody);
+
+  libResGroupChange(); libFpClasseChange(); libLoadOthers();
   try{
     const r = await apiPost('admin-resume-prices', {});
-    document.getElementById('libPrices').innerHTML = LIB_CLASSES.map(c => `<label style="font-size:13px;">${c}<input type="number" min="0" id="libP_${c}" value="${r.prices[c]}" ${inp}></label>`).join('');
-  }catch(e){ document.getElementById('libPrices').textContent = e.message; }
-  libTypeChange(); loadLibList();
+    document.getElementById('libPrices').innerHTML = LIB_CLASSES.map(c => `<label style="font-size:13px;">${c}<input type="number" min="0" id="libP_${c}" value="${r.prices[c]}" ${LIB_INP}></label>`).join('');
+  }catch(e){ const el = document.getElementById('libPrices'); if(el) el.textContent = e.message; }
 }
-function libTypeChange(){
-  const t = document.getElementById('libType').value;
-  document.getElementById('libFRes').style.display = t === 'resource' ? '' : 'none';
-  document.getElementById('libFCl').style.display = t === 'resource' ? 'none' : '';
-  document.getElementById('libFTi').style.display = t === 'resume' ? '' : 'none';
+
+/* ----- Ressources ----- */
+function libResEntries(){ const g = document.getElementById('libResGroup').value; return (window.RESOURCES_CATALOG || []).filter(r => r.group === g); }
+function libResGroupChange(){
+  const sel = document.getElementById('libResNiv'); if(!sel) return;
+  sel.innerHTML = libResEntries().map(r => `<option value="${r.id}">${escapeHtml(r.niveau)}</option>`).join('');
+  libResWhere(); libResList();
+}
+function libResWhere(){
+  const id = (document.getElementById('libResNiv') || {}).value; const el = document.getElementById('libResWhere'); if(!el) return;
+  const e = (window.RESOURCES_CATALOG || []).find(r => r.id === id); if(!e){ el.textContent = ''; return; }
+  const done = libDeposited.resource.has(`resource-pdfs/${id}.pdf`);
+  el.innerHTML = `📍 Apparaîtra dans Mr KINVOS : <b>Ressources › ${escapeHtml(window.RESOURCE_GROUPS[e.group].label)} › ${escapeHtml(e.niveau)}</b><br>État : ${libOk(done, 'déjà déposé (un nouvel envoi le remplace)', 'pas encore déposé')}`;
+}
+function libResList(){
+  const el = document.getElementById('libResList'); if(!el) return;
+  el.innerHTML = libResEntries().map(r => {
+    const key = `resource-pdfs/${r.id}.pdf`, done = libDeposited.resource.has(key);
+    return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; padding:6px 0; border-bottom:1px solid #eef0f5;"><span>${escapeHtml(r.title)}</span><span>${libOk(done, 'déposé', 'manquant')}${done ? ` <button class="small danger" onclick="libDel('${key}')">🗑</button>` : ''}</span></div>`;
+  }).join('');
+}
+async function libPost(path, fields){
+  const fd = new FormData(); fd.append('token', token);
+  Object.keys(fields).forEach(k => fd.append(k, fields[k]));
+  const res = await fetch(`${API}/${path}`, { method:'POST', body: fd });
+  const d = await res.json().catch(() => ({}));
+  if(!res.ok || d.ok === false) throw new Error(d.error || d.reason || ('Erreur ' + res.status));
+  return d;
+}
+function libMsg(id, ok, text){ const m = document.getElementById(id); if(!m) return; m.style.color = ok ? '#0a7a3b' : '#c0392b'; m.textContent = text; }
+async function libUploadResource(){
+  const id = document.getElementById('libResNiv').value, f = document.getElementById('libResFile').files[0], mf = document.getElementById('libResMeta').files[0];
+  if(!f && !mf) return libMsg('libResMsg', false, 'Choisis au moins un PDF.');
+  const m = document.getElementById('libResMsg'); m.style.color = ''; m.textContent = 'Envoi en cours…';
+  try{
+    if(f) await libPost('admin-upload-resource-pdf', { id, kind:'pdf', file:f });
+    if(mf) await libPost('admin-upload-resource-pdf', { id, kind:'meta', file:mf });
+    libMsg('libResMsg', true, '✅ Envoyé : ' + id);
+    document.getElementById('libResFile').value = ''; document.getElementById('libResMeta').value = '';
+    await libRefreshDeposits(); libResWhere(); libResList();
+  }catch(e){ libMsg('libResMsg', false, e.message); }
+}
+async function libLoadOthers(){
+  const el = document.getElementById('libOthList'); if(!el) return;
+  try{
+    const r = await (await fetch(`${API}/list-custom-resources`)).json();
+    const list = r.resources || [];
+    el.innerHTML = list.length ? list.map(x => `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; padding:6px 0; border-bottom:1px solid #eef0f5;"><span>${escapeHtml(x.title)}</span><button class="small danger" onclick="libDelOther('${escapeHtml(x.id)}')">🗑</button></div>`).join('') : '<div style="font-size:12.5px; color:var(--ink-soft);">Aucun document dans « Autres ».</div>';
+  }catch(e){ el.textContent = e.message; }
+}
+async function libUploadOther(){
+  const t = document.getElementById('libOthTitle').value.trim(), f = document.getElementById('libOthFile').files[0];
+  if(!t || !f) return libMsg('libOthMsg', false, 'Donne un titre et choisis un PDF.');
+  libMsg('libOthMsg', true, 'Envoi en cours…');
+  try{
+    await libPost('admin-add-custom-resource', { title:t, file:f });
+    libMsg('libOthMsg', true, '✅ Ajouté dans « Autres ».');
+    document.getElementById('libOthTitle').value = ''; document.getElementById('libOthFile').value = '';
+    libLoadOthers();
+  }catch(e){ libMsg('libOthMsg', false, e.message); }
+}
+async function libDelOther(id){
+  if(!confirm('Supprimer ce document de « Autres » ?')) return;
+  try{ await apiPost('admin-delete-custom-resource', { ids:[id] }); libLoadOthers(); }catch(e){ alert(e.message); }
+}
+
+/* ----- Fiches prêtes ----- */
+function libFpClasseChange(){
+  const c = (document.getElementById('libFpClasse') || {}).value; const cat = (window.READY_CATALOGUE || {})[c] || {};
+  const sel = document.getElementById('libFpMat'); if(!sel) return;
+  sel.innerHTML = Object.keys(cat).map(k => `<option value="${escapeHtml(k)}">${escapeHtml(cat[k].matiereLabel || k)}</option>`).join('');
+  libFpWhere(); libFpList();
+}
+function libFpWhere(){
+  const c = document.getElementById('libFpClasse').value, m = document.getElementById('libFpMat').value, el = document.getElementById('libFpWhere'); if(!el) return;
+  const e = ((window.READY_CATALOGUE || {})[c] || {})[m]; if(!e){ el.textContent = ''; return; }
+  const done = libDeposited.readyfiche.has(`readyfiche-pdfs/${c}/${m}.pdf`);
+  el.innerHTML = `📍 Apparaîtra dans Mr KINVOS : <b>Fiches prêtes › ${escapeHtml(c)} › ${escapeHtml(e.matiereLabel || m)}</b> (${e.count || '?'} fiches)<br>État : ${libOk(done, 'PDF déjà déposé (un nouvel envoi le remplace)', 'PDF pas encore déposé')}`;
+}
+function libFpList(){
+  const c = document.getElementById('libFpClasse').value, el = document.getElementById('libFpList'); if(!el) return;
+  const cat = (window.READY_CATALOGUE || {})[c] || {};
+  el.innerHTML = Object.keys(cat).map(k => {
+    const key = `readyfiche-pdfs/${c}/${k}.pdf`, done = libDeposited.readyfiche.has(key);
+    return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12.5px; padding:6px 0; border-bottom:1px solid #eef0f5;"><span>${escapeHtml(cat[k].matiereLabel || k)}</span><span style="white-space:nowrap;">${libOk(done, 'déposé', 'manquant')}${done ? ` <button class="small danger" onclick="libDel('${key}')">🗑</button>` : ''}</span></div>`;
+  }).join('') || '<div style="font-size:12.5px; color:var(--ink-soft);">Aucune matière pour cette classe.</div>';
+}
+async function libUploadReady(){
+  const classe = document.getElementById('libFpClasse').value, matiere = document.getElementById('libFpMat').value;
+  const f = document.getElementById('libFpFile').files[0], mf = document.getElementById('libFpMeta').files[0];
+  if(!f && !mf) return libMsg('libFpMsg', false, 'Choisis au moins le PDF.');
+  libMsg('libFpMsg', true, 'Envoi en cours… (un gros PDF peut prendre du temps)');
+  try{
+    if(f) await libPost('admin-upload-readyfiche-pdf', { classe, matiere, kind:'pdf', file:f });
+    if(mf) await libPost('admin-upload-readyfiche-pdf', { classe, matiere, kind:'meta', file:mf });
+    libMsg('libFpMsg', true, `✅ Envoyé : ${classe} / ${matiere}`);
+    document.getElementById('libFpFile').value = ''; document.getElementById('libFpMeta').value = '';
+    await libRefreshDeposits(); libFpWhere(); libFpList();
+  }catch(e){ libMsg('libFpMsg', false, e.message); }
+}
+
+/* ----- commun ----- */
+async function libDel(key){
+  if(!confirm('Supprimer ce PDF ?\n' + key)) return;
+  try{
+    await apiPost('admin-library', { action:'delete', key });
+    if(key.endsWith('.pdf')) { try{ await apiPost('admin-library', { action:'delete', key: key.slice(0, -4) + '.meta.json' }); }catch(e){} }
+    await libRefreshDeposits(); libResWhere(); libResList(); libFpWhere(); libFpList();
+  }catch(e){ alert(e.message); }
 }
 async function saveLibPrices(){
   const prices = {}; LIB_CLASSES.forEach(c => prices[c] = Number(document.getElementById('libP_'+c).value));
-  const m = document.getElementById('libPMsg');
-  try{ await apiPost('admin-resume-prices', { prices }); m.style.color = '#0a7a3b'; m.textContent = '✅ Prix enregistrés'; }
-  catch(e){ m.style.color = '#c0392b'; m.textContent = e.message; }
-}
-async function uploadLib(){
-  const m = document.getElementById('libMsg'), f = document.getElementById('libFile').files[0];
-  if(!f){ m.style.color = '#c0392b'; m.textContent = 'Choisis un fichier PDF.'; return; }
-  const fd = new FormData(); fd.append('token', token); fd.append('type', document.getElementById('libType').value); fd.append('file', f);
-  fd.append('id', document.getElementById('libId').value); fd.append('classe', document.getElementById('libClasse').value);
-  fd.append('matiere', document.getElementById('libMat').value); fd.append('titre', document.getElementById('libTitre').value);
-  m.style.color = ''; m.textContent = 'Envoi en cours…';
-  try{
-    const res = await fetch(`${API}/admin-library`, { method:'POST', body: fd });
-    const d = await res.json().catch(() => ({}));
-    if(!res.ok) throw new Error(d.error || 'Erreur serveur');
-    m.style.color = '#0a7a3b'; m.textContent = '✅ Envoyé : ' + d.key; document.getElementById('libFile').value = ''; loadLibList();
-  }catch(e){ m.style.color = '#c0392b'; m.textContent = e.message; }
-}
-async function loadLibList(){
-  const box = document.getElementById('libList'); if(!box) return; let html = '';
-  for(const t of Object.keys(LIB_TYPES)){
-    try{
-      const r = await apiPost('admin-library', { action:'list', type:t });
-      html += `<h3 style="font-size:13px; margin:10px 0 4px;">${LIB_TYPES[t]} (${r.items.length})</h3>` + (r.items.map(i => `<div style="display:flex; justify-content:space-between; gap:8px; font-size:12.5px; padding:4px 0; border-bottom:1px solid #eef0f5;"><span style="word-break:break-all;">${escapeHtml(i.key.split('/').slice(1).join('/'))} · ${Math.round(i.size/1024)} Ko</span><button onclick="delLib('${escapeAttr(i.key)}')" style="border:none; background:none; color:#c0392b;">🗑</button></div>`).join('') || '<div style="font-size:12.5px; color:var(--ink-soft);">Aucun PDF.</div>');
-    }catch(e){ html += `<div style="font-size:12.5px;">${escapeHtml(e.message)}</div>`; }
-  }
-  box.innerHTML = html;
-}
-async function delLib(key){
-  if(!confirm('Supprimer ce PDF ?')) return;
-  try{ await apiPost('admin-library', { action:'delete', key }); loadLibList(); }catch(e){ alert(e.message); }
+  try{ await apiPost('admin-resume-prices', { prices }); libMsg('libPMsg', true, '✅ Prix enregistrés'); }
+  catch(e){ libMsg('libPMsg', false, e.message); }
 }
 function renderBackupTab(box){
   box.innerHTML = `
@@ -946,306 +1092,8 @@ async function runBackupAll(){
   btns.forEach(b=>b.disabled=false);
 }
 
-/* ---------- Utilisateurs ---------- */
-let userSearchTerm = '';
-let userFilter = 'all';
-let selectedPhones = new Set();
-
+/* ---------- Utilitaires (la gestion des comptes se fait maintenant dans l'application Mr KINVOS) ---------- */
 function userFindByPhone(phone){ return (cache.users || []).find(u => u.phone === phone); }
-function userDisplayName(u){ return `${u.prenom || ''} ${u.nom || ''}`.trim() || u.phone; }
-function userState(u, now){ return !u.active ? 'off' : (u.expiryTs <= now ? 'expired' : 'ok'); }
-function userUnlimited(u){ return (u.quotaTotal || 0) >= 1000000; }
-function userEmpty(u){ return !userUnlimited(u) && (u.quotaUsed || 0) >= (u.quotaTotal || 0); }
-function userMatches(u, now){
-  const term = userSearchTerm.trim().toLowerCase();
-  if(term){
-    const full = `${u.prenom||''} ${u.nom||''}`.toLowerCase();
-    if(!(full.includes(term) || (u.phone||'').includes(term) || (u.code||'').toLowerCase().includes(term) || (u.email||'').toLowerCase().includes(term))) return false;
-  }
-  if(userFilter === 'empty') return userEmpty(u);
-  if(userFilter === 'all') return true;
-  return userState(u, now) === userFilter;
-}
-function usersFiltered(){ const now = Date.now(); return (cache.users || []).filter(u => userMatches(u, now)); }
-
-async function renderUsersTab(box){
-  box.innerHTML = `<div class="empty">Chargement des utilisateurs…</div>`;
-  const data = await apiPost('admin-list-users', {});
-  cache.users = data.users;
-  renderUsersTable(box);
-}
-async function refreshUsers(){
-  try{
-    const data = await apiPost('admin-list-users', {});
-    cache.users = data.users;
-    if(currentTab === 'users') renderUsersTable();
-  }catch(e){ toast(e.message, 'err'); }
-}
-
-function renderUsersTable(box){
-  box = box || document.getElementById('tabContent');
-  if(!box) return;
-  const now = Date.now(), all = cache.users || [];
-  const cnt = { all: all.length, ok:0, expired:0, off:0, empty:0 };
-  all.forEach(u => { cnt[userState(u, now)]++; if(userEmpty(u)) cnt.empty++; });
-  const chip = (key, label) => `<button class="fchip ${userFilter === key ? 'on' : ''}" onclick="setUserFilter('${key}')">${label} <b>${cnt[key]}</b></button>`;
-  box.innerHTML = `
-    <div class="card">
-      <h2>👤 Utilisateurs <span id="userCount" class="chip dark" style="margin-left:auto;"></span></h2>
-      <div class="usearch">
-        <input id="userSearchInput" type="search" value="${escapeHtml(userSearchTerm)}" placeholder="Rechercher un nom, un numéro, un email ou un code…" oninput="runUserSearch()">
-        <button class="secondary" title="Actualiser la liste" onclick="refreshUsers()">🔄</button>
-      </div>
-      <div class="ufilters">
-        ${chip('all','Tous')}${chip('ok','Actifs')}${chip('empty','Fiches épuisées')}${chip('expired','Expirés')}${chip('off','Désactivés')}
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin:0 0 10px;">
-        <button class="secondary" onclick="exportUsersCsv('all')">⬇️ Télécharger tous les utilisateurs (${all.length})</button>
-        <button class="secondary" onclick="exportUsersCsv('shown')">⬇️ Télécharger la liste affichée</button>
-          <button class="secondary" onclick="exportUsersPdf('all')">📄 PDF : tous les utilisateurs (${all.length})</button>
-          <button class="secondary" onclick="exportUsersPdf('shown')">📄 PDF : la liste affichée</button>
-      </div>
-      <div id="bulkHost"></div>
-      <div id="userList"></div>
-    </div>
-  `;
-  renderUsersList();
-}
-function setUserFilter(key){ userFilter = key; renderUsersTable(); }
-
-/* Export des utilisateurs et de leurs informations (CSV lisible dans Excel / Google Sheets) : tous les comptes, ou seulement la liste
-   affichée (recherche + filtre en cours). Le code d'accès (identifiant secret) n'est volontairement PAS exporté. */
-function usersExportData(scope){
-  const all = cache.users || [];
-  const list = scope === 'shown' ? usersFiltered() : all;
-  const now = Date.now();
-  const day = ts => ts ? new Date(ts).toLocaleDateString('fr-FR') : '';
-  const kind = u => u.planIndex === 99 ? 'Ambassadeur' : (userUnlimited(u) ? 'Illimité' : (u.planIndex === 98 ? 'Gratuit' : 'Abonné'));
-  const stateTxt = u => ({ ok:'Actif', expired:'Expiré', off:'Désactivé' })[userState(u, now)];
-  const head = ['Nom','Prénom','Téléphone','Email','Classe','Type de compte','Formule','Statut','Inscrit le','Expire le','Fiches utilisées','Fiches autorisées','Dernière activité','Dernière présence (messagerie)'];
-  const rows = list.map(u => [
-    u.nom || '', u.prenom || '', u.phone || '', u.email || '', u.classe || '', kind(u), u.planLabel || '', stateTxt(u),
-    day(u.createdAt), day(u.expiryTs), u.quotaUsed || 0, userUnlimited(u) ? 'Illimité' : (u.quotaTotal || 0), day(u.updatedAt),
-    u.lastSeen ? new Date(u.lastSeen).toLocaleString('fr-FR') : ''
-  ]);
-  return { list, head, rows };
-}
-function exportUsersCsv(scope){
-  const { list, head, rows } = usersExportData(scope);
-  if(!list.length){ toast('Aucun utilisateur à exporter.', 'err'); return; }
-  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const lines = [head.map(q).join(',')].concat(rows.map(r => r.map((v, i) => i === 2 ? '=' + q(v) : q(v)).join(',')));   // téléphone en =\"229…\" : Excel le garde en texte
-  downloadBlob(new Blob(['\ufeff' + lines.join('\r\n')], { type:'text/csv;charset=utf-8' }), 'comptes-mr-kinvos-' + (scope === 'shown' ? 'selection-' : '') + new Date().toISOString().slice(0,10) + '.csv');
-  toast(list.length + ' utilisateur' + (list.length > 1 ? 's' : '') + ' exporté' + (list.length > 1 ? 's' : '') + '.');
-}
-
-/* Export PDF de la liste des utilisateurs et de leurs informations (mêmes colonnes que le CSV, sans le code d'accès) :
-   tableau en paysage, en-tête répété sur chaque page, pagination « Page x / y ». */
-function exportUsersPdf(scope){
-  const { list, head, rows } = usersExportData(scope);
-  if(!list.length){ toast('Aucun utilisateur à exporter.', 'err'); return; }
-  if(!window.jspdf) return alert("La bibliothèque PDF n'a pas pu se charger (pas de connexion). Réessaie avec une connexion active.");
-  const doc = new window.jspdf.jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
-  const PW = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight();
-  const M = 8, top = 22, rowH = 6.2, bottom = PH - 10;
-  // Colonnes retenues dans le PDF (largeurs en mm, total = PW - 2*M = 281) ; index = colonne de usersExportData
-  const cols = [
-    { i:0, w:30, t:'Nom' }, { i:1, w:28, t:'Prénom' }, { i:2, w:27, t:'Téléphone' }, { i:3, w:44, t:'Email' }, { i:4, w:17, t:'Classe' },
-    { i:5, w:20, t:'Type' }, { i:6, w:31, t:'Formule' }, { i:7, w:16, t:'Statut' }, { i:8, w:20, t:'Inscrit le' }, { i:9, w:20, t:'Expire le' },
-    { i:10, w:12, t:'Util.', align:'r' }, { i:11, w:16, t:'Autor.', align:'r' }
-  ];
-  const fit = (txt, w) => {   // texte coupé avec « … » pour tenir dans la colonne
-    txt = String(txt == null ? '' : txt);
-    if(doc.getTextWidth(txt) <= w - 2) return txt;
-    while(txt.length > 1 && doc.getTextWidth(txt + '…') > w - 2) txt = txt.slice(0, -1);
-    return txt + '…';
-  };
-  const title = 'Mr KINVOS — Liste des comptes' + (scope === 'shown' ? ' (sélection)' : '');
-  const dateTxt = new Date().toLocaleDateString('fr-FR');
-  let y = top, page = 1;
-  const header = () => {
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(11, 42, 74);
-    doc.text(title, M, 12);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(100, 116, 139);
-    doc.text(list.length + ' utilisateur' + (list.length > 1 ? 's' : '') + ' · exporté le ' + dateTxt + ' · le code d\u2019accès n\u2019est pas inclus', M, 17);
-    doc.setFillColor(11, 42, 74); doc.rect(M, y - 4.4, PW - 2 * M, rowH, 'F');
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(255, 255, 255);
-    let x = M;
-    cols.forEach(c => { doc.text(c.t, c.align === 'r' ? x + c.w - 1 : x + 1, y, c.align === 'r' ? { align:'right' } : undefined); x += c.w; });
-    y += rowH;
-  };
-  header();
-  rows.forEach((r, n) => {
-    if(y + rowH > bottom){ doc.addPage(); page++; y = top; header(); }
-    if(n % 2 === 0){ doc.setFillColor(241, 245, 249); doc.rect(M, y - 4.4, PW - 2 * M, rowH, 'F'); }
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(30, 41, 59);
-    let x = M;
-    cols.forEach(c => { const v = fit(r[c.i], c.w); doc.text(v, c.align === 'r' ? x + c.w - 1 : x + 1, y, c.align === 'r' ? { align:'right' } : undefined); x += c.w; });
-    y += rowH;
-  });
-  const total = doc.internal.getNumberOfPages();
-  for(let p = 1; p <= total; p++){
-    doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(100, 116, 139);
-    doc.text('Page ' + p + ' / ' + total, PW - M, PH - 5, { align:'right' });
-  }
-  downloadBlob(doc.output('blob'), 'comptes-mr-kinvos-' + (scope === 'shown' ? 'selection-' : '') + new Date().toISOString().slice(0,10) + '.pdf');
-  toast(list.length + ' utilisateur' + (list.length > 1 ? 's' : '') + ' exporté' + (list.length > 1 ? 's' : '') + ' en PDF.');
-}
-
-function renderBulkBar(){
-  const host = document.getElementById('bulkHost');
-  if(!host) return;
-  if(!selectedPhones.size){ host.innerHTML = ''; return; }
-  const opts = currentPlanOptionsHtml();
-  host.innerHTML = `
-    <div class="bulkbar">
-      <b style="font-size:13px;">${selectedPhones.size} sélectionné(s)</b>
-      <select id="bulkPlan">${opts}</select>
-      <button onclick="bulkAssign()">Attribuer cette formule</button>
-      <button class="secondary" onclick="selectedPhones.clear(); renderUsersList();">Désélectionner</button>
-    </div>`;
-}
-
-function renderUsersList(){
-  const host = document.getElementById('userList');
-  if(!host) return;
-  const list = usersFiltered(), now = Date.now(), total = (cache.users || []).length;
-  const cntEl = document.getElementById('userCount');
-  if(cntEl) cntEl.textContent = list.length === total ? String(total) : `${list.length} / ${total}`;
-  renderBulkBar();
-  if(!list.length){
-    const filtering = userSearchTerm.trim() || userFilter !== 'all';
-    host.innerHTML = `<div class="empty">${filtering ? 'Aucun utilisateur ne correspond à cette recherche.' : "Aucun utilisateur pour l'instant. Génère un premier code depuis l'onglet Générer un code."}</div>`;
-    return;
-  }
-  const allChecked = list.every(u => selectedPhones.has(u.phone));
-  host.innerHTML = `
-    <label class="selall"><input type="checkbox" class="rowcheck" ${allChecked ? 'checked' : ''} onchange="toggleSelectAll(this.checked)"> Tout sélectionner (${list.length})</label>
-    <div class="usergrid">${list.map(u => userCardHtml(u, now)).join('')}</div>`;
-}
-
-function userCardHtml(u, now){
-  const st = userState(u, now), p = escapeAttr(u.phone);
-  const pill = st === 'off' ? `<span class="pill danger">Désactivé</span>` : st === 'expired' ? `<span class="pill warn">Expiré</span>` : `<span class="pill ok">Actif</span>`;
-  const unl = userUnlimited(u), used = u.quotaUsed || 0, tot = u.quotaTotal || 0, left = Math.max(0, tot - used);
-  const pct = unl ? 0 : (tot > 0 ? Math.min(100, Math.round(used * 100 / tot)) : 100);
-  const barCls = unl ? '' : (left === 0 ? 'full' : pct >= 80 ? 'warn' : '');
-  const name = userDisplayName(u);
-  const ini = (name.replace(/[^A-Za-zÀ-ÿ]/g, '').slice(0, 2) || '👤').toUpperCase();
-  const sel = selectedPhones.has(u.phone);
-  const exp = u.expiryTs ? new Date(u.expiryTs).toLocaleDateString('fr-FR') : '—';
-  return `
-    <div class="ucard ${sel ? 'sel' : ''} ${st === 'off' ? 'off' : ''}">
-      <div class="utop">
-        <div class="uavatar">${escapeHtml(ini)}</div>
-        <div style="flex:1; min-width:0;">
-          <div class="uname">${escapeHtml(name)}</div>
-          <div class="usub mono">${escapeHtml(u.phone)}</div>
-          ${u.email ? `<div class="usub mono" style="word-break:break-all;">✉️ ${escapeHtml(u.email)}</div>` : ''}
-          ${u.lastSeen ? `<div class="usub" style="${(presFromTs(u.lastSeen) <= 40) ? 'color:#31A24C;font-weight:600;' : ''}">${(presFromTs(u.lastSeen) <= 40) ? '🟢 ' : '🕒 '}${escapeHtml(presFmt(presFromTs(u.lastSeen)))}</div>` : ''}
-        </div>
-        <input type="checkbox" class="rowcheck" ${sel ? 'checked' : ''} onchange="toggleSelectOne('${p}', this.checked)" title="Sélectionner">
-      </div>
-      <div class="umeta">${pill}<span class="chip">${escapeHtml(u.planLabel || '—')}</span><span class="chip">${classeLabel(u.classe)}</span></div>
-      <div>
-        <div class="uf-row"><span><b>${used}</b> / ${unl ? '∞' : tot} fiches</span><span class="uf-left ${!unl && left === 0 ? 'zero' : ''}">${unl ? 'Illimité' : (left === 0 ? 'Épuisé' : left + ' restante' + (left > 1 ? 's' : ''))}</span></div>
-        <div class="ubar"><i class="${barCls}" style="width:${unl ? 0 : pct}%"></i></div>
-      </div>
-      <div class="usub">Expire le <b>${exp}</b> · Code <span class="mono ucode" title="Copier" onclick="copyUserCode('${escapeAttr(u.code)}')">${escapeHtml(u.code)}</span></div>
-      <div class="uactions">
-        <button class="small" onclick="openFichesSheet('${p}')">＋ Fiches</button>
-        <button class="small secondary" onclick="assignPlanTo('${p}')">Attribuer</button>
-        <button class="small secondary" onclick="replacePlanTo('${p}')">Remplacer</button>
-        <button class="small secondary" onclick="openUserSheet('${p}')">⋯ Gérer</button>
-      </div>
-    </div>`;
-}
-
-function copyUserCode(code){
-  try{ navigator.clipboard.writeText(code).then(() => toast('Code copié : ' + code, 'ok'), () => toast(code)); }
-  catch(e){ toast(code); }
-}
-
-/* Feuille « Gérer » : toutes les actions rares sur un compte, hors de la carte. */
-function openUserSheet(phone){
-  const u = userFindByPhone(phone); if(!u) return;
-  const p = escapeAttr(u.phone);
-  openSheet(`
-    <h3>${escapeHtml(userDisplayName(u))}</h3>
-    <p class="hint mono" style="word-break:break-all;">${escapeHtml(u.phone)}${u.email ? ' · ' + escapeHtml(u.email) : ''} · code ${escapeHtml(u.code)}${u.mkId ? ' · ID ' + escapeHtml(u.mkId) : ''}${u.matricule ? ' · matricule ' + escapeHtml(u.matricule) : ''}</p>
-    <button class="xbtn" onclick="closeSheet(); editName('${p}')"><span class="xic">✏️</span><span><b>Modifier le nom</b><small>Nom et prénom du compte</small></span></button>
-    <button class="xbtn" onclick="closeSheet(); editPhone('${p}')"><span class="xic">📞</span><span><b>Modifier le numéro</b><small>Le code d'accès reste le même</small></span></button>
-    <button class="xbtn" onclick="closeSheet(); editUid('${p}')"><span class="xic">🆔</span><span><b>Modifier l'identifiant</b><small>${u.mkId ? escapeHtml(u.mkId) + ' · ' : ''}visible par les autres enseignants, modifiable seulement ici</small></span></button>
-    <button class="xbtn" onclick="closeSheet(); resetCode('${p}')"><span class="xic">🔑</span><span><b>Nouveau code d'accès</b><small>L'ancien code cesse de fonctionner</small></span></button>
-    <button class="xbtn" onclick="closeSheet(); toggleActive('${p}', ${!u.active})"><span class="xic">${u.active ? '⏸️' : '▶️'}</span><span><b>${u.active ? 'Désactiver le compte' : 'Activer le compte'}</b><small>${u.active ? "L'utilisateur ne peut plus se connecter" : "L'utilisateur peut de nouveau se connecter"}</small></span></button>
-    <button class="xbtn danger" onclick="closeSheet(); deleteUser('${p}')"><span class="xic">🗑️</span><span><b>Supprimer le compte</b><small>Définitif : code et historique perdus</small></span></button>
-  `);
-}
-
-/* Feuille « Fiches » : compléter, fixer ou remettre à zéro le nombre de fiches. */
-function openFichesSheet(phone){
-  const u = userFindByPhone(phone); if(!u) return;
-  const p = escapeAttr(u.phone);
-  const used = u.quotaUsed || 0, tot = u.quotaTotal || 0, left = Math.max(0, tot - used);
-  openSheet(`
-    <h3>Fiches de ${escapeHtml(userDisplayName(u))}</h3>
-    <p class="hint">${userUnlimited(u) ? 'Compte à fiches illimitées.' : `<b>${used}</b> utilisée(s) sur <b>${tot}</b> · il en reste <b>${left}</b>.`} Le code et la date d'expiration ne changent pas.</p>
-    <div class="fquick">${[10,20,50,100].map(n => `<button class="secondary" onclick="adjustQuota('${p}','add',${n})">+${n}</button>`).join('')}</div>
-    <div class="field"><label>Ajouter un nombre précis de fiches</label>
-      <div style="display:flex; gap:8px;"><input id="qAdd" type="number" min="1" inputmode="numeric" placeholder="Ex : 35"><button onclick="adjustQuotaFromInput('${p}','add','qAdd')">Ajouter</button></div></div>
-    <div class="field"><label>Ou fixer le total de fiches à</label>
-      <div style="display:flex; gap:8px;"><input id="qSet" type="number" min="0" inputmode="numeric" value="${tot}"><button class="secondary" onclick="adjustQuotaFromInput('${p}','set','qSet')">Fixer</button></div></div>
-    <button class="xbtn" onclick="adjustQuota('${p}','reset')"><span class="xic">↺</span><span><b>Remettre les fiches utilisées à 0</b><small>Le total de fiches reste ${tot}</small></span></button>
-  `);
-}
-function adjustQuotaFromInput(phone, mode, inputId){
-  const el = document.getElementById(inputId);
-  const n = el ? Math.round(Number(el.value)) : NaN;
-  if(!el || el.value === '' || !Number.isFinite(n) || n < (mode === 'add' ? 1 : 0)){ toast('Entre un nombre de fiches valide.', 'err'); return; }
-  adjustQuota(phone, mode, n);
-}
-async function adjustQuota(phone, mode, amount){
-  const u = userFindByPhone(phone); if(!u) return;
-  if(mode === 'reset' && !confirm(`Remettre à 0 les fiches utilisées de ${userDisplayName(u)} ?`)) return;
-  try{
-    const r = await apiPost('admin-adjust-quota', { phone, mode, amount });
-    u.quotaTotal = r.quotaTotal; u.quotaUsed = r.quotaUsed;
-    closeSheet();
-    toast(mode === 'add' ? `+${amount} fiches ajoutées — total : ${r.quotaTotal}` : mode === 'set' ? `Total fixé à ${r.quotaTotal} fiches` : 'Fiches utilisées remises à 0', 'ok');
-    if(currentTab === 'users') renderUsersTable();
-  }catch(e){ toast(e.message, 'err'); }
-}
-
-function toggleSelectOne(phone, checked){
-  if(checked) selectedPhones.add(phone); else selectedPhones.delete(phone);
-  renderUsersList();
-}
-function toggleSelectAll(checked){
-  usersFiltered().forEach(u => checked ? selectedPhones.add(u.phone) : selectedPhones.delete(u.phone));
-  renderUsersList();
-}
-async function bulkAssign(){
-  const planIndex = parseInt(document.getElementById('bulkPlan').value, 10);
-  const plan = PLANS[planIndex];
-  const phones = [...selectedPhones];
-  if(!confirm(`Attribuer la formule "${plan.label}" à ${phones.length} utilisateur(s) sélectionné(s) ? Leur code d'accès actuel reste inchangé.`)) return;
-  try{
-    const data = await apiPost('admin-bulk-assign', { phones, planIndex });
-    alert(`✓ ${data.updated} compte(s) mis à jour vers "${data.planLabel}".${data.failed.length ? ' ' + data.failed.length + ' introuvable(s).' : ''}`);
-    selectedPhones.clear();
-    loadTab();
-    loadHeaderStat();
-  } catch(e){
-    alert(e.message);
-  }
-}
-
-function runUserSearch(){
-  const input = document.getElementById('userSearchInput');
-  userSearchTerm = input ? input.value : '';
-  renderUsersList();
-}
-
 function escapeAttr(s){
   return (s||'').replace(/'/g, "\\'");
 }
@@ -1254,147 +1102,6 @@ function escapeHtml(s){
 }
 function classeLabel(c){
   return c === 'ce1-cm2' ? 'CE1-CM2' : c === 'ci-cp' ? 'CI-CP' : c === 'maternelle' ? 'Maternelle' : '—';
-}
-
-async function toggleActive(phone, active){
-  try{
-    await apiPost('admin-set-active', { phone, active });
-    const u = userFindByPhone(phone); if(u) u.active = !!active;
-    toast(active ? 'Compte activé' : 'Compte désactivé', 'ok');
-    if(currentTab === 'users') renderUsersTable();
-    loadHeaderStat();
-  } catch(e){ toast(e.message, 'err'); }
-}
-async function deleteUser(phone){
-  const u = userFindByPhone(phone);
-  const label = u ? userDisplayName(u) : phone;
-  if(!confirm(`Supprimer définitivement le compte de ${label} (${phone}) ?\nCette action est irréversible : le code d'accès et l'historique du compte seront perdus.`)) return;
-  try{
-    await apiPost('admin-delete-user', { phone });
-    cache.users = (cache.users || []).filter(x => x.phone !== phone);
-    selectedPhones.delete(phone);
-    toast('Compte supprimé.', 'ok');
-    if(currentTab === 'users') renderUsersTable();
-    loadHeaderStat();
-  } catch(e){ toast(e.message, 'err'); }
-}
-async function resetCode(phone){
-  if(!confirm("Générer un nouveau code pour cet utilisateur ? L'ancien code cessera de fonctionner. Le nombre de fiches déjà utilisées ne sera pas remis à zéro.")) return;
-  try{
-    const data = await apiPost('admin-reset-code', { phone });
-    const u = userFindByPhone(phone); if(u) u.code = data.code;
-    if(currentTab === 'users') renderUsersTable();
-    openSheet(`<h3>Nouveau code d'accès</h3><p class="hint">${u ? escapeHtml(userDisplayName(u)) + ' · ' : ''}${escapeHtml(phone)}</p>
-      <div class="bigcode mono">${escapeHtml(data.code)}</div>
-      <button style="width:100%;" onclick="copyUserCode('${escapeAttr(data.code)}')">Copier le code</button>`);
-  } catch(e){ toast(e.message, 'err'); }
-}
-async function editPhone(oldPhone){
-  const newPhone = prompt('Nouveau numéro de téléphone pour ce compte :', oldPhone);
-  if(!newPhone || newPhone.trim() === oldPhone) return;
-  try{
-    await apiPost('admin-update-phone', { oldPhone, newPhone: newPhone.trim() });
-    toast('Numéro mis à jour.', 'ok');
-    selectedPhones.delete(oldPhone);
-    refreshUsers();
-  } catch(e){ toast(e.message, 'err'); }
-}
-async function editUid(phone){
-  const u = userFindByPhone(phone) || {};
-  const id = prompt('Identifiant public du compte (4 à 20 caractères : lettres, chiffres, tiret).\nLes contacts et discussions privées de ce compte suivent le nouvel identifiant.', u.mkId || '');
-  if(id === null || id.trim().toUpperCase() === (u.mkId || '')) return;
-  try{
-    const d = await apiPost('admin-chat', { action:'set-id', phone, id:id.trim() });
-    u.mkId = d.id; toast('Identifiant mis à jour : ' + d.id, 'ok');
-    if(currentTab === 'users') renderUsersTable();
-  } catch(e){ toast(e.message, 'err'); }
-}
-async function editName(phone){
-  const u = userFindByPhone(phone) || {};
-  const nom = prompt('Nom :', u.nom || '');
-  if(nom === null) return;
-  const prenom = prompt('Prénom :', u.prenom || '');
-  if(prenom === null) return;
-  try{
-    await apiPost('admin-update-profile', { phone, nom, prenom });
-    toast('Nom mis à jour.', 'ok');
-    refreshUsers();
-  } catch(e){ toast(e.message, 'err'); }
-}
-function assignPlanTo(phone){
-  const u = userFindByPhone(phone) || {};
-  genPrefill = { phone, nom: u.nom || '', prenom: u.prenom || '', classe: u.classe || '', mode: 'extend' };
-  switchTab('generate');
-}
-/* « Remplacer l'abonnement » : différent d'« Attribuer » (qui AJOUTE durée et fiches à l'abonnement en cours) —
-   ici l'abonnement en cours est remplacé par la formule choisie (durée, niveau et fiches repartent de zéro). Le code d'accès ne change pas. */
-function replacePlanTo(phone){
-  const u = userFindByPhone(phone) || {};
-  genPrefill = { phone, nom: u.nom || '', prenom: u.prenom || '', classe: u.classe || '', mode: 'replace', current: u.planLabel || '' };
-  switchTab('generate');
-}
-
-/* ---------- Générer un code / Attribuer un abonnement ---------- */
-let genPrefill = null;
-function renderGenerateTab(box){
-  const planOptions = currentPlanOptionsHtml();
-  const pre = genPrefill || { nom:'', prenom:'', phone:'', classe:'' };
-  box.innerHTML = `
-    <div class="card">
-      <h2>${genPrefill ? (genPrefill.mode === 'replace' ? 'Remplacer l\'abonnement' : 'Attribuer un abonnement') : 'Générer un code pour un client'}</h2>
-      ${(genPrefill && genPrefill.mode === 'replace') ? `<p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 14px;">Abonnement actuel : <b>${escapeHtml(genPrefill.current || '—')}</b>. Choisis la nouvelle formule : elle <b>remplace</b> l'abonnement en cours (la durée et le nombre de fiches repartent de zéro, rien n'est ajouté à ce qui restait). Le code d'accès du compte ne change pas.</p>` : ''}
-      ${(genPrefill && genPrefill.mode !== 'replace') ? `<p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 14px;">Choisis la formule à ajouter : la durée restante sera prolongée et les fiches de cette formule s'ajouteront au quota déjà disponible (un nouveau code sera généré). Pour remplacer l'abonnement au lieu de l'ajouter, utilise « Remplacer ».</p>` : ''}
-      <div class="field"><label>Nom</label><input id="genNom" value="${pre.nom}" placeholder="Ex: Kinvo"></div>
-      <div class="field"><label>Prénom</label><input id="genPrenom" value="${pre.prenom}" placeholder="Ex: Sévérin"></div>
-      <div class="field"><label>Téléphone</label><input id="genPhone" value="${pre.phone}" placeholder="Ex: 0197001234"></div>
-      <div class="field"><label>Durée</label><select id="genPlan">${planOptions}</select></div>
-      <div class="field">
-        <label>Classe</label>
-        <select id="genClasse">
-          <option value="maternelle" ${pre.classe==='maternelle'?'selected':''}>Maternelle</option>
-          <option value="ci-cp" ${pre.classe==='ci-cp'?'selected':''}>CI-CP</option>
-          <option value="ce1-cm2" ${pre.classe==='ce1-cm2'?'selected':''}>CE1-CM2</option>
-        </select>
-      </div>
-      <p style="font-size:12px; color:var(--ink-soft); margin:-6px 0 14px;">L'utilisateur ne pourra faire des fiches que pour la classe choisie ici.</p>
-      <button onclick="doGenerate()" style="width:100%;">${genPrefill ? (genPrefill.mode === 'replace' ? 'Remplacer l\'abonnement' : 'Attribuer et générer le code') : 'Générer le code'}</button>
-      ${genPrefill ? `<button class="secondary" style="width:100%; margin-top:8px;" onclick="genPrefill=null; renderGenerateTab(document.getElementById('tabContent'));">Annuler / nouveau client</button>` : ''}
-      <div id="genResult" style="margin-top:16px;"></div>
-    </div>
-  `;
-}
-
-async function doGenerate(){
-  const nom = document.getElementById('genNom').value;
-  const prenom = document.getElementById('genPrenom').value;
-  const phone = document.getElementById('genPhone').value;
-  const planIndex = parseInt(document.getElementById('genPlan').value, 10);
-  const classe = document.getElementById('genClasse').value;
-  // Si on vient de "Attribuer abonnement" (fiche d'un utilisateur existant),
-  // on demande au serveur de COMPLÉTER l'abonnement en cours (durée
-  // prolongée + fiches ajoutées au quota restant) plutôt que de l'écraser.
-  const replace = !!(genPrefill && genPrefill.mode === 'replace');
-  const extend = !!genPrefill && !replace;
-  const resultBox = document.getElementById('genResult');
-  resultBox.innerHTML = '';
-  try{
-    const data = await apiPost('admin-generate-code', { nom, prenom, phone, planIndex, classe, extend, replace });
-    const classeLbl = classeLabel(data.classe);
-    const label = data.replaced
-      ? `Abonnement remplacé — ${data.planLabel} · ${classeLbl}, expire le ${new Date(data.expiryTs).toLocaleDateString('fr-FR')} (${data.quotaTotal} fiches, compteur remis à 0)`
-      : data.extended
-      ? `Abonnement complété — ${data.planLabel} ajoutés · ${classeLbl}, nouvelle expiration le ${new Date(data.expiryTs).toLocaleDateString('fr-FR')} (quota total : ${data.quotaTotal} fiches)`
-      : `Code généré — ${data.planLabel} · ${classeLbl}, expire le ${new Date(data.expiryTs).toLocaleDateString('fr-FR')}`;
-    resultBox.innerHTML = `
-      <div style="background:var(--bg-soft); border:1.5px dashed var(--line); border-radius:9px; padding:14px; text-align:center;">
-        <div style="font-size:12px; color:var(--ink-soft); margin-bottom:6px;">${label}</div>
-        <div class="mono" style="font-size:22px; font-weight:700;">${data.code}</div>
-      </div>
-    `;
-    genPrefill = null;
-  } catch(e){
-    resultBox.innerHTML = `<p class="err">${e.message}</p>`;
-  }
 }
 
 /* ---------- Comptes en attente de validation (13/12/2026) ----------
@@ -1710,7 +1417,7 @@ async function notifLoadContacts(mode){
 }
 
 /* ===== Messages : groupe de tous les utilisateurs + discussions privées avec l'administrateur (Mr KINVOS) ===== */
-let msgView = null, msgData = [], msgThreads = [], msgGroupLast = null, msgMuted = [], msgMutedUntil = {}, msgPolls = {}, msgPollsJson = '', msgTimer = null, msgBusy = false, msgPinned = null, msgDirty = false, msgRec = null;
+let msgView = null, msgData = [], msgThreads = [], msgGroupLast = null, msgPolls = {}, msgPollsJson = '', msgTimer = null, msgBusy = false, msgPinned = null, msgDirty = false, msgRec = null;
 /* Présence des enseignants (messagerie) : « En ligne » / « Actif il y a 3 s, 3 min, 3 h, 3 j » */
 let msgPeer = null, msgPeerAt = 0, msgTyping = [], msgTypingAt = 0, msgReadKey, msgLastTy = 0;
 function presFmt(a){
@@ -1754,8 +1461,7 @@ async function msgLoadThreads(box){
   msgBusy = true;
   try{
     const d = await apiPost('admin-chat', { action:'threads' });
-    const m = await apiPost('admin-chat', { action:'muted' });
-    msgThreads = d.threads || []; msgGroupLast = d.group; msgMuted = m.phones || []; msgMutedUntil = m.until || {};
+    msgThreads = d.threads || []; msgGroupLast = d.group;
     if(!msgView) msgDrawList(box);
   } finally { msgBusy = false; }
 }
@@ -1778,7 +1484,7 @@ async function msgOpen(room){
   box.innerHTML = `<div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 170px);min-height:380px;">
     <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line,#e0e6f2);">
       <button type="button" onclick="msgBack()" style="border:none;background:#F0F2F5;border-radius:50%;width:34px;height:34px;font-size:16px;cursor:pointer;">←</button><span style="flex:1;min-width:0;"><b>${escapeHtml(title)}</b><small id="msgSub" style="display:block;font-size:12px;color:#6B7A93;"></small></span>
-      ${room === 'group' ? `<button type="button" onclick="msgPollNew()" style="border:1px solid #d0d7e6;background:#fff;color:#0F1B2D;border-radius:9px;padding:6px 10px;font-size:12px;cursor:pointer;">📊 Sondage</button><button type="button" onclick="msgMembers()" style="border:1px solid #d0d7e6;background:#fff;border-radius:9px;padding:6px 10px;font-size:12px;cursor:pointer;">👥 Membres</button>` : `<button type="button" onclick="msgToggleMute('${room}')" id="msgMuteBtn" style="border:1px solid #d0d7e6;background:#fff;border-radius:9px;padding:6px 10px;font-size:12px;cursor:pointer;">${msgMuteLabel(room)}</button>`}
+      ${room === 'group' ? `<button type="button" onclick="msgPollNew()" style="border:1px solid #d0d7e6;background:#fff;color:#0F1B2D;border-radius:9px;padding:6px 10px;font-size:12px;cursor:pointer;">📊 Sondage</button>` : ''}
     </div>
     <div id="msgPin" onclick="msgPinJump()" style="display:none;align-items:center;gap:8px;padding:7px 12px;background:#FFF8E1;border-bottom:1px solid #F1E2A8;font-size:13px;cursor:pointer;"></div>
     <div id="msgList" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px;background:#F7F8FA;"></div>
@@ -1819,7 +1525,7 @@ function msgDraw(force){
   el.innerHTML = msgData.map(m => {
     const adm = m.role === 'admin';
     const seenLine = (adm && m.id && m.id === msgLastAdm && msgPeer && msgPeer.read >= 0) ? `<div style="font-size:11px;color:${msgPeer.read >= m.id ? '#0084FF' : '#6B7A93'};margin:2px 6px 0;">${msgPeer.read >= m.id ? '✓✓ Vu' : '✓ Envoyé'}</div>` : '';
-    const mute = (!adm && msgView === 'group') ? ` <a href="#" onclick="event.preventDefault();msgToggleMute('${m.phone}')" title="${msgMuted.includes(m.phone) ? 'Rétablir l\'accès au groupe' : 'Bloquer l\'accès au groupe (durée au choix)'}" style="text-decoration:none;">${msgMuted.includes(m.phone) ? '🔊' : '🔇'}</a>` : '';
+    const mute = '';
     return `<div style="display:flex;flex-direction:column;align-items:${adm ? 'flex-end' : 'flex-start'};">
       <div style="font-size:11px;color:#6B7A93;margin:0 6px 2px;">${adm ? 'Toi (Admin)' : escapeHtml(m.name)} · ${msgFmt(m.ts)}${mute} ${msgView === 'group' ? `<a href="#" onclick="event.preventDefault();msgPin(${m.id})" title="Épingler / désépingler" style="text-decoration:none;">${msgPinned && msgPinned.id === m.id ? '📍' : '📌'}</a> ` : ''}<a href="#" onclick="event.preventDefault();msgReply(${m.id})" title="Répondre à ce message" style="text-decoration:none;">↩</a> <a href="#" onclick="event.preventDefault();msgDelete(${m.id})" title="Supprimer ce message" style="text-decoration:none;color:#C0173F;font-weight:600;">🗑️ Supprimer</a></div>
       <div style="max-width:80%;padding:8px 12px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;background:${adm ? '#0084FF' : '#E4E6EB'};color:${adm ? '#fff' : '#050505'};">${msgQuote(m)}${msgBody(m)}</div>${seenLine}</div>`;
@@ -1928,38 +1634,6 @@ async function msgRecToggle(){
   me.timer = setInterval(() => { const s = Math.round((Date.now() - me.t0) / 1000); msgRecUi(true, s); if(s >= 300 && mr.state !== 'inactive') mr.stop(); }, 500);
 }
 function msgRecCancel(){ if(msgRec){ msgRec.cancel = true; if(msgRec.mr.state !== 'inactive') msgRec.mr.stop(); } }
-async function msgMembers(){
-  document.getElementById('msgMembersBox')?.remove();
-  const o = document.createElement('div'); o.id = 'msgMembersBox';
-  o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(16,24,40,.5);display:flex;align-items:center;justify-content:center;padding:14px;';
-  o.onclick = e => { if(e.target === o) o.remove(); };
-  o.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:520px;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;"><div style="padding:14px 16px;font-weight:700;border-bottom:1px solid #e0e6f2;">👥 Membres du groupe</div><div id="msgMembersList" style="overflow-y:auto;padding:6px 0;"><div style="padding:16px;color:#6B7A93;">Chargement…</div></div><button type="button" onclick="document.getElementById(\'msgMembersBox\').remove()" style="border:none;background:#F0F2F5;padding:13px;font-weight:700;cursor:pointer;">Fermer</button></div>';
-  document.body.appendChild(o);
-  try{
-    const d = await apiPost('admin-chat', { action:'members' });
-    msgMuted = (d.members || []).filter(m => m.muted).map(m => m.phone).concat(msgMuted.filter(p => !(d.members || []).some(m => m.phone === p)));
-    msgDrawMembers(d.members || []);
-  }catch(e){ const l = document.getElementById('msgMembersList'); if(l) l.innerHTML = `<div style="padding:16px;color:#C0173F;">${escapeHtml(e.message)}</div>`; }
-}
-let msgMembersData = [];
-function msgDrawMembers(list){
-  if(list) msgMembersData = list;
-  const l = document.getElementById('msgMembersList'); if(!l) return;
-  l.innerHTML = msgMembersData.map(m => `<div style="display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #f0f2f5;">
-    <div style="flex:1;min-width:0;"><b style="display:block;font-size:14px;">${escapeHtml(m.name)}</b><span style="font-size:12px;color:#6B7A93;">${escapeHtml(m.phone)}${m.muted ? ' · 🔇 accès suspendu ' + msgUntilTxt(m.until) : ''}</span></div>
-    <button type="button" onclick="msgMemberMute('${m.phone}')" title="${m.muted ? 'Rétablir l\'accès au groupe' : 'Bloquer l\'accès au groupe pendant une durée'}" style="border:1px solid #d0d7e6;background:#fff;border-radius:9px;padding:6px 9px;cursor:pointer;">${m.muted ? '🔊 Rétablir' : '🔇 Bloquer'}</button>
-    <button type="button" onclick="msgKick('${m.phone}')" title="Retirer du groupe" style="border:1px solid #f0b7c2;background:#fff;color:#C0173F;border-radius:9px;padding:6px 9px;cursor:pointer;">Retirer</button></div>`).join('') || '<div style="padding:16px;color:#6B7A93;">Aucun membre pour le moment.</div>';
-}
-async function msgMemberMute(phone){
-  const m = msgMembersData.find(x => x.phone === phone); if(!m) return;
-  const r = await msgSetBlock(phone, m.name, !m.muted);
-  if(r){ m.muted = r.on; m.until = r.until; msgDrawMembers(); msgDraw(true); }
-}
-async function msgKick(phone){
-  const m = msgMembersData.find(x => x.phone === phone); if(!m) return;
-  if(!confirm('Retirer « ' + m.name + ' » du groupe ? Elle/il pourra le rejoindre à nouveau.')) return;
-  try{ await apiPost('admin-chat', { action:'kick', phone }); msgMembersData = msgMembersData.filter(x => x.phone !== phone); msgDrawMembers(); }catch(e){ alert(e.message); }
-}
 async function msgSend(){
   const ta = document.getElementById('msgTa'); if(!ta || !msgView) return;
   const text = ta.value.trim(); if(!text) return; ta.value = ''; msgTypingStop();
@@ -1974,59 +1648,6 @@ async function msgDelete(id){
   await apiPost('admin-chat', { action:'delete', id });
   msgData = msgData.filter(m => m.id !== id); msgDraw();
 }
-/* ---- Blocage de l'accès au groupe, pour une durée donnée ou sans limite ---- */
-function msgUntilTxt(until){
-  if(!until) return '(sans limite)';
-  return '(jusqu\'au ' + new Date(until).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) + ')';
-}
-function msgMuteLabel(phone){ return msgMuted.includes(phone) ? '🔊 Rétablir l\'accès ' + msgUntilTxt(msgMutedUntil[phone]) : '🔇 Bloquer dans le groupe'; }
-/* Fenêtre de choix de la durée : renvoie un nombre de minutes (0 = sans limite) ou null si annulé. */
-function msgAskDuration(name){
-  return new Promise(resolve => {
-    document.getElementById('msgDurBox')?.remove();
-    const o = document.createElement('div'); o.id = 'msgDurBox';
-    o.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(16,24,40,.5);display:flex;align-items:center;justify-content:center;padding:14px;';
-    const done = v => { o.remove(); resolve(v); };
-    const presets = [['1 heure', 60], ['6 heures', 360], ['24 heures', 1440], ['3 jours', 4320], ['7 jours', 10080], ['30 jours', 43200]];
-    o.onclick = e => { if(e.target === o) done(null); };
-    o.innerHTML = `<div style="background:#fff;border-radius:16px;width:100%;max-width:420px;padding:16px;">
-      <b style="display:block;font-size:16px;margin-bottom:4px;">🔇 Bloquer l'accès au groupe</b>
-      <div style="font-size:13px;color:#6B7A93;margin-bottom:12px;">${escapeHtml(name || 'Ce compte')} ne pourra plus lire ni écrire dans le groupe. Pendant combien de temps ?</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">${presets.map(p => `<button type="button" data-min="${p[1]}" style="border:1px solid #d0d7e6;background:#fff;color:#0F1B2D;border-radius:10px;padding:10px;font-weight:600;cursor:pointer;">${p[0]}</button>`).join('')}</div>
-      <div style="display:flex;gap:6px;margin-bottom:10px;"><input id="msgDurN" type="number" min="1" max="999" placeholder="Autre durée" style="flex:1;min-width:0;border:1px solid #d0d7e6;border-radius:10px;padding:9px;font:inherit;"><select id="msgDurU" style="border:1px solid #d0d7e6;border-radius:10px;padding:9px;font:inherit;"><option value="1">minutes</option><option value="60" selected>heures</option><option value="1440">jours</option></select><button type="button" id="msgDurGo" style="border:none;background:#0084FF;color:#fff;border-radius:10px;padding:0 14px;font-weight:700;cursor:pointer;">OK</button></div>
-      <button type="button" id="msgDurInf" style="width:100%;border:1px solid #f0b7c2;background:#fff;color:#C0173F;box-shadow:none;border-radius:10px;padding:10px;font-weight:600;cursor:pointer;margin-bottom:8px;">Sans limite (jusqu'à ce que je le rétablisse)</button>
-      <button type="button" id="msgDurNo" style="width:100%;border:none;background:#F0F2F5;color:#0F1B2D;border-radius:10px;padding:10px;font-weight:700;cursor:pointer;">Annuler</button></div>`;
-    document.body.appendChild(o);
-    o.querySelectorAll('[data-min]').forEach(b => b.onclick = () => done(Number(b.dataset.min)));
-    o.querySelector('#msgDurGo').onclick = () => {
-      const n = Number(o.querySelector('#msgDurN').value), u = Number(o.querySelector('#msgDurU').value);
-      if(!(n >= 1)){ o.querySelector('#msgDurN').focus(); return; }
-      done(Math.min(525600, Math.round(n * u)));
-    };
-    o.querySelector('#msgDurInf').onclick = () => done(0);
-    o.querySelector('#msgDurNo').onclick = () => done(null);
-  });
-}
-/* Bloque (on = true, après choix de la durée) ou rétablit un compte ; renvoie { on, until } ou null si annulé. */
-async function msgSetBlock(phone, name, on){
-  try{
-    let minutes = 0;
-    if(on){ minutes = await msgAskDuration(name); if(minutes === null) return null; }
-    const d = await apiPost('admin-chat', { action:'mute', phone, on, minutes });
-    const until = on ? (d.until || 0) : 0;
-    msgMuted = on ? msgMuted.filter(p => p !== phone).concat(phone) : msgMuted.filter(p => p !== phone);
-    if(on) msgMutedUntil[phone] = until; else delete msgMutedUntil[phone];
-    return { on, until };
-  }catch(e){ alert(e.message); return null; }
-}
-async function msgToggleMute(phone){
-  const on = !msgMuted.includes(phone);
-  const name = ((msgThreads.find(t => t.phone === phone) || {}).name) || ((msgData.find(m => m.phone === phone) || {}).name) || phone;
-  const r = await msgSetBlock(phone, name, on); if(!r) return;
-  const b = document.getElementById('msgMuteBtn'); if(b) b.textContent = msgMuteLabel(phone);
-  msgDraw(true);
-}
-
 /* ---- Sondage : l'administrateur pose une question avec 2 à 6 choix dans le groupe ---- */
 function msgPollNew(){
   document.getElementById('msgPollBox')?.remove();
@@ -2082,20 +1703,14 @@ async function renderReportsTab(box){
       ${r.snippet ? `<div style="margin-top:8px; padding:8px 10px; background:#F0F2F5; border-radius:8px; font-size:13px;">« ${escapeHtml(r.snippet)} »</div>` : ''}
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
         <button class="small" onclick="repAct('resolve',{id:${Number(r.id)},status:'${r.status==='open'?'done':'open'}'})">${r.status==='open'?'✓ Classer':'Rouvrir'}</button>
-        <button class="small danger" onclick="repSuspend('${escapeAttr(r.target.phone)}')">⏸ Suspendre</button>
-        <button class="small secondary" onclick="repAct('unsuspend',{phone:'${escapeAttr(r.target.phone)}'})">▶ Lever la suspension</button>
       </div>
+      <div style="font-size:11.5px; margin-top:8px; color:var(--ink-soft);">Pour suspendre ou bloquer ce compte : application Mr KINVOS › ☰ › Gestion des utilisateurs.</div>
     </div>`).join('');
   box.innerHTML = `<div style="display:flex; gap:8px; margin-bottom:12px;">${chip('open','À traiter')}${chip('done','Classés')}</div>` + (cards || '<div class="empty">Aucun signalement.</div>');
 }
 async function repAct(action, extra){
   try{ await apiPost('admin-social', { action, ...extra }); toast('C’est fait'); switchTab('signalements'); }
   catch(e){ toast(e.message); }
-}
-function repSuspend(phone){
-  const h = prompt('Suspendre combien d’heures ? (0 = sans limite)', '24');
-  if(h === null) return;
-  repAct('suspend', { phone, hours: Math.max(0, Number(h) || 0) });
 }
 
 async function renderSuggestionsTab(box){
@@ -2326,7 +1941,6 @@ async function renderStatsTab(box){
         ${tile('suggestions', '💡', 'Suggestions & erreurs', newSug === null ? 'Indisponible' : (newSug + ' nouveau' + (newSug > 1 ? 'x' : '')))}
         ${tile('messages', '💬', 'Team & discussions', 'Groupe et messages privés')}
         ${tile('notif', '🔔', 'Notifications', 'Écrire à tous ou à un groupe')}
-        ${tile('generate', '🔑', 'Générer un code', 'Donner un accès à un compte')}
       </div>
     </div>
     <div class="card">
@@ -2345,13 +1959,55 @@ async function renderStatsTab(box){
 /* ---------- Abonnements (mode gratuit/payant, bonus, prix) ---------- */
 let subSettings = null;
 
+let mkSettings = { amount:10000, dailyFiches:10, dailyEpreuves:5 };
 async function renderSubscriptionsTab(box){
   box.innerHTML = `<div class="empty">Chargement…</div>`;
   subSettings = await apiPost('admin-get-app-settings', {});
+  try{ mkSettings = await apiPost('admin-mk-settings', {}); }catch(e){ /* valeurs par défaut */ }
   renderSubscriptionsPanel(box);
 }
 
+/* Mr KINVOS : plus de formules ni de premium. Un paiement unique ouvre tout, sauf les résumés (à débloquer à part). */
 function renderSubscriptionsPanel(box){
+  const fmt = n => Number(n).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
+  box.innerHTML = `
+    <div class="card">
+      <h2 style="margin-top:0;">🔑 Accès Mr KINVOS (paiement unique)</h2>
+      <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 12px; line-height:1.5;">Pas de formule ni de premium : l'enseignant paie <b>une seule fois</b> et accède à tout, sans limite, <b>sauf les résumés</b> qu'il débloque à part.</p>
+      <div class="field"><label>Montant des droits d'accès (FCFA)</label>
+        <input type="number" min="100" step="100" id="mkAmount" value="${mkSettings.amount}"></div>
+      <button onclick="saveMkAmount()" style="width:100%;">💾 Enregistrer le montant</button>
+      <div id="mkAmountMsg" style="margin-top:10px; font-size:12.5px;"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0;">📏 Les seules limites (identiques pour tous les comptes)</h2>
+      <div style="display:grid; gap:8px; font-size:13px;">
+        <div style="background:#EEF4FF; border-radius:10px; padding:10px 12px;"><b>${mkSettings.dailyFiches} fiches par jour</b> — Mode Manuel, Mode Assisté et fiches d'intégration comprises.</div>
+        <div style="background:#EEF4FF; border-radius:10px; padding:10px 12px;"><b>${mkSettings.dailyEpreuves} épreuves par jour.</b></div>
+        <div style="background:#EEF9F1; border-radius:10px; padding:10px 12px;"><b>Illimité :</b> ressources, fiches prêtes, démarches, planification, statistiques, point d'exécution, liste de la classe, expression écrite.</div>
+        <div style="background:#FFF8EF; border-radius:10px; padding:10px 12px;"><b>À débloquer à part :</b> les résumés (prix par classe : onglet « Bibliothèque PDF »).</div>
+      </div>
+      <p style="font-size:12px; color:var(--ink-soft); margin:10px 0 0;">Ces règles sont fixes dans l'application : aucun réglage par compte ni par formule ne les modifie.</p>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0;">✅ Valider un compte à la main</h2>
+      <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 10px; line-height:1.5;">Si quelqu'un a payé mais que FedaPay n'a pas validé son compte, ouvre « Comptes en attente » : vérifie sa justification de paiement, puis <b>Valider le compte</b> (il peut se connecter aussitôt). Tu peux aussi « Revérifier chez FedaPay ».</p>
+      <button onclick="switchTab('pending')" style="width:100%;">⏳ Ouvrir les comptes en attente${pendingCount ? ' (' + pendingCount + ')' : ''}</button>
+    </div>
+    ${loginGatesCardHtml()}
+    ${verifCardHtml()}
+  `;
+}
+async function saveMkAmount(){
+  const m = document.getElementById('mkAmountMsg'), v = Number(document.getElementById('mkAmount').value);
+  try{
+    mkSettings = await apiPost('admin-mk-settings', { amount: v });
+    m.style.color = '#0a7a3b'; m.textContent = '✅ Montant enregistré : ' + Number(mkSettings.amount).toLocaleString('fr-FR') + ' F (pour les nouvelles inscriptions).';
+    pendingAmount = mkSettings.amount;
+  }catch(e){ m.style.color = '#c0392b'; m.textContent = e.message; }
+}
+
+function renderSubscriptionsPanelLegacy(box){
   const mode = subSettings.appMode.mode;
   const until = subSettings.appMode.until;
   const isFree = mode === 'gratuit';

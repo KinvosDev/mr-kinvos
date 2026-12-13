@@ -1,3 +1,46 @@
+MISE A JOUR MR KINVOS (13/12/2026) - GESTION DANS L'APPLICATION : UTILISATEURS, MEMBRES, BLOCAGE, SUSPENSION DE GROUPE
+  1) TOUT SE FAIT DANS L'APPLICATION (compte proprietaire) : gestion des utilisateurs, blocage temporaire, membres d'un groupe, suspension d'un groupe.
+     - Menu ☰ > « Gestion des utilisateurs » : recherche, puis pour chaque compte : « Bloquer dans le groupe » (1 h, 24 h, 7 j, 30 j ou sans limite) / « Retablir »,
+       « Desactiver / Reactiver le compte » (un compte desactive ne peut plus se connecter), « Supprimer le compte » (definitif, mot SUPPRIMER a ecrire).
+     - Dans un groupe : Infos du groupe > Membres > toucher un membre > « Bloquer ou retirer du groupe » (duree au choix ou sans limite). Les membres bloques apparaissent
+       en bas de la liste avec la date de fin, bouton « Retablir ». Marche pour le groupe officiel ET pour les autres groupes.
+  2) SUSPENDRE UN GROUPE : Infos du groupe > « Suspendre le groupe » (1 h, 24 h, 7 j, 30 j ou sans limite) = lecture seule pour tous les membres (admins du groupe compris),
+     seul le proprietaire peut encore ecrire. « Retablir le groupe » le remet en marche ; une suspension a duree se leve toute seule. Un message systeme previent les membres.
+  3) LE PROPRIETAIRE EST DANS TOUS LES GROUPES : ajoute d'office (administrateur, tous les droits) a chaque groupe cree, et aux groupes deja existants des qu'il ouvre l'application.
+     Il ne peut ni quitter un groupe, ni etre retire ni bloque.
+  4) TABLEAU DE BORD ADMIN : retires les onglets « Comptes » et « Generer un code », les boutons Membres / Bloquer dans « Team & discussions », et « Suspendre » dans les
+     signalements (ils indiquent maintenant d'aller dans l'application). Restent : paiements, comptes en attente, messagerie, signalements, notifications, reglages, bibliotheque.
+  5) ANCIENS FORMULAIRES DE COMPTE SUPPRIMES : page « Creer un compte / S'abonner » (nom, prenom, telephone, compte gratuit, offre gratuite), cadre d'inscription du chat de Mr KINVOS,
+     et leurs routes serveur. Le SEUL formulaire de compte est l'ecran d'accueil de Mr KINVOS (email + mot de passe + paiement des droits d'acces).
+     Routes supprimees : register-account, claim-free-plan, admin-generate-code, admin-reset-code, admin-update-phone, admin-update-profile, admin-bulk-assign,
+     admin-delete-user, admin-set-active. (email-auth.js / email-login.js sont CONSERVES : ils servent encore a la connexion des comptes existants.)
+  6) Base de donnees : RIEN A LANCER (colonnes ajoutees automatiquement : mk_groups.susp_ts, susp_until ; mk_gmembers.blk).
+  FICHIERS A SUPPRIMER du depot (supprimes ici) : functions/api/register-account.js, claim-free-plan.js, admin-generate-code.js, admin-reset-code.js, admin-update-phone.js,
+     admin-update-profile.js, admin-bulk-assign.js, admin-delete-user.js, admin-set-active.js
+  Fichiers modifies/ajoutes : functions/api/_groups.js, _groupactions.js, _useradmin.js (NOUVEAU), chat-room.js, mk-account.js, admin-chat.js, admin-social.js, worker.js,
+     messenger.js, mr-kinvos-taches.js, index.html, admin-dashboard.html, service-worker.js (cache v66), admin-service-worker.js (cache v10).
+  A DEPLOYER : le Worker (npx wrangler deploy) ET le site.
+
+MISE A JOUR MR KINVOS (13/12/2026) - PAIEMENT UNIQUE, LIMITES UNIVERSELLES, BIBLIOTHEQUE PDF SEPAREE
+  1) PLUS DE FORMULES NI DE PREMIUM : un seul paiement de 10 000 F (droits d'acces) ouvre tout en illimite : ressources, fiches prêtes (PDF et Word, re-telechargeables),
+     demarches, planification, statistiques, point d'execution, liste de la classe, expression ecrite. SEULS LES RESUMES restent a debloquer a part (prix par classe).
+     Le montant se change dans l'admin : onglet « Acces Mr KINVOS » (ancien « Acces & formules »). Il s'applique aux nouvelles inscriptions.
+  2) LIMITES UNIVERSELLES (meme regle pour tous les comptes, aucun reglage par compte ne la change) : 10 fiches par jour (Mode Manuel, Assiste et fiches d'integration comprises)
+     et 5 epreuves par jour. Fichiers : functions/api/_shared.js (tierLimitFor, MK_DAILY_FICHES, MK_DAILY_EPREUVES).
+  3) VALIDATION MANUELLE : onglet admin « Comptes en attente » (deja present) : « Valider le compte » (montant recu, 0 = offert) ou « Reverifier chez FedaPay ». Le compte valide
+     a la main recoit exactement les memes droits que celui qui a paye. Un ancien compte cree sans paiement qui paie ou est valide passe en « Acces Mr KINVOS ».
+  4) BIBLIOTHEQUE PDF (admin) : trois sections separees, chacune dit OU le fichier apparait dans Mr KINVOS :
+       - Ressources didactiques : type + niveau (listes), PDF (+ .meta.json facultatif), etat « deja depose / manquant » ; carte « Autres » a part.
+       - Fiches prêtes : classe + matiere (listes tirees du catalogue), PDF + .meta.json, etat de toute la classe ; liens vers le depot groupe et le depot Word.
+       - Resumes de cours : PAS de PDF (ils s'ecrivent dans « Resumes de cours ») ; prix de deblocage par classe.
+     NB : l'ancien envoi « Resumes (PDF) » n'etait lu par aucune page de l'application : il est retire.
+  5) Plus aucun compte gratuit : functions/api/email-auth.js refuse de creer un NOUVEAU compte (les comptes existants se connectent toujours). Inscription = email + mot de passe + paiement.
+  6) Base de connaissances de Mr KINVOS (_support-kb.js) mise a jour avec ces regles.
+  Fichiers : functions/api/_shared.js, _mkaccount.js, mk-account.js, admin-pending-accounts.js, admin-mk-settings.js (NOUVEAU), claim-first-download.js, get-resource-pdf.js,
+     get-readyfiche-pdf.js, get-readyfiche-docx.js, get-readyfiche-meta.js, record-readyfiche-download.js, email-auth.js, user-login.js, _support-kb.js, worker.js,
+     admin-dashboard.html, index.html, service-worker.js (cache v65), admin-service-worker.js (cache v9). Base de donnees : rien a lancer.
+  A DEPLOYER : le Worker (npx wrangler deploy) ET le site.
+
 MISE A JOUR MR KINVOS (13/12/2026) - ANNULER LA TACHE OU LA REDACTION EN COURS
   1) BOUTON ■ : pendant que Mr KINVOS ecrit une reponse ou redige une tache (fiche, PDF, epreuve, liste de classe…), le bouton d'envoi devient un carre rouge « Arreter ».
      Un bouton « ✕ Annuler » apparait aussi a cote de « Mr KINVOS ecrit… ». Ecrire « annule » ou « stop » pendant ce temps arrete aussi (le texte tape autrement reste dans le champ : plus de message perdu).

@@ -1232,7 +1232,7 @@
     h += '<div class="mk-gt">Paramètres</div><div class="mk-card">'
       + itemAr('⚙️', 'Paramètres du compte', "mkProfile('edit')")
       + itemAr('🧾', 'Mes achats', "mkPurchases()")
-      + (isOwner() ? itemAr('🛠️', 'Espace administrateur', 'mkAdmin()') : '')
+      + (isOwner() ? itemAr('🛠️', 'Espace administrateur', 'mkAdmin()') + itemAr('👥', 'Gestion des utilisateurs', 'mkUsers()') : '')
       + itemAr('🚪', 'Me déconnecter', 'mkLogout()', 'mk-out')
       + (isOwner() ? '' : itemAr('🗑️', 'Supprimer mon compte', 'mkDeleteAccount()', 'mk-out')) + '</div>'
       + '<hr><div class="mk-gt" style="font-size:14.5px;color:#050505;font-weight:700">Ce que Mr KINVOS fait pour toi</div>';
@@ -2169,6 +2169,8 @@
   function canDo(k){ return !!(cur && cur.gperm && cur.gperm.can && cur.gperm.can[k]); }
   function gBack(){ return '<button type="button" class="mg-back" onclick="mkGroupOpts()">Retour</button>'; }
   function gOwnerNow(){ return !!((sum && sum.owner) || isOwner()); }
+  function gFmtUntil(ts){ var d = new Date(ts), p = function(n){ return String(n).padStart(2, '0'); }; return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' à ' + p(d.getHours()) + 'h' + p(d.getMinutes()); }
+  var G_DURS = [[60, '1 heure'], [1440, '24 heures'], [10080, '7 jours'], [43200, '30 jours'], [0, 'Sans limite']];
   /* droits, nom, photo et nombre de membres renvoyés par le serveur avec chaque lecture du groupe */
   function applyPerm(gp){
     if(!cur || !gp) return;
@@ -2181,8 +2183,8 @@
     if(fo){
       var canW = !!(gp.can && gp.can.send), ro = document.getElementById('mcRO');
       fo.style.display = canW ? '' : 'none';
-      if(!canW && !ro){ ro = document.createElement('div'); ro.id = 'mcRO'; ro.className = 'mc-note'; ro.textContent = 'Seuls les administrateurs peuvent écrire dans ce groupe.'; fo.parentNode.insertBefore(ro, fo.nextSibling); }
-      if(ro) ro.style.display = canW ? 'none' : '';
+      if(!canW && !ro){ ro = document.createElement('div'); ro.id = 'mcRO'; ro.className = 'mc-note'; fo.parentNode.insertBefore(ro, fo.nextSibling); }
+      if(ro){ ro.textContent = gp.susp ? 'Ce groupe est suspendu par l’administrateur' + (gp.susp > 0 ? ' jusqu’au ' + gFmtUntil(gp.susp) : '') + ' : lecture seule.' : 'Seuls les administrateurs peuvent écrire dans ce groupe.'; ro.style.display = canW ? 'none' : ''; }
       var at = document.getElementById('mcAtt'), mi = document.getElementById('mcMic');
       if(at) at.style.display = (gp.can.media || gp.can.poll) ? '' : 'none';
       if(mi) mi.style.display = gp.can.media ? '' : 'none';
@@ -2228,6 +2230,10 @@
     it.push(gItem('📤', 'Exporter la discussion', 'Fichier texte à enregistrer ou partager', 'mkExport()'));
     it.push(gItem(sil ? '🔕' : '🔔', 'Notifications du groupe', sil ? 'Silencieux : touche pour réactiver' : 'Actives : touche pour mettre en silencieux', 'mkGroupSilent()'));
     it.push(gItem('🟢', 'Statut en ligne', sum && sum.hidden ? 'Masqué : touche pour l’afficher' : 'Visible : touche pour le masquer', 'mkPresToggle()'));
+    if(can.suspend){
+      if(g.susp) it.push(gItem('▶️', 'Rétablir le groupe', 'Suspendu' + (g.susp > 0 ? ' jusqu’au ' + gFmtUntil(g.susp) : ' sans limite') + ' : touche pour rendre l’écriture à tous', 'mkGSuspend()'));
+      else it.push(gItem('⏸️', 'Suspendre le groupe', 'Lecture seule pour les membres, durée au choix', 'mkGSuspend()', true));
+    }
     if(can.settings) it.push(gItem('⚙️', 'Droits des membres', 'Qui peut écrire, envoyer des fichiers, ajouter…', 'mkGRights()'));
     if(can.info) it.push(gItem('✏️', 'Modifier le groupe', 'Nom, photo, description, visibilité', 'mkGEdit()'));
     it.push(gItem('📜', 'Règles du groupe', 'Ce qui est permis et ce qui ne l’est pas', 'mkGroupRules()'));
@@ -2240,6 +2246,110 @@
     var k = silentKey(cur.room);
     try{ if(groupSilent(cur.room)){ localStorage.removeItem(k); syncPush('sil:' + cur.room, '0'); } else { localStorage.setItem(k, '1'); syncPush('sil:' + cur.room, '1'); } }catch(e){}
     renderGInfo(); try{ updateBar(); var b = document.getElementById('mkInbox'); if(b) paint(b, s); }catch(e){}
+  };
+
+  /* ----- Suspendre / rétablir le groupe (administrateur) ----- */
+  window.mkGSuspend = function(){
+    if(!cur || !gInfo || !gInfo.group) return;
+    var g = gInfo.group;
+    if(g.susp){
+      gSheet('Groupe suspendu', '<p class="mg-p">Les membres peuvent lire mais plus écrire' + (g.susp > 0 ? ' jusqu’au ' + esc(gFmtUntil(g.susp)) : '') + '.</p><button type="button" class="mg-go" style="width:100%;padding:13px" onclick="mkGSuspendGo(-1)">▶️ Rétablir le groupe maintenant</button>' + gBack());
+      return;
+    }
+    gSheet('Suspendre le groupe', '<p class="mg-p">Pendant la suspension, les membres peuvent lire mais ne peuvent plus écrire. Toi seul peux encore écrire. Choisis la durée :</p>'
+      + G_DURS.map(function(x){ return '<button type="button" class="mg-btn mg-sec" onclick="mkGSuspendGo(' + x[0] + ')">' + esc(x[1]) + '</button>'; }).join('') + gBack());
+  };
+  window.mkGSuspendGo = function(mins){
+    if(!cur) return; var room = cur.room, on = mins >= 0;
+    api('g-suspend', { gid:gKey(room), on:on, minutes: on ? mins : 0 }).then(function(j){
+      if(!(j && j.ok)){ alert((j && j.error) || 'Impossible.'); return; }
+      if(gInfo){ gInfo.group = j.group; }
+      if(cur && cur.room === room){ cur.gpJson = ''; try{ poll(); }catch(e){} }
+      renderGInfo();
+    }).catch(function(){ alert('Impossible. Vérifie ta connexion.'); });
+  };
+
+  /* ----- Gestion des utilisateurs (administrateur) : liste, blocage temporaire dans le groupe, désactivation, suppression ----- */
+  var uList = [], uQ = '', uT = null, uMore = false;
+  window.mkUsers = function(){
+    if(!gOwnerNow()) return;
+    uQ = ''; uList = [];
+    gSheet('Utilisateurs', '<input class="mg-in" id="muQ" type="search" placeholder="Chercher par nom ou identifiant" autocomplete="off" oninput="mkUsersFind(this.value)"><div class="mg-list" id="muRes"><div class="mg-empty">Chargement…</div></div><button type="button" class="mg-back" onclick="mkGClose()">Fermer</button>');
+    uLoad(false);
+  };
+  window.mkUsersFind = function(v){ clearTimeout(uT); uT = setTimeout(function(){ uQ = String(v || '').trim(); uLoad(false); }, 300); };
+  function uLoad(more){
+    var box = document.getElementById('muRes'); if(!box) return;
+    if(!more) box.innerHTML = '<div class="mg-empty">Chargement…</div>';
+    api('u-list', { q:uQ, offset: more ? uList.length : 0 }).then(function(j){
+      if(!document.getElementById('muRes')) return;
+      if(!(j && j.ok)){ document.getElementById('muRes').innerHTML = '<div class="mg-empty">' + esc((j && j.error) || 'Impossible de charger la liste.') + '</div>'; return; }
+      uList = more ? uList.concat(j.users || []) : (j.users || []); uMore = !!j.more; uDraw(j.total);
+    }).catch(function(){ var b = document.getElementById('muRes'); if(b) b.innerHTML = '<div class="mg-empty">Impossible. Vérifie ta connexion.</div>'; });
+  }
+  function uState(u){
+    if(!u.active) return 'Compte désactivé';
+    if(u.blocked) return u.until > 0 ? 'Bloqué dans le groupe jusqu’au ' + gFmtUntil(u.until) : 'Retiré du groupe';
+    return '';
+  }
+  function uDraw(total){
+    var box = document.getElementById('muRes'); if(!box) return;
+    box.innerHTML = (uList.map(function(u, i){
+      var st = uState(u);
+      return '<div class="mg-mb"' + (u.owner || u.me ? '' : ' onclick="mkUser(' + i + ')"') + '><span class="mg-pic" style="background:' + (st ? '#9AA4B2' : colorFor(u.name)) + '">' + esc((u.name.trim().charAt(0) || '?').toUpperCase()) + '</span><span class="mg-nm"><b>' + esc(u.name) + (u.me ? ' <em>(toi)</em>' : '') + '</b><small class="mg-pr">' + esc(st || u.id) + '</small></span>' + (u.owner ? '<i class="gm-tag own">Administrateur</i>' : '') + '</div>';
+    }).join('') || '<div class="mg-empty">Aucun utilisateur trouvé.</div>')
+      + (uMore ? '<button type="button" class="mg-back" onclick="mkUsersMore()">Afficher la suite</button>' : '')
+      + (total ? '<p class="mg-p" style="text-align:center">' + total + ' compte' + (total > 1 ? 's' : '') + '</p>' : '');
+  }
+  window.mkUsersMore = function(){ uLoad(true); };
+  window.mkUser = function(i){
+    var u = uList[i]; if(!u) return;
+    var st = uState(u), it = '';
+    it += u.blocked ? gItem('🔊', 'Rétablir dans le groupe', '', 'mkUserRestore(' + i + ')') : gItem('⛔', 'Bloquer dans le groupe', 'Pour une durée au choix ou sans limite', 'mkUserBlock(' + i + ')', true);
+    it += gItem(u.active ? '⏸️' : '▶️', u.active ? 'Désactiver le compte' : 'Réactiver le compte', u.active ? 'Il ne pourra plus se connecter' : 'Il pourra de nouveau se connecter', 'mkUserActive(' + i + ')', u.active);
+    it += gItem('🗑️', 'Supprimer le compte', 'Définitif : compte, profil et groupes effacés', 'mkUserDelete(' + i + ')', true);
+    gSheet(u.name, '<p class="mg-p">' + esc(u.id) + (st ? ' · ' + esc(st) : '') + '</p>' + it + '<button type="button" class="mg-back" onclick="mkUsers()">Retour</button>');
+  };
+  window.mkUserBlock = function(i){
+    var u = uList[i]; if(!u) return;
+    gSheet('Bloquer ' + u.name, '<p class="mg-p">Il ne pourra plus lire ni écrire dans le groupe officiel pendant la durée choisie. Tu peux le rétablir à tout moment.</p>'
+      + G_DURS.map(function(x){ return '<button type="button" class="mg-btn' + (x[0] ? ' mg-sec' : '') + '" onclick="mkUserBlockGo(' + i + ',' + x[0] + ')">' + (x[0] ? 'Bloquer ' + esc(x[1]) : 'Retirer sans limite') + '</button>'; }).join('')
+      + '<button type="button" class="mg-back" onclick="mkUser(' + i + ')">Annuler</button>');
+  };
+  function uAct(action, extra, i, patchFn){
+    api(action, extra).then(function(j){
+      if(j && j.ok){ if(patchFn) patchFn(uList[i], j); window.mkUser(i); } else alert((j && j.error) || 'Impossible.');
+    }).catch(function(){ alert('Impossible. Vérifie ta connexion.'); });
+  }
+  window.mkUserBlockGo = function(i, mins){
+    var u = uList[i]; if(!u) return;
+    uAct('g-remove', { gid:'official', uid:u.id, minutes:mins }, i, function(x, j){ x.blocked = true; x.until = j.until || 0; });
+  };
+  window.mkUserRestore = function(i){
+    var u = uList[i]; if(!u) return;
+    uAct('g-restore', { gid:'official', uid:u.id }, i, function(x){ x.blocked = false; x.until = 0; });
+  };
+  window.mkUserActive = function(i){
+    var u = uList[i]; if(!u) return;
+    if(u.active && !confirm('Désactiver le compte de ' + u.name + ' ? Il ne pourra plus se connecter.')) return;
+    uAct('u-active', { uid:u.id, active:!u.active }, i, function(x, j){ x.active = !!j.active; });
+  };
+  window.mkUserDelete = function(i){
+    var u = uList[i]; if(!u) return;
+    gSheet('Supprimer ' + u.name, '<p class="mg-p">Cette action est <b>définitive</b> : le compte, le profil, les photos, les contacts et les groupes de cette personne seront effacés. Ses anciens messages seront vidés. Les paiements sont conservés.</p>'
+      + '<input class="mg-in" id="muDc" type="text" placeholder="Écris SUPPRIMER pour confirmer" autocomplete="off" autocapitalize="characters">'
+      + '<p class="mg-p" id="muDm" style="color:#D93025;margin:0"></p>'
+      + '<button type="button" class="mg-btn" id="muDgo" onclick="mkUserDeleteGo(' + i + ')">Supprimer définitivement</button>'
+      + '<button type="button" class="mg-back" onclick="mkUser(' + i + ')">Annuler</button>');
+  };
+  window.mkUserDeleteGo = function(i){
+    var u = uList[i], c = document.getElementById('muDc'), m = document.getElementById('muDm'), b = document.getElementById('muDgo'); if(!u || !c) return;
+    if(c.value.trim().toUpperCase() !== 'SUPPRIMER'){ if(m) m.textContent = 'Écris le mot SUPPRIMER pour confirmer.'; return; }
+    if(b){ b.disabled = true; b.textContent = 'Suppression…'; }
+    api('u-delete', { uid:u.id, confirm:'SUPPRIMER' }).then(function(j){
+      if(j && j.ok){ uList.splice(i, 1); window.mkUsers(); }
+      else { if(b){ b.disabled = false; b.textContent = 'Supprimer définitivement'; } if(m) m.textContent = (j && j.error) || 'Impossible.'; }
+    }).catch(function(){ if(b){ b.disabled = false; b.textContent = 'Supprimer définitivement'; } if(m) m.textContent = 'Impossible. Vérifie ta connexion.'; });
   };
 
   /* ----- Membres, rôles, demandes ----- */
@@ -2264,8 +2374,8 @@
       return '<div class="mg-mb" data-i="' + i + '" onclick="mkGMem(' + i + ')"><span class="mg-pic" data-av="' + esc(m.id || '') + '" style="background:' + colorFor(m.name) + '">' + esc(ini) + '</span><span class="mg-nm"><b>' + esc(m.name) + (m.me ? ' <em>(toi)</em>' : '') + '</b>'
         + (m.me ? '' : '<small class="mg-pr' + (presOn(liveAgo(m.ago, gMemAt)) ? ' on' : '') + '">' + presTxt(liveAgo(m.ago, gMemAt)) + '</small>') + '</span>' + roleTag(m) + '</div>';
     }).join('');
-    var rem = (j.removed || []).length ? '<div class="mk-gt" style="margin:12px 0 6px">Retirés du groupe</div>' + j.removed.map(function(p){
-      return '<div class="mg-mb"><span class="mg-pic" style="background:#9AA4B2">' + esc((p.name || '?').charAt(0).toUpperCase()) + '</span><span class="mg-nm"><b>' + esc(p.name) + '</b><small class="mg-pr">Retiré du groupe</small></span><button type="button" class="mg-go" data-u="' + esc(p.id) + '" onclick="mkGRestore(this)">Rétablir</button></div>';
+    var rem = (j.removed || []).length ? '<div class="mk-gt" style="margin:12px 0 6px">Bloqués ou retirés du groupe</div>' + j.removed.map(function(p){
+      return '<div class="mg-mb"><span class="mg-pic" style="background:#9AA4B2">' + esc((p.name || '?').charAt(0).toUpperCase()) + '</span><span class="mg-nm"><b>' + esc(p.name) + '</b><small class="mg-pr">' + (p.until > 0 ? 'Bloqué jusqu’au ' + esc(gFmtUntil(p.until)) : 'Retiré du groupe') + '</small></span><button type="button" class="mg-go" data-u="' + esc(p.id) + '" onclick="mkGRestore(this)">Rétablir</button></div>';
     }).join('') : '';
     gSheet('Membres (' + (j.total || 0) + ')', (pend ? '<div class="mk-gt" style="margin:6px 0">Demandes en attente</div>' + pend + '<div class="mk-gt" style="margin:10px 0 6px">Membres</div>' : '') + '<div class="mg-list">' + (rows || '<div class="mg-empty">Aucun membre.</div>') + '</div>' + rem + gBack());
   }
@@ -2288,13 +2398,19 @@
     if(m.id) items += gItem('👤', 'Voir le profil', '', "mkProfileView('" + esc(m.id) + "')");
     if(m.id) items += '<button type="button" class="mg-it" data-id="' + esc(m.id) + '" data-n="' + esc(m.name) + '" onclick="mkDmGo(this)"><i>💬</i><span><b>Écrire en privé</b></span></button>';
     if(me.owner && m.role !== 'owner') items += gItem('🛡️', m.role === 'admin' ? 'Modifier les droits de cet admin' : 'Nommer admin du groupe', 'Choisis ce qu’il peut faire', 'mkGAdminEdit(' + i + ')');
-    if(me.can && me.can.remove && m.role !== 'owner' && (off ? me.owner : (m.role !== 'admin' || me.owner))) items += gItem('⛔', off ? 'Retirer du groupe officiel' : 'Retirer du groupe', off ? 'Il ne verra plus le groupe tant que tu ne le rétablis pas' : '', 'mkGRemove(' + i + ')', true);
+    if(me.can && me.can.remove && m.role !== 'owner' && (off ? me.owner : (m.role !== 'admin' || me.owner))) items += gItem('⛔', off ? 'Bloquer ou retirer du groupe officiel' : 'Bloquer ou retirer du groupe', 'Pour une durée au choix ou sans limite', 'mkGRemove(' + i + ')', true);
     gSheet(m.name, (m.role !== 'member' ? '<p class="mg-p">' + (m.role === 'owner' ? 'Administrateur de la plateforme' : 'Admin du groupe') + '</p>' : '') + (items || '<div class="mg-empty">Aucune action possible.</div>') + '<button type="button" class="mg-back" onclick="mkGMembers()">Retour</button>');
   };
   window.mkGRemove = function(i){
     var m = gMem && gMem.members[i]; if(!m || !cur) return;
-    if(!confirm('Retirer ' + m.name + (cur.room === 'group' ? ' du groupe officiel ? Il ne pourra plus lire ni écrire dans le groupe, jusqu’à ce que tu le rétablisses.' : ' du groupe ?'))) return;
-    api('g-remove', { gid:gKey(cur.room), uid:m.id }).then(function(j){ if(j && j.ok) window.mkGMembers(); else alert((j && j.error) || 'Impossible.'); }).catch(function(){ alert('Impossible. Vérifie ta connexion.'); });
+    var off = cur.room === 'group';
+    gSheet('Bloquer ' + m.name, '<p class="mg-p">' + (off ? 'Il ne pourra plus lire ni écrire dans le groupe officiel' : 'Il n’aura plus accès à ce groupe') + ' pendant la durée choisie. Tu peux le rétablir à tout moment depuis la liste des membres.</p>'
+      + G_DURS.map(function(x){ return '<button type="button" class="mg-btn' + (x[0] ? ' mg-sec' : '') + '" onclick="mkGRemoveGo(' + i + ',' + x[0] + ')">' + (x[0] ? 'Bloquer ' + esc(x[1]) : (off ? 'Retirer sans limite' : 'Retirer du groupe')) + '</button>'; }).join('')
+      + '<button type="button" class="mg-back" onclick="mkGMem(' + i + ')">Annuler</button>');
+  };
+  window.mkGRemoveGo = function(i, mins){
+    var m = gMem && gMem.members[i]; if(!m || !cur) return;
+    api('g-remove', { gid:gKey(cur.room), uid:m.id, minutes:mins }).then(function(j){ if(j && j.ok) window.mkGMembers(); else alert((j && j.error) || 'Impossible.'); }).catch(function(){ alert('Impossible. Vérifie ta connexion.'); });
   };
   var RIGHTS = [[1, 'Ajouter des membres'], [2, 'Retirer des membres'], [4, 'Supprimer les messages des autres'], [8, 'Épingler des messages'], [16, 'Valider les demandes d’adhésion'], [32, 'Gérer le lien d’invitation'], [64, 'Régler les droits des membres']];
   window.mkGAdminEdit = function(i){

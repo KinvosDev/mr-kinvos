@@ -1,0 +1,10 @@
+Fichiers a SUPPRIMER du depot (retires dans cette mise a jour) :
+  functions/api/admin-bulk-assign.js
+  functions/api/admin-delete-user.js
+  functions/api/admin-generate-code.js
+  functions/api/admin-reset-code.js
+  functions/api/admin-set-active.js
+  functions/api/admin-update-phone.js
+  functions/api/admin-update-profile.js
+  functions/api/claim-free-plan.js
+  functions/api/register-account.js

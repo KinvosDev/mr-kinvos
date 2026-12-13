@@ -1,14 +1,8 @@
 import * as adminLogin from './functions/api/admin-login.js';
-import * as adminGenerateCode from './functions/api/admin-generate-code.js';
 import * as adminListUsers from './functions/api/admin-list-users.js';
 import * as adminPayments from './functions/api/admin-payments.js';
-import * as adminResetCode from './functions/api/admin-reset-code.js';
-import * as adminSetActive from './functions/api/admin-set-active.js';
 import * as adminPendingAccounts from './functions/api/admin-pending-accounts.js';
 import * as adminStats from './functions/api/admin-stats.js';
-import * as adminUpdatePhone from './functions/api/admin-update-phone.js';
-import * as adminUpdateProfile from './functions/api/admin-update-profile.js';
-import * as adminBulkAssign from './functions/api/admin-bulk-assign.js';
 import * as paymentStatus from './functions/api/payment-status.js';
 import * as userLogin from './functions/api/user-login.js';
 import * as emailAuth from './functions/api/email-auth.js';
@@ -27,8 +21,6 @@ import * as adminAddPromo from './functions/api/admin-add-promo.js';
 import * as adminDeletePromo from './functions/api/admin-delete-promo.js';
 import * as getPromo from './functions/api/get-promo.js';
 import * as promoStatus from './functions/api/promo-status.js';
-import * as claimFreePlan from './functions/api/claim-free-plan.js';
-import * as adminDeleteUser from './functions/api/admin-delete-user.js';
 import * as setClasse from './functions/api/set-classe.js';
 import * as uploadImage from './functions/api/upload-image.js';
 import * as getImage from './functions/api/get-image.js';
@@ -86,6 +78,7 @@ import * as adminSetFreeLimits from './functions/api/admin-set-free-limits.js';
 import * as adminSetDownloadPolicy from './functions/api/admin-set-download-policy.js';
 import * as adminResumePrices from './functions/api/admin-resume-prices.js';
 import * as adminLibrary from './functions/api/admin-library.js';
+import * as adminMkSettings from './functions/api/admin-mk-settings.js';
 import * as adminGetAppSettings from './functions/api/admin-get-app-settings.js';
 import * as adminSetMinPlanBonus from './functions/api/admin-set-min-plan-bonus.js';
 import * as adminGrantBonusNow from './functions/api/admin-grant-bonus-now.js';
@@ -124,7 +117,6 @@ import * as getMyPurchases from './functions/api/get-my-purchases.js';
 import * as recordDownload from './functions/api/record-download.js';
 import * as getDownloadHistory from './functions/api/get-download-history.js';
 import * as recordResumeBulkDownload from './functions/api/record-resume-bulk-download.js';
-import * as registerAccount from './functions/api/register-account.js';
 import * as tierUse from './functions/api/tier-use.js';
 import * as verification from './functions/api/verification.js';
 import * as whatsappWebhook from './functions/api/whatsapp-webhook.js';
@@ -143,16 +135,10 @@ import { runReminders } from './functions/api/_reminders.js';
 
 const routes = {
   '/api/admin-login': adminLogin,
-  '/api/admin-generate-code': adminGenerateCode,
   '/api/admin-list-users': adminListUsers,
   '/api/admin-payments': adminPayments,
-  '/api/admin-reset-code': adminResetCode,
-  '/api/admin-set-active': adminSetActive,
   '/api/admin-pending-accounts': adminPendingAccounts,
   '/api/admin-stats': adminStats,
-  '/api/admin-update-phone': adminUpdatePhone,
-  '/api/admin-update-profile': adminUpdateProfile,
-  '/api/admin-bulk-assign': adminBulkAssign,
   '/api/payment-status': paymentStatus,
   '/api/user-login': userLogin,
   '/api/email-auth': emailAuth,
@@ -170,8 +156,6 @@ const routes = {
   '/api/admin-delete-promo': adminDeletePromo,
   '/api/get-promo': getPromo,
   '/api/promo-status': promoStatus,
-  '/api/claim-free-plan': claimFreePlan,
-  '/api/admin-delete-user': adminDeleteUser,
   '/api/set-classe': setClasse,
   '/api/upload-image': uploadImage,
   '/api/get-image': getImage,
@@ -226,6 +210,7 @@ const routes = {
   '/api/admin-set-download-policy': adminSetDownloadPolicy,
   '/api/admin-resume-prices': adminResumePrices,
   '/api/admin-library': adminLibrary,
+  '/api/admin-mk-settings': adminMkSettings,
   '/api/admin-get-app-settings': adminGetAppSettings,
   '/api/admin-set-min-plan-bonus': adminSetMinPlanBonus,
   '/api/admin-grant-bonus-now': adminGrantBonusNow,
@@ -266,7 +251,6 @@ const routes = {
   '/api/record-download': recordDownload,
   '/api/get-download-history': getDownloadHistory,
   '/api/record-resume-bulk-download': recordResumeBulkDownload,
-  '/api/register-account': registerAccount,
   '/api/tier-use': tierUse,
   '/api/verification': verification,
   '/api/whatsapp-webhook': whatsappWebhook,

@@ -2076,11 +2076,7 @@ AUTO.paiement = {
       if(pl) selectedPlanDays = pl.days;
       var offert = !gr && currentPromo && currentPromo.active && currentPromo.freePlanIndex === pi;
       if(!gr && !offert && !AUTO_PAY_ENABLED){ done('Le paiement automatique est momentanément fermé. Je t’ouvre l’écran des comptes pour payer autrement.\n[[go:subscribe]]\n[[go:whatsapp]]'); return; }
-      if(gr || offert){   // rien à payer : même parcours de création que l'écran
-        done('C’est parti' + hi() + ' : je crée ton compte. Une vérification par code peut t’être demandée. Ton **code d’accès** s’affichera ensuite : note-le bien.');
-        setTimeout(function(){ try{ fpbHelpClose(); }catch(e){} state = { view:'subscribe' }; render(); if(gr) registerFree(); else claimFreePlan(); }, 250);
-        return;
-      }
+      if(gr || offert || !pl){ done('Le compte se crée sur l’écran d’accueil de Mr KINVOS (email + mot de passe + paiement des droits d’accès).'); return; }
       await launch('Je prépare le paiement de **' + accountTypeName('premium', pl.days) + '** (' + pl.price + ').', function(){ return payAutomatically(); });
       return;
     }
@@ -2912,50 +2908,10 @@ function startLogin(rawQ){
 }
 /* ---------------- Création de compte dans le chat (visiteur) : un seul cadre ----------------
    Compte gratuit : créé ici, code affiché dans la conversation. Formule payante ou offerte : même parcours de paiement qu'avant. */
-async function startSignup(){
-  T = null; syncInput(); busy(true);
-  try{ await Promise.all([ fetchPlans(), fetchPromo() ]); }catch(e){}
-  busy(false);
-  var types = tiersEnabled ? payTypes() : [ { v:'gratuit:0', l:'Mon compte' } ], p = {};
-  try{ p = getProfile() || {}; }catch(e){}
-  say('D’accord, remplis ce cadre pour créer ton compte :', { signBox:{ types: types, type: types[0].v, cclasse:'', nom: p.nom || '', prenom: p.prenom || '', tel: p.telephone || '', email: p.email || '', err:'', busy:false } });
-}
-async function signSubmit(){
-  var m = fpbHelpHist[fpbHelpHist.length - 1], b = m && m.signBox;
-  if(!b || b.busy) return;
-  if(!online()){ b.err = 'Pas de connexion internet : réessaie dès que le réseau revient.'; fpbHelpRender(); return; }
-  var nom = textOk(b.nom), prenom = textOk(b.prenom), tel = digitsOk(b.tel), email = String(b.email || '').trim().toLowerCase();
-  b.err = !b.cclasse ? 'Choisis la classe.' : !nom ? 'Écris ton nom de famille.' : !prenom ? 'Écris ton prénom.' : !tel ? 'Numéro invalide : au moins 8 chiffres.' : (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) ? 'Adresse email invalide.' : '';
-  if(b.err){ fpbHelpRender(); return; }
-  if(tiersEnabled && String(b.type).indexOf('gratuit') !== 0){   // payant ou offert
-    delete m.signBox;
-    if(email){ try{ var pe = getProfile() || {}; pe.email = email; saveProfile(pe); }catch(e){} }
-    T = { feat:'paiement', i:0, phase:'work', data:{ quoi:'compte', type:b.type, cclasse:b.cclasse, nom:nom, prenom:prenom, tel:tel }, pre:{} };
-    await AUTO.paiement.run();
-    return;
-  }
-  b.busy = true; fpbHelpRender();
-  try{
-    var p = getProfile() || {};
-    p.nom = nom; p.prenom = prenom; p.telephone = tel; p.email = email; saveProfile(p);
-    selectedClasse = b.cclasse; setPendingClasse(b.cclasse);
-    var vt = await fpbRequireVerification();
-    if(vt === null){ b.busy = false; b.err = 'Vérification annulée : touche de nouveau « Créer mon compte ».'; fpbHelpRender(); return; }
-    var res = await fetch(PAYMENT_API_BASE + '/api/register-account', { method:'POST', headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ nom:nom, prenom:prenom, phone:tel, classe:b.cclasse, email: email || undefined, verifyToken: vt || undefined }) });
-    var d = await res.json();
-    b.busy = false;
-    if(!res.ok || !d.ok){
-      if(d.reason === 'verification_required') fpbVerifCache = null;
-      if(d.reason === 'exists'){ delete m.signBox; say('Un compte existe déjà avec ce numéro.', { chips:[ { l:'🔑 Me connecter', a:'login' }, { l:'J’ai oublié mon code', a:'forgot' } ] }); REC = { phone: tel }; return; }
-      b.err = d.error || 'Impossible de créer le compte pour le moment.'; fpbHelpRender(); return;
-    }
-    delete m.signBox;
-    REC = { phone: d.phone };
-    /* Copie de secours du code, comme l'écran habituel (effacée à la connexion). */
-    try{ localStorage.setItem(FPB_SUBRES_KEY, JSON.stringify({ phone:d.phone, code:d.code, label:'Mon compte', at:Date.now() })); }catch(e){}
-    say('Ton compte est créé ✅ Voici ton **code d’accès** pour le numéro **' + d.phone + '**. Note-le bien.', { accessCode: d.code, chips:[ { l:'🔑 Me connecter maintenant', a:'rec-login' } ] });
-  }catch(e){ console.error(e); b.busy = false; b.err = 'Serveur injoignable. Réessaie dans un instant.'; fpbHelpRender(); }
+function startSignup(){
+  /* Plus de formulaire d'inscription dans le chat : le compte se crée sur l'écran d'accueil (email + mot de passe + paiement des droits d'accès). */
+  T = null; syncInput();
+  say('Pour créer ton compte, utilise l’écran d’accueil de Mr KINVOS : **email + mot de passe**, puis le paiement des droits d’accès. Si tu as déjà un compte, connecte-toi avec ton email et ton mot de passe.');
 }
 /* Point d'entrée des paiements (demande écrite, menu, ou bouton « Payer avec Mr KINVOS »). */
 function startPay(kind, rawQ){
@@ -3686,7 +3642,6 @@ window.MKT = {
   netBack: netBack,
   ctx: taskCtx,
   loginSubmit: loginSubmit,
-  signSubmit: signSubmit,
   bar: taskBar,
   menu: function(q){ T = null; syncInput(); fpbHelpAsk(q); },
   /* « Quitter la tâche » et bouton ■ du chat : arrêtent aussi une rédaction ou un PDF en cours (cancelWork). */

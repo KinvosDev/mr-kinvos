@@ -6166,7 +6166,7 @@ const PLANS = [
    - Le serveur (/api/tier-use) décompte et refuse ; le navigateur ne fait qu'afficher et bloquer plus tôt.
    ========================================================================= */
 const TIER_ORDER = ['gratuit', 'premium'];
-const TIER_NAMES = { gratuit: 'Premium gratuit', premium: 'Premium', ambassadeur: 'Ambassadeur' };
+const TIER_NAMES = { gratuit: 'Accès Mr KINVOS', premium: 'Accès Mr KINVOS', ambassadeur: 'Ambassadeur' };
 /* Durée d'un Premium payant en mois (30 j = 1 mois, 90 j = 3 mois, 270 j = 9 mois). */
 function monthsLabel(days){ return days === 30 ? '1 mois' : days === 90 ? '3 mois' : days === 270 ? '9 mois' : days + ' jours'; }
 function accountTypeName(tier, days){ return tier === 'gratuit' ? TIER_NAMES.gratuit : 'Premium ' + monthsLabel(days); }
@@ -13259,42 +13259,6 @@ async function fpbRecoverCode(){
   }
 }
 
-async function claimFreePlan(){
-  const p = getProfile();
-  if(!selectedClasse){
-    alert('Merci de choisir la classe (CI-CP ou CE1-CM2) avant de continuer.');
-    return;
-  }
-  if(!p.nom || !p.prenom || !p.telephone){
-    alert('Merci de renseigner ton nom, prénom et numéro de téléphone.');
-    return;
-  }
-  setPendingClasse(selectedClasse);
-  const planIndex = selectedPlanIndex();
-  const vt = await fpbRequireVerification();
-  if(vt === null) return;
-  const btn = document.getElementById('claimFreeBtn');
-  if(btn){ btn.textContent = 'Traitement…'; btn.disabled = true; }
-  try{
-    const res = await fetch(`${PAYMENT_API_BASE}/api/claim-free-plan`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nom: p.nom, prenom: p.prenom, phone: p.telephone, planIndex, email: p.email || undefined, verifyToken: vt || undefined,
-        currentCode: (se => se && String(se.phone || '').replace(/\D/g, '').slice(-8) === String(p.telephone).replace(/\D/g, '').slice(-8) ? se.code : undefined)(getSession()) })
-    });
-    const data = await res.json();
-    if(!res.ok || !data.ok){
-      if(data.reason === 'verification_required') fpbVerifCache = null;
-      throw new Error(data.error || "Impossible d'obtenir cette offre.");
-    }
-    alert(`🎁 Ton abonnement gratuit est activé !\n\nCode : ${data.code}\n\nNote-le bien, puis connecte-toi avec ton numéro et ce code.`);
-    state = { view:'login' };
-    render();
-  } catch(err){
-    alert(err.message);
-    if(btn){ btn.textContent = '🎁 Obtenir gratuitement'; btn.disabled = false; }
-  }
-}
 
 function renderProfile(){
   const session = getSession();
@@ -13877,7 +13841,7 @@ function fpbHelpMergeRemote(remote, clearedAt){
   });
   if(add.length){
     var last = fpbHelpHist[fpbHelpHist.length - 1];
-    var keepLast = !!(last && (last.chips || last.loginBox || last.signBox || last.fileBtn));
+    var keepLast = !!(last && (last.chips || last.loginBox || last.fileBtn));
     if(keepLast) fpbHelpHist.pop();
     fpbHelpHist = fpbHelpHist.concat(add).sort(function(a, b){ return (a.t || 0) - (b.t || 0); });
     if(keepLast) fpbHelpHist.push(last);
@@ -14029,7 +13993,6 @@ function fpbHelpMsgHtml(m, i){
 function fpbHelpPush(role, text, extra){ fpbHelpHist.push(Object.assign({ role, text }, extra || {})); fpbHelpSave(); fpbHelpRender(); }
 function fpbHelpChip(i){ const m = fpbHelpHist[fpbHelpHist.length - 1]; const c = m && m.chips && m.chips[i]; if(c && window.MKT) MKT.chip(c); }
 function fpbHelpLoginSet(k, v){ const m = fpbHelpHist[fpbHelpHist.length - 1]; if(m && m.loginBox) m.loginBox[k] = v; }
-function fpbHelpSignSet(k, v){ const m = fpbHelpHist[fpbHelpHist.length - 1]; if(m && m.signBox) m.signBox[k] = v; }
 function fpbHelpExtraHtml(m, i){
   if(m.role !== 'bot') return '';
   const last = (i === fpbHelpHist.length - 1);
@@ -14044,18 +14007,6 @@ function fpbHelpExtraHtml(m, i){
       ${b.err ? `<div style="color:var(--danger);font-size:11.5px;margin-top:6px;">${escapeHtml(b.err)}</div>` : ''}
       <div class="hp-acts"><button type="button" class="hp-go hp-dl" onclick="MKT.loginSubmit()" ${b.busy ? 'disabled' : ''}>${b.busy ? 'Connexion…' : 'Connexion'}</button></div>
       <a href="#" style="display:inline-block;margin-top:8px;font-size:11.5px;color:var(--blue);font-weight:600;" onclick="event.preventDefault(); fpbHelpAsk('J’ai oublié mon code ' + (fpbHelpHist[fpbHelpHist.length-1].loginBox.tel || ''))">Code oublié ?</a>
-    </div>`;
-  }
-  if(last && m.signBox){
-    const b = m.signBox, st = 'display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:8px;border:1.5px solid var(--line);border-radius:8px;font-size:14.5px;background:#fff;';
-    const sel = (k, label, opts) => `<select aria-label="${label}" style="${st}" onchange="fpbHelpSignSet('${k}', this.value)">${opts.map(o => `<option value="${escapeHtml(o.v)}"${o.v === b[k] ? ' selected' : ''}>${escapeHtml(o.l)}</option>`).join('')}</select>`;
-    const inp = (k, label, type) => `<input type="${type}" placeholder="${label}" aria-label="${label}" style="${st}" value="${escapeHtml(b[k])}" oninput="fpbHelpSignSet('${k}', this.value)">`;
-    h += `<div style="margin-top:8px;min-width:200px;">
-      ${b.types.length > 1 ? sel('type', 'Type de compte', b.types) : ''}
-      ${sel('cclasse', 'Classe', [{ v:'', l:'Choisis la classe' }, { v:'maternelle', l:'Maternelle' }, { v:'ci-cp', l:'CI – CP' }, { v:'ce1-cm2', l:'CE1 – CM2' }])}
-      ${inp('nom', 'Nom', 'text')}${inp('prenom', 'Prénom', 'text')}${inp('tel', 'Numéro de téléphone', 'tel')}${inp('email', 'Email (pour retrouver ton code)', 'email')}
-      ${b.err ? `<div style="color:var(--danger);font-size:11.5px;margin-top:6px;">${escapeHtml(b.err)}</div>` : ''}
-      <div class="hp-acts"><button type="button" class="hp-go hp-dl" onclick="MKT.signSubmit()" ${b.busy ? 'disabled' : ''}>${b.busy ? 'Création…' : 'Créer mon compte'}</button></div>
     </div>`;
   }
   if(m.accessCode) h += `<div class="mono" style="border:1.5px dashed var(--line);border-radius:8px;padding:10px;margin-top:8px;font-size:18.5px;font-weight:700;text-align:center;letter-spacing:.08em;user-select:all;">${escapeHtml(m.accessCode)}</div>`;
@@ -14466,130 +14417,10 @@ function renderPaywall(){
 }
 
 function renderSubscribe(){
-  /* Niveaux désactivés par l'admin : cette page ne sert plus qu'à CRÉER SON COMPTE (nom, prénom, téléphone, classe), sans niveaux,
-     sans durées, sans prix et sans le mot « gratuit ». Un compte déjà connecté n'a plus rien à y faire. */
-  const tiersOff = !tiersEnabled;
-  if(tiersOff && getSession()){ state = { view:'list' }; render(); return; }
-  if(tiersOff) selectedPlanTier = 'gratuit';
-  if(!tiersOff && getSession() && selectedPlanTier === 'gratuit') selectedPlanTier = 'premium';   // déjà connecté : on ne propose que les Premium payants
-  const profile = getProfile();
-  const promoActive = currentPromo.active;
-  const planCards = PLANS.map((p,i) => ({p,i})).filter(o => o.p.tier === selectedPlanTier).map(({p,i}) => {
-    const isFree = promoActive && currentPromo.freePlanIndex === i;
-    return `
-    <div class="plancard ${p.days===selectedPlanDays?'selected':''}" onclick="selectPlan(${p.days})" style="${isFree ? 'border-color:var(--ok); position:relative;' : ''}">
-      ${isFree ? `<div style="position:absolute; top:-9px; left:50%; transform:translateX(-50%); background:var(--ok); color:#fff; font-size:9.5px; font-weight:700; padding:2px 8px; border-radius:10px; letter-spacing:.04em;">GRATUIT</div>` : ''}
-      <div class="days">${p.label}</div>
-      <div class="price" style="${isFree ? 'color:var(--ok); font-weight:700; text-decoration:line-through; opacity:.6;' : ''}">${escapeHtml(p.price)}</div>
-      <div class="price" style="color:var(--ink-soft); margin-top:2px;">${p.quota} fiches</div>
-    </div>
-  `;}).join('');
-  const isGratuitTier = selectedPlanTier === 'gratuit';
-  const planIndex = isGratuitTier ? -1 : selectedPlanIndex();
-  const plan = PLANS[planIndex] || { label:'', price:'' };
-  const isFreePromo = !isGratuitTier && promoActive && currentPromo.freePlanIndex === planIndex;
-  const showManualFallback = getPayAttempts() >= PAY_ATTEMPTS_FALLBACK;
-  const loggedSub = getSession();
-  /* Un seul choix : Premium gratuit, Premium 1 mois, Premium 3 mois ou Premium 9 mois. */
-  const typeCards = (loggedSub ? [] : [{ tier:'gratuit', days:0 }]).concat(PLANS.map((p, i) => ({ p, i })).filter(o => o.p.tier === 'premium').map(o => ({ tier:'premium', days:o.p.days, p:o.p, i:o.i }))).map(c => {
-    const sel = c.tier === 'gratuit' ? selectedPlanTier === 'gratuit' : (selectedPlanTier === 'premium' && selectedPlanDays === c.days);
-    const isFree = c.p && promoActive && currentPromo.freePlanIndex === c.i;
-    const price = c.tier === 'gratuit' ? 'Gratuit' : c.p.price;
-    return `<div class="plancard ${sel ? 'selected' : ''}" onclick="selectAccountType('${c.tier}', ${c.days})" style="${isFree ? 'border-color:var(--ok); position:relative;' : ''}">
-      ${isFree ? `<div style="position:absolute; top:-9px; left:50%; transform:translateX(-50%); background:var(--ok); color:#fff; font-size:9.5px; font-weight:700; padding:2px 8px; border-radius:10px; letter-spacing:.04em;">GRATUIT</div>` : ''}
-      <div class="days">${escapeHtml(accountTypeName(c.tier, c.days))}</div>
-      <div class="price" style="font-weight:700; ${isFree ? 'color:var(--ok); text-decoration:line-through; opacity:.6;' : ''}">${escapeHtml(price)}</div>
-    </div>`;
-  }).join('');
-
-  document.getElementById('viewport').innerHTML = `
-    <div class="masthead" style="border-bottom:none; margin-bottom:16px;">
-      <div><span class="eyebrow">${loggedSub ? 'Changer de niveau' : 'Nouveau compte'}</span><h1>${loggedSub ? 'Passer à <em>Premium</em>' : 'Créer mon <em>compte</em>'}</h1></div>
-    </div>
-    <div class="panel">
-      ${(promoActive && !tiersOff) ? `
-        <div style="background:#E4F7EE; border:1.5px solid var(--ok); border-radius:10px; padding:12px 14px; margin-bottom:18px; text-align:center;">
-          <div style="display:inline-flex; align-items:center; gap:6px; font-weight:700; color:var(--ok); font-size:12.5px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">${ROW_ICONS.gift.replace(/<\/?svg[^>]*>/g,'')}</svg>${escapeHtml(currentPromo.message || 'Offre spéciale en cours !')}</div>
-        </div>
-      ` : ''}
-      ${tiersOff ? '' : `      <h2>1. Choisir ton type de compte</h2>
-      <div class="plans plans--sm" style="grid-template-columns:1fr 1fr;">${typeCards}</div>
-      <p style="font-size:11px; color:var(--ink-soft); margin:2px 0 8px;">Ce que comprend <b>${escapeHtml(accountTypeName(selectedPlanTier, selectedPlanDays))}</b> (tu pourras passer à un Premium payant à tout moment) :</p>
-      ${tierFeatureListHtml(selectedPlanTier, isGratuitTier ? 0 : selectedPlanDays)}`}
-
-      <h2>${tiersOff ? '1' : '2'}. Choisir la classe</h2>
-      <div class="plans plans--sm plans--3">
-        <div class="plancard ${selectedClasse==='maternelle'?'selected':''}" onclick="selectClasse('maternelle')">
-          <div class="days">Maternelle</div>
-        </div>
-        <div class="plancard ${selectedClasse==='ci-cp'?'selected':''}" onclick="selectClasse('ci-cp')">
-          <div class="days">CI – CP</div>
-        </div>
-        <div class="plancard ${selectedClasse==='ce1-cm2'?'selected':''}" onclick="selectClasse('ce1-cm2')">
-          <div class="days">CE1 – CM2</div>
-        </div>
-      </div>
-
-      <h2>${tiersOff ? '2' : '3'}. Tes informations</h2>
-      <div class="fieldgrid" style="margin-bottom:16px;">
-        <div class="field">
-          <label>Nom</label>
-          <input id="profNom" value="${escapeHtml(profile.nom)}" oninput="updateProfileField('nom', this.value)">
-        </div>
-        <div class="field">
-          <label>Prénom</label>
-          <input id="profPrenom" value="${escapeHtml(profile.prenom)}" oninput="updateProfileField('prenom', this.value)">
-        </div>
-        <div class="field full">
-          <label>Numéro de téléphone</label>
-          <input id="profTel" value="${escapeHtml(profile.telephone)}" oninput="updateProfileField('telephone', this.value)">
-        </div>
-        <div class="field">
-          <label>Email (facultatif)</label>
-          <input id="profEmail" type="email" inputmode="email" placeholder="exemple@gmail.com" value="${escapeHtml(profile.email || '')}" oninput="updateProfileField('email', this.value)">
-        </div>
-        <div class="field">
-          <label>WhatsApp (facultatif)</label>
-          <input id="profWa" inputmode="tel" placeholder="Même numéro ou autre" value="${escapeHtml(profile.whatsapp || '')}" oninput="updateProfileField('whatsapp', this.value)">
-        </div>
-        <p class="full" style="font-size:11px; color:var(--ink-soft); margin:0;">Tu recevras les nouveautés et rappels de Mr KINVOS. Désinscription possible à tout moment.</p>
-      </div>
-
-      <h2>${isGratuitTier ? ((tiersOff ? '3' : '4') + '. Créer mon compte') : ('4. ' + (isFreePromo ? 'Activer ton offre' : 'Payer'))}</h2>
-      ${isGratuitTier ? `
-        <button id="registerFreeBtn" onclick="registerFree()" style="display:flex; align-items:center; justify-content:center; gap:8px; background:linear-gradient(135deg, var(--ok), #157a52); color:#fff; border:none; padding:15px 20px; border-radius:9px; font-family:'Poppins',sans-serif; font-weight:700; font-size:13.5px; cursor:pointer; width:100%; box-sizing:border-box;">${tiersOff ? 'Créer mon compte' : 'Créer mon compte Gratuit'}</button>
-        <p style="text-align:center; font-size:11px; color:var(--ink-soft); margin:10px 0 0;">Ton code d'accès est généré tout de suite, sans paiement.</p>
-      ` : isFreePromo ? `
-        <button id="claimFreeBtn" onclick="claimFreePlan()" style="display:flex; align-items:center; justify-content:center; gap:8px; background:linear-gradient(135deg, var(--ok), #157a52); color:#fff; border:none; padding:15px 20px; border-radius:9px; font-family:'Poppins',sans-serif; font-weight:700; font-size:13.5px; cursor:pointer; width:100%; box-sizing:border-box;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">${ROW_ICONS.gift.replace(/<\/?svg[^>]*>/g,'')}</svg>Obtenir gratuitement</button>
-        <p style="text-align:center; font-size:11px; color:var(--ink-soft); margin:10px 0 0;">Ton code sera généré immédiatement, sans paiement.</p>
-      ` : `
-        ${AUTO_PAY_ENABLED ? `
-          <a href="#" id="autoPayBtn" onclick="event.preventDefault(); payAutomatically();" style="display:flex; align-items:center; justify-content:center; gap:8px; background:linear-gradient(135deg, var(--blue), var(--blue-dark)); color:#fff; border:none; padding:14px 20px; border-radius:9px; font-family:'Poppins',sans-serif; font-weight:700; font-size:13.5px; cursor:pointer; width:100%; margin-bottom:10px; text-decoration:none; box-sizing:border-box;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">${ROW_ICONS.card.replace(/<\/?svg[^>]*>/g,'')}</svg>Payer ${escapeHtml(plan.label)}</a>
-          <p style="text-align:center; font-size:11px; color:var(--ink-soft); margin:0 0 16px;">Paiement sécurisé FedaPay — une fois payé, ton code sera généré automatiquement.</p>
-        ` : `
-          <div style="background:#FBEAEA; border:1.5px solid var(--danger); color:var(--danger); padding:12px 14px; border-radius:8px; font-size:12px; text-align:center; margin-bottom:16px;">Le paiement en ligne est momentanément indisponible.</div>
-        `}
-        ${showManualFallback ? `
-          <div style="background:#FFF6E5; border:1.5px solid var(--orange); border-radius:10px; padding:12px 14px; margin:4px 0 16px; text-align:center;">
-            <div style="display:inline-flex; align-items:center; gap:6px; font-weight:700; color:var(--orange-dark); font-size:12px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">${ROW_ICONS.alert.replace(/<\/?svg[^>]*>/g,'')}</svg>Le paiement automatique ne semble pas aboutir</div>
-            <div style="font-size:11px; color:var(--ink-soft); margin-top:4px;">Utilise le paiement manuel ci-dessous, on active ton compte à la main.</div>
-          </div>
-          <p style="text-align:center; font-size:11px; color:var(--ink-soft); margin:0 0 14px; padding-top:14px; border-top:1px solid var(--line);">Paiement manuel</p>
-          <div class="momobox">
-            Envoie le montant correspondant au numéro :<br>
-            <span class="num">${escapeHtml(MOMO_NUMBER)}</span>
-          </div>
-          <h2>5. Envoyer la preuve de paiement</h2>
-          <a class="whatsappbtn" href="#" onclick="event.preventDefault(); goToWhatsApp();" style="display:flex; align-items:center; justify-content:center; gap:8px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">${ROW_ICONS.send.replace(/<\/?svg[^>]*>/g,'')}</svg>Envoyer ma preuve de paiement sur WhatsApp</a>
-        ` : ''}
-      `}
-
-      <div style="margin-top:22px; padding-top:18px; border-top:1px solid var(--line); text-align:center;">
-        <p style="font-size:11.5px; color:var(--ink-soft); margin:0 0 10px;">Une fois le paiement effectué${showManualFallback ? ' (automatique ou manuel)' : ''}, ton code est généré${showManualFallback ? '' : ' automatiquement'} :</p>
-        <button style="display:inline-flex; align-items:center; gap:7px; background:#fff; border:1.5px solid var(--line); color:var(--ink); padding:11px 18px; border-radius:9px; font-family:'Poppins',sans-serif; font-weight:600; font-size:12px; cursor:pointer;" onclick="state={view:'login'}; render();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="15" height="15">${ROW_ICONS.user.replace(/<\/?svg[^>]*>/g,'')}</svg>Se connecter</button>
-      </div>
-    </div>
-  `;
+  /* L'ancienne page « Créer un compte / S'abonner » (nom, prénom, téléphone, classe, compte gratuit) est supprimée :
+     le seul formulaire de compte est l'écran d'accueil de Mr KINVOS (email + mot de passe + paiement des droits d'accès). */
+  state = getSession() ? { view:'list' } : { view:'login' };
+  render();
 }
 
 /* ===== Écran d'accueil de Mr KINVOS (visiteur / après déconnexion) : compte par EMAIL + MOT DE PASSE (décembre 2026) =====
@@ -14605,7 +14436,7 @@ const MKA_RETURN = (function(){   // lu AVANT que fpbPayBoot() nettoie l'adresse
   try{ const q = new URLSearchParams(location.search); return { id: q.get('id') || q.get('transaction_id') || q.get('transactionId') || '', status: q.get('status') || '' }; }
   catch(e){ return { id:'', status:'' }; }
 })();
-let mkA = { view:'login', step:1, amount:10200, masked:'', busy:false, poll:0, boot:false, notice:'', f:{ nom:'', prenom:'', email:'', phone:'', pw:'', pw2:'', code:'', just:'' } };
+let mkA = { view:'login', step:1, amount:10000, masked:'', busy:false, poll:0, boot:false, notice:'', f:{ nom:'', prenom:'', email:'', phone:'', pw:'', pw2:'', code:'', just:'' } };
 function mkaPendingGet(){ try{ const p = JSON.parse(localStorage.getItem(MKA_PENDING_KEY) || 'null'); return (p && p.txId && Date.now() - (p.at || 0) < 3 * 3600 * 1000) ? p : null; }catch(e){ return null; } }
 function mkaPendingSet(p){ try{ localStorage.setItem(MKA_PENDING_KEY, JSON.stringify(p)); }catch(e){} }
 function mkaPendingClear(){ try{ localStorage.removeItem(MKA_PENDING_KEY); }catch(e){} }
@@ -15156,43 +14987,6 @@ function subBuyPriceLabel(){
 }
 
 /* Création d'un compte du niveau Gratuit (sans paiement) : le code est affiché tout de suite, comme après un paiement. */
-async function registerFree(){
-  const p = getProfile();
-  if(!selectedClasse){
-    alert('Merci de choisir la classe avant de continuer.');
-    return;
-  }
-  if(!p.nom || !p.prenom || !p.telephone){
-    alert('Merci de renseigner ton nom, prénom et numéro de téléphone.');
-    return;
-  }
-  setPendingClasse(selectedClasse);
-  const vt = await fpbRequireVerification();
-  if(vt === null) return;
-  const btn = document.getElementById('registerFreeBtn');
-  if(btn){ btn.disabled = true; btn.textContent = 'Création du compte…'; }
-  try{
-    const res = await fetch(`${PAYMENT_API_BASE}/api/register-account`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nom: p.nom, prenom: p.prenom, phone: p.telephone, classe: selectedClasse, email: p.email || undefined, verifyToken: vt || undefined })
-    });
-    const data = await res.json();
-    if(!res.ok || !data.ok){
-      if(data.reason === 'verification_required') fpbVerifCache = null;
-      alert(data.error || 'Impossible de créer le compte pour le moment.');
-      renderSubscribe();
-      return;
-    }
-    subBuyState = { planIndex: -1, planLabel: tiersEnabled ? 'Compte Premium gratuit' : 'Mon compte', transactionId: '', status: 'paid', code: data.code, phone: data.phone, free: true };
-    state = { view:'subBuyStatus' };
-    render();
-    fpbShowSubResult({ phone: data.phone, code: data.code, label: tiersEnabled ? 'Compte Premium gratuit' : 'Mon compte', at: Date.now() }, true);
-  }catch(err){
-    alert('Impossible de contacter le serveur, réessaie dans un instant.');
-    renderSubscribe();
-  }
-}
 
 function renderSubBuyStatus(){
   const viewport = document.getElementById('viewport');
