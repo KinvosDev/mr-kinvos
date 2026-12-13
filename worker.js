@@ -4,6 +4,7 @@ import * as adminListUsers from './functions/api/admin-list-users.js';
 import * as adminPayments from './functions/api/admin-payments.js';
 import * as adminResetCode from './functions/api/admin-reset-code.js';
 import * as adminSetActive from './functions/api/admin-set-active.js';
+import * as adminPendingAccounts from './functions/api/admin-pending-accounts.js';
 import * as adminStats from './functions/api/admin-stats.js';
 import * as adminUpdatePhone from './functions/api/admin-update-phone.js';
 import * as adminUpdateProfile from './functions/api/admin-update-profile.js';
@@ -83,6 +84,8 @@ import * as appModeStatus from './functions/api/app-mode-status.js';
 import * as adminSetAppMode from './functions/api/admin-set-app-mode.js';
 import * as adminSetFreeLimits from './functions/api/admin-set-free-limits.js';
 import * as adminSetDownloadPolicy from './functions/api/admin-set-download-policy.js';
+import * as adminResumePrices from './functions/api/admin-resume-prices.js';
+import * as adminLibrary from './functions/api/admin-library.js';
 import * as adminGetAppSettings from './functions/api/admin-get-app-settings.js';
 import * as adminSetMinPlanBonus from './functions/api/admin-set-min-plan-bonus.js';
 import * as adminGrantBonusNow from './functions/api/admin-grant-bonus-now.js';
@@ -145,6 +148,7 @@ const routes = {
   '/api/admin-payments': adminPayments,
   '/api/admin-reset-code': adminResetCode,
   '/api/admin-set-active': adminSetActive,
+  '/api/admin-pending-accounts': adminPendingAccounts,
   '/api/admin-stats': adminStats,
   '/api/admin-update-phone': adminUpdatePhone,
   '/api/admin-update-profile': adminUpdateProfile,
@@ -220,6 +224,8 @@ const routes = {
   '/api/admin-set-app-mode': adminSetAppMode,
   '/api/admin-set-free-limits': adminSetFreeLimits,
   '/api/admin-set-download-policy': adminSetDownloadPolicy,
+  '/api/admin-resume-prices': adminResumePrices,
+  '/api/admin-library': adminLibrary,
   '/api/admin-get-app-settings': adminGetAppSettings,
   '/api/admin-set-min-plan-bonus': adminSetMinPlanBonus,
   '/api/admin-grant-bonus-now': adminGrantBonusNow,

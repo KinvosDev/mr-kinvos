@@ -1,22 +1,43 @@
 {
   "id": "/admin/",
-  "name": "FicheProBot Admin",
-  "short_name": "FPB Admin",
-  "description": "Espace d'administration FicheProBot — gestion des utilisateurs, paiements, résumés, ressources et commandes",
+  "name": "Mr KINVOS — Administration",
+  "short_name": "KINVOS Admin",
+  "description": "Espace d'administration de Mr KINVOS — comptes, Team et discussions, signalements, notifications, accès et paiements",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "/admin/?source=pwa",
   "scope": "/admin/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
-  "background_color": "#1B3E93",
-  "theme_color": "#1B3E93",
-  "categories": ["education", "productivity", "business"],
+  "background_color": "#0646B8",
+  "theme_color": "#0646B8",
+  "categories": [
+    "education",
+    "productivity",
+    "business"
+  ],
   "icons": [
-    { "src": "/icon-admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icon-admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/mk-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/mk-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/mk-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

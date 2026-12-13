@@ -1,12 +1,12 @@
 /* Service worker de l'APPLICATION ADMIN (installable). Il est enregistré avec la portée « /admin/ » uniquement :
    il ne touche jamais à l'application principale (qui a son propre service-worker.js). Les données admin (API) ne sont
    jamais mises en cache : seule la coque de la page l'est, pour un démarrage rapide et un secours hors-ligne. */
-const CACHE_NAME = 'ficheprobot-admin-cache-v6';
+const CACHE_NAME = 'mrkinvos-admin-cache-v8';
 const FILES_TO_CACHE = [
   '/admin/',
   '/admin-manifest.json',
-  '/icon-admin-192.png',
-  '/icon-admin-512.png'
+  '/mk-icon-192.png',
+  '/mk-icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {

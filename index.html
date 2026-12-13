@@ -6475,6 +6475,8 @@ function resumesFree(){ return downloadPolicies.resumes === 'gratuit'; }
 const RESUME_BUNDLE_PRICE_LABEL = '500 FCFA';
 const RESUME_CLASSE_BUNDLE_PRICE = 1500;
 const RESUME_CLASSE_BUNDLE_PRICE_LABEL = '1 500 FCFA';
+let RESUME_CLASS_PRICES = {};
+function resumeClassePriceLabel(classe){ const n = RESUME_CLASS_PRICES[classe]; return Number.isFinite(n) ? (n === 0 ? 'Gratuit' : n.toLocaleString('fr-FR') + ' FCFA') : RESUME_CLASSE_BUNDLE_PRICE_LABEL; }
 const RESOURCE_PRICE_LABEL_ONE = '500 FCFA';
 const RESOURCE_PRICE_LABEL_GROUP = '1 500 FCFA';
 
@@ -9569,8 +9571,8 @@ function ambassadorFreeClassAvailable(){
   return isAmbassadorAccount() && !ambassadorFreeClassUsed();
 }
 function resumeClasseNote(classe){
-  if(ambassadorFreeClassAvailable()) return `${RESUME_CLASSE_BUNDLE_PRICE_LABEL} · 1 classe gratuite pour les ambassadeurs`;
-  return `${RESUME_CLASSE_BUNDLE_PRICE_LABEL} · téléchargement payant`;
+  if(ambassadorFreeClassAvailable()) return `${resumeClassePriceLabel(classe)} · 1 classe gratuite pour les ambassadeurs`;
+  return `${resumeClassePriceLabel(classe)} · à débloquer, puis téléchargement gratuit`;
 }
 /* Sur le compte administrateur illimité, aucun nom n'est apposé en filigrane
    par défaut sur les résumés/fiches générés (ce compte n'est pas un
@@ -11265,6 +11267,7 @@ async function loadResumes(){
       resumesCache = data.resumes;
       resumePurchases = data.purchases || [];
       resumesHiddenMatieres = data.hiddenMatieres || [];
+      if(data.classPrices) RESUME_CLASS_PRICES = data.classPrices;
       resumesError = null;
     } else {
       resumesError = (data && data.reason) || 'error';
@@ -12466,7 +12469,7 @@ async function exportClassePdf(classe){
   const originalLabel = btn ? btn.textContent : null;
   let freeDownload = false;
   if(!hasClassePurchased(classe)){
-    if(ambassadorFreeClassAvailable() && !confirm(`En tant qu'ambassadeur, tu as UNE classe gratuite.\n\nL'utiliser pour la classe ${classe} ? (Les autres classes seront payantes : ${RESUME_CLASSE_BUNDLE_PRICE_LABEL} chacune.)`)) return;
+    if(ambassadorFreeClassAvailable() && !confirm(`En tant qu'ambassadeur, tu as UNE classe gratuite.\n\nL'utiliser pour la classe ${classe} ? (Les autres classes seront payantes : ${resumeClassePriceLabel(classe)}.)`)) return;
     if(btn){ btn.textContent = 'Vérification…'; btn.disabled = true; }
     const allowed = await claimResumeExport('classe', classe);
     if(!allowed.ok){
@@ -14602,7 +14605,7 @@ const MKA_RETURN = (function(){   // lu AVANT que fpbPayBoot() nettoie l'adresse
   try{ const q = new URLSearchParams(location.search); return { id: q.get('id') || q.get('transaction_id') || q.get('transactionId') || '', status: q.get('status') || '' }; }
   catch(e){ return { id:'', status:'' }; }
 })();
-let mkA = { view:'login', step:1, amount:10200, masked:'', busy:false, poll:0, boot:false, notice:'', f:{ nom:'', prenom:'', email:'', phone:'', pw:'', pw2:'', code:'' } };
+let mkA = { view:'login', step:1, amount:10200, masked:'', busy:false, poll:0, boot:false, notice:'', f:{ nom:'', prenom:'', email:'', phone:'', pw:'', pw2:'', code:'', just:'' } };
 function mkaPendingGet(){ try{ const p = JSON.parse(localStorage.getItem(MKA_PENDING_KEY) || 'null'); return (p && p.txId && Date.now() - (p.at || 0) < 3 * 3600 * 1000) ? p : null; }catch(e){ return null; } }
 function mkaPendingSet(p){ try{ localStorage.setItem(MKA_PENDING_KEY, JSON.stringify(p)); }catch(e){} }
 function mkaPendingClear(){ try{ localStorage.removeItem(MKA_PENDING_KEY); }catch(e){} }
@@ -14722,9 +14725,25 @@ function mkaBody(){
         <div id="maMsg" class="ma-msg"></div>
         <button type="button" class="ma-go green" id="maPayBtn" onclick="mkaPay()">Payer ${mkaMoney(mkA.amount)}</button>
         <button type="button" class="ma-link" id="maVerifBtn" onclick="mkaLogin(true)">J'ai déjà payé : vérifier mon paiement</button>
+        <button type="button" class="ma-link" onclick="mkaGo('justify')">📎 J'ai payé mais mon compte n'est pas validé : envoyer ma justification</button>
         <button type="button" class="ma-link soft" onclick="mkaGo('login')">← Retour</button>
       </div>
       <p class="ma-note">Tu seras redirigé vers la page de paiement sécurisée FedaPay. Dès que le paiement est reçu, ton compte est validé automatiquement : tu n'as plus qu'à te connecter.</p>`;
+  }
+  if(v === 'justify'){
+    return `
+      <div class="ma-ic">📎</div>
+      <h2>Justification de paiement</h2>
+      <p class="ma-sub">Si tu as payé mais que ton compte n'est pas validé automatiquement, écris ici les détails de ton paiement. L'administrateur les vérifiera et validera ton compte à la main.</p>
+      <div class="ma-who"><b>${escapeHtml((f.prenom + ' ' + f.nom).trim())}</b><br>${escapeHtml(f.email.trim())}</div>
+      <div class="ma-form">
+        <label for="maJust">Numéro de transaction, moyen de paiement, montant et date</label>
+        <textarea id="maJust" rows="4" maxlength="600" oninput="mkA.f.just=this.value" placeholder="Ex : Transaction n° 123456789, MTN MoMo, ${mkaMoney(mkA.amount)}, le 13/12/2026 à 10h30" style="width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #D5E0F0;border-radius:14px;font:500 14px 'Inter',sans-serif;resize:vertical">${escapeHtml(f.just || '')}</textarea>
+        <div id="maMsg" class="ma-msg"></div>
+        <button type="button" class="ma-go green" id="maJustBtn" onclick="mkaJustify()">Envoyer ma justification</button>
+        <button type="button" class="ma-link soft" onclick="mkaGo('pay')">← Retour</button>
+      </div>
+      <p class="ma-note">Ton compte reste en attente jusqu'à la validation. Reconnecte-toi plus tard avec ton email et ton mot de passe.</p>`;
   }
   if(v === 'checking'){
     return `<div class="ma-spin"></div><h2 style="text-align:center">Vérification du paiement…</h2><p class="ma-sub" style="text-align:center">Merci de patienter quelques secondes.</p><div id="maMsg" class="ma-msg"></div>`;
@@ -14861,6 +14880,7 @@ async function mkaLogin(fromPay){
       if(r.amount) mkA.amount = r.amount;
       if(r.nom && !mkA.f.nom) mkA.f.nom = r.nom;
       if(r.prenom && !mkA.f.prenom) mkA.f.prenom = r.prenom;
+      if(r.justified) mkA.notice = "⏳ Ta justification de paiement est bien reçue : ton compte est en attente de validation par l'administrateur.";
       if(fromPay) mkaMsg("Ton paiement n'est pas encore confirmé. Patiente un instant puis réessaie.");
       else{ mkA.view = 'pay'; mkaPaint(); }
     }else{
@@ -14896,6 +14916,26 @@ async function mkaRegister(){
     mkaMsg(r.error || "Le compte n'a pas pu être créé. Réessaie.");
   }finally{
     mkA.busy = false; mkaBtn('maRegBtn', false, 'Valider');
+  }
+}
+async function mkaJustify(){
+  if(mkA.busy) return;
+  const email = (mkA.f.email || '').trim(), pw = mkA.f.pw || '', ref = (mkA.f.just || '').trim();
+  if(!email || !pw){ mkaMsg('Reviens en arrière et reconnecte-toi.'); return; }
+  if(ref.length < 4){ mkaMsg('Indique le numéro de transaction, le moyen de paiement, le montant et la date.'); return; }
+  mkA.busy = true; mkaBtn('maJustBtn', true, 'Envoi…');
+  try{
+    const r = await mkaApi({ action:'justify', email, password: pw, ref });
+    if(r.ok){
+      mkA.f.just = ''; mkA.f.pw = '';
+      mkA.view = 'login'; mkA.step = 1;
+      mkA.notice = "✅ Justification envoyée. L'administrateur va vérifier ton paiement et valider ton compte. Reconnecte-toi un peu plus tard.";
+      mkaPaint();
+      return;
+    }
+    mkaMsg(r.error || "L'envoi n'a pas abouti. Réessaie.");
+  }finally{
+    mkA.busy = false; mkaBtn('maJustBtn', false, 'Envoyer ma justification');
   }
 }
 async function mkaPay(){

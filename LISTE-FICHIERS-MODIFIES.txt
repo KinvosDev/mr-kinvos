@@ -122,3 +122,30 @@ mk-design.css                  : toucher immédiat (touch-action: manipulation, 
 messenger.js                   : effet d'appui sur iPhone
 service-worker.js              : cache v55
 ./mr-kinvos-taches.js
+
+=== Refonte de l'espace administrateur (13/12/2026) ===
+admin-dashboard.html           : refonte complète, rubriques FicheProBot retirées, tableau de bord Mr KINVOS
+admin-manifest.json            : nom et icônes de Mr KINVOS
+admin-service-worker.js        : cache mrkinvos-admin-cache-v7
+LISEZMOI-MR-KINVOS.txt         : note de mise à jour
+Déployer le site seulement.
+
+=== Comptes en attente + validation manuelle (13/12/2026) ===
+functions/api/admin-pending-accounts.js : NOUVEAU – liste, revérification FedaPay, validation manuelle, suppression
+functions/api/mk-account.js    : action « justify » (justification de paiement) ; « justified » renvoyé à la connexion
+functions/api/_mkaccount.js    : colonnes proof_text / proof_ts
+worker.js                      : route /api/admin-pending-accounts
+index.html                     : écran « Justification de paiement »
+admin-dashboard.html           : onglet « Comptes en attente » + pastille + tuile du tableau de bord
+service-worker.js              : cache v63
+Déployer : Worker ET site.
+
+=== Prix des résumés par classe + bibliothèque PDF (13/12/2026) ===
+functions/api/_shared.js              : fiches prêtes et ressources gratuites par défaut ; prix de déblocage des résumés par classe
+functions/api/admin-resume-prices.js  : NOUVEAU – lire / enregistrer les prix par classe
+functions/api/admin-library.js        : NOUVEAU – envoyer, lister, supprimer les PDF (ressources, fiches prêtes, résumés)
+functions/api/create-resume-payment.js, get-resumes.js : prix de la classe utilisé et renvoyé à l'appli
+worker.js                             : routes /api/admin-resume-prices et /api/admin-library
+admin-dashboard.html                  : onglet « Bibliothèque PDF » ; admin-service-worker.js : cache v8
+index.html                            : prix du résumé affiché selon la classe ; service-worker.js : cache v64
+Déployer : Worker ET site.

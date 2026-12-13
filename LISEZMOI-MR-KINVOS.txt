@@ -145,3 +145,22 @@ Fichiers modifiés : messenger.js, service-worker.js, LISEZMOI-MR-KINVOS.txt.
   Pour les remettre : supprimer cette ligne.
 - Fichiers : mk-profil.js (nouveau), messenger.js, index.html (balise script), service-worker.js (cache v16 + mk-profil.js), functions/api/profile-update.js.
 - Photos : réutilisent les fonctions existantes (profile-photo, R2). Non testées avec le vrai serveur ici (test fait avec un faux serveur).
+
+=== REFONTE DE L'ESPACE ADMINISTRATEUR (13/12/2026) ===
+admin-dashboard.html           : espace admin refait aux couleurs de Mr KINVOS (logo, nom, bleu de l'application) ; toutes les rubriques propres à FicheProBot retirées
+admin-manifest.json            : nom « Mr KINVOS — Administration », icônes de Mr KINVOS
+admin-service-worker.js        : cache mrkinvos-admin-cache-v7
+Navigation en 4 parties (barre du bas sur téléphone) : Pilotage (Tableau de bord, Paiements) · Comptes (Comptes, Générer un code) · Team (Team & discussions, Signalements, Suggestions & erreurs, Notifications) · Réglages (Accès & formules, Résumés de cours, Sauvegarde).
+Tableau de bord Mr KINVOS : comptes, en ligne maintenant, vus 24 h / 7 jours, accès actifs / expirés / désactivés, signalements à traiter, suggestions nouvelles, encaissements, comptes par formule et par classe.
+RETIRÉ de l'admin (le serveur et l'application ne changent pas) : Ambassadeurs, Commandes papier, Achats d'un client, Télécharger pour un client, Ressources « Autres », promotions, et dans Accès & formules : téléchargements, Fiches Prêtes (affichage, prix, envoi WhatsApp).
+Sauvegarde : ne propose plus que Résumés et Comptes/paiements/messages (la restauration reste identique).
+Déployer : le site seulement (pas de Worker, pas de base de données).
+
+=== COMPTES EN ATTENTE DE VALIDATION + VALIDATION MANUELLE (13/12/2026) ===
+Principe : un compte créé par email reste « en attente » tant que les droits d'accès ne sont pas payés. Le paiement FedaPay le valide tout seul (webhook ou vérification active, comme avant).
+Si la validation automatique n'a pas eu lieu, le compte apparaît dans l'espace admin, onglet « Comptes en attente » (groupe Comptes, avec une pastille rouge du nombre et une tuile sur le Tableau de bord).
+- Chaque carte montre : nom, email, téléphone, matricule, date de création, état du paiement (« Payé chez FedaPay — validation automatique non faite », « Paiement lancé, non confirmé », « Aucun paiement lancé ») et la justification envoyée par la personne.
+- Boutons : ✅ Valider le compte (montant reçu modifiable, 0 = accès offert ; un paiement « manuel » est inscrit dans Paiements ; un email de confirmation part), 🔄 Revérifier chez FedaPay, 🗑 Supprimer la demande.
+- Côté personne : sur l'écran « Valide ton compte », nouveau lien « J'ai payé mais mon compte n'est pas validé : envoyer ma justification » (numéro de transaction, moyen de paiement, montant, date). Elle se reconnecte ensuite : « en attente de validation ».
+Fichiers : functions/api/admin-pending-accounts.js (NOUVEAU), functions/api/mk-account.js (action « justify »), functions/api/_mkaccount.js (colonnes proof_text / proof_ts, ajoutées toutes seules), worker.js (route /api/admin-pending-accounts), index.html, admin-dashboard.html, service-worker.js (cache v63).
+Base de données : rien à lancer. A DEPLOYER : le Worker (npx wrangler deploy) ET le site.
