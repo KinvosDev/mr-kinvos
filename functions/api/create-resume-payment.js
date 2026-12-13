@@ -1,6 +1,6 @@
 import {
   normalizePhone, json, upsertTx, ensureDownloadTables, resolveOwner,
-  RESUME_BUNDLE_PRICE, RESUME_CLASSE_BUNDLE_PRICE, RESUME_ALL_BUNDLE_PRICE,
+  RESUME_BUNDLE_PRICE, RESUME_CLASSE_BUNDLE_PRICE, getResumeClassPrices, RESUME_ALL_BUNDLE_PRICE,
   FEDAPAY_SECRET_KEY_HARDCODED, pickCallbackUrl } from './_shared.js';
 
 // Cloudflare Function — /api/create-resume-payment
@@ -58,7 +58,7 @@ export async function onRequestPost(context) {
   const effClasse = tier === 'all' ? '*' : String(classe);
   const effMatiere = tier === 'matiere' ? String(matiere) : '*';
   const amount = tier === 'all' ? RESUME_ALL_BUNDLE_PRICE
-    : tier === 'classe' ? RESUME_CLASSE_BUNDLE_PRICE
+    : tier === 'classe' ? ((await getResumeClassPrices(db))[String(classe)] ?? RESUME_CLASSE_BUNDLE_PRICE)
     : RESUME_BUNDLE_PRICE;
   const description = tier === 'all'
     ? 'Résumés FicheProBot - Toutes les classes (CI à CM2)'

@@ -1,4 +1,4 @@
-import { normalizePhone, json, getUser, cleanDeviceId, listResumes, getResumePurchases, getHiddenMatieres, getHiddenClasses } from './_shared.js';
+import { normalizePhone, json, getUser, cleanDeviceId, listResumes, getResumePurchases, getHiddenMatieres, getHiddenClasses, getResumeClassPrices } from './_shared.js';
 
 /* Compte administrateur codé en dur (voir user-login.js / record-usage.js) : ce compte
    n'a AUCUNE ligne dans la table "users" de la base D1, donc on ne doit surtout pas
@@ -48,7 +48,8 @@ export async function onRequestPost(context) {
     // l'appli les retire de la liste de classes proposée à l'enseignant.
     const hiddenClasses = await getHiddenClasses(db);
 
-    return json({ ok: true, resumes: filtered, purchases, hiddenMatieres, hiddenClasses });
+    const classPrices = await getResumeClassPrices(db);
+    return json({ ok: true, resumes: filtered, purchases, hiddenMatieres, hiddenClasses, classPrices });
   } catch (err) {
     return json({ error: 'Erreur lors du chargement des résumés : ' + err.message }, 500);
   }

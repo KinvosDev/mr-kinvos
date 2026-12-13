@@ -13,6 +13,7 @@ import {
      register : { nom, prenom, email, phone, password, password2 }  -> { ok, status:'pending', amount }
                 crée le compte « en attente de paiement » (rien n'est actif tant que les droits d'accès ne sont pas payés)
      pay      : { email, password }                                   -> { ok, url, transactionId, amount }   (page de paiement FedaPay)
+     justify  : { email, password, ref }                              -> { ok }   (justification de paiement envoyée à l'administrateur, qui valide à la main)
      login    : { email, password }                                   -> { ok, phone, code, nom, prenom, email, tel }
                                                                           ou { ok:false, reason:'invalid' | 'payment_required' | 'locked' | 'inactive' | 'no_account' }
                 le couple { phone, code } ouvre ensuite la session avec /api/user-login, comme avant
@@ -219,6 +220,18 @@ export async function onRequestPost(context) {
       return json({ ok: true, url: r.url, transactionId: r.transactionId, amount: MK_ACCESS_AMOUNT });
     }
 
+    /* ---------- Justification de paiement (13/12/2026) : la personne a payé mais la validation automatique n'a pas eu lieu ---------- */
+    if (action === 'justify') {
+      const a = await authCred(db, email, body.password);
+      if (a.error) return a.error;
+      if (a.cred.status === 'active') return json({ ok: true, alreadyActive: true });
+      const ref = String(body.ref || '').trim().slice(0, 600);
+      if (ref.length < 4) return bad('Indique le numéro de transaction, le moyen de paiement (MTN, Moov, Celtiis…), le montant et la date.', 'ref');
+      if (await rateHit(db, 'justify:' + email, 5, 3600000)) return bad('Trop d\u2019envois. Réessaie dans une heure.', 'rate', 429);
+      await db.prepare('UPDATE mk_credentials SET proof_text = ?, proof_ts = ? WHERE email = ?').bind(ref, Date.now(), email).run();
+      return json({ ok: true });
+    }
+
     /* ---------- Connexion ---------- */
     if (action === 'login') {
       if (email && email === String(ADMIN_EMAIL_HARDCODED).trim().toLowerCase()) {
@@ -231,7 +244,7 @@ export async function onRequestPost(context) {
       let cred = a.cred;
       if (cred.status !== 'active') cred = await syncPendingPayment(db, cred);
       if (cred.status !== 'active') {
-        return json({ ok: false, reason: 'payment_required', error: 'Ton compte est créé mais les droits d\'accès ne sont pas encore payés.', amount: MK_ACCESS_AMOUNT, nom: cred.nom, prenom: cred.prenom }, 402);
+        return json({ ok: false, reason: 'payment_required', error: 'Ton compte est créé mais les droits d\'accès ne sont pas encore payés.', amount: MK_ACCESS_AMOUNT, nom: cred.nom, prenom: cred.prenom, justified: !!cred.proof_ts }, 402);
       }
       const user = await getUser(db, cred.account_id);
       if (!user) return bad('Ce compte n\'existe plus. Contacte-nous.', 'no_account', 404);

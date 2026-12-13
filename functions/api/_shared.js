@@ -570,7 +570,7 @@ export async function addDownloadRecord(db, phone, ts, kind) {
    readyfiche_downloads), mais téléchargement UNIQUE par matière (pas de
    quota glissant) : une fois téléchargée, une matière achetée ne se
    retélécharge plus (voir record-readyfiche-download.js). */
-export const READYFICHE_MATIERE_PRICE = 600;   // FCFA, une matière complète (12/10/2026 : 600 F ; plus de forfait « toute la classe »)
+export const READYFICHE_MATIERE_PRICE = 0;   // FCFA, une matière complète (12/10/2026 : 600 F ; plus de forfait « toute la classe »)
 export const READYFICHE_CLASSE_PRICE = 2500;   // FCFA, toute la classe (toutes matières)
 
 /* Prix des Fiches Prêtes modifiables depuis l'admin (13/10/2026).
@@ -769,10 +769,10 @@ export async function addFirstDownload(db, phone, kind, ref) {
 export const DOWNLOAD_POLICIES = ['normal', 'payant', 'gratuit'];
 export const DOWNLOAD_POLICY_KINDS = ['resources', 'resumes'];
 export async function getDownloadPolicies(db) {
-  const r = await getSetting(db, 'download_policy_resources', 'normal');
+  const r = await getSetting(db, 'download_policy_resources', 'gratuit');
   const u = await getSetting(db, 'download_policy_resumes', 'normal');
   return {
-    resources: DOWNLOAD_POLICIES.includes(r) ? r : 'normal',
+    resources: DOWNLOAD_POLICIES.includes(r) ? r : 'gratuit',
     resumes: DOWNLOAD_POLICIES.includes(u) ? u : 'normal'
   };
 }
@@ -1402,4 +1402,25 @@ export async function getUserOrOwner(db, phone, code) {
     user = await getUser(db, phone);
   }
   return user;
+}
+
+/* Prix de déblocage des résumés, par classe (défini dans l'espace administrateur). */
+export const RESUME_CLASSES = ['CI', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'];
+export async function getResumeClassPrices(db) {
+  const v = await getSetting(db, 'resume_class_prices', null);
+  const out = {};
+  for (const c of RESUME_CLASSES) {
+    const n = v ? Number(v[c]) : NaN;
+    out[c] = Number.isFinite(n) && n >= 0 ? Math.round(n) : RESUME_CLASSE_BUNDLE_PRICE;
+  }
+  return out;
+}
+export async function setResumeClassPrices(db, value) {
+  const cur = await getResumeClassPrices(db);
+  for (const c of RESUME_CLASSES) {
+    const n = Number(value && value[c]);
+    if (Number.isFinite(n) && n >= 0) cur[c] = Math.round(n);
+  }
+  await setSetting(db, 'resume_class_prices', cur);
+  return cur;
 }

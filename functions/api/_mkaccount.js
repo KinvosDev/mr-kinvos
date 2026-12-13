@@ -26,6 +26,8 @@ export async function ensureMkTables(db) {
     fails INTEGER DEFAULT 0, fail_ts INTEGER DEFAULT 0,
     tx_id TEXT, created_at INTEGER, paid_at INTEGER)`).run();
   try { await db.prepare('ALTER TABLE mk_credentials ADD COLUMN matricule TEXT').run(); } catch (e) { /* colonne déjà présente */ }
+  try { await db.prepare('ALTER TABLE mk_credentials ADD COLUMN proof_text TEXT').run(); } catch (e) { /* colonne déjà présente */ }
+  try { await db.prepare('ALTER TABLE mk_credentials ADD COLUMN proof_ts INTEGER').run(); } catch (e) { /* colonne déjà présente */ }
   await ensureVerifTables(db);
   tablesReady = true;
 }
