@@ -47,6 +47,8 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Lobster&display=swap" rel="stylesheet"></noscript>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="pwa-install.js"></script>
+<script src="legal-docs.js"></script>
 <script src="resources-catalog.js"></script>
 <script src="exercices-structuraux-data.js"></script>
 <script src="maths-concretisation-data.js"></script>
@@ -2555,7 +2557,7 @@ html.mk-on .bottomicons,html.mk-on .hp-fab{display:none!important}
 #splash img{position:relative;width:100%;height:100%;animation:spPop .8s cubic-bezier(.2,1.5,.4,1) both}
 #splash p{margin:26px 24px 0;text-align:center;font:600 15px Poppins,Inter,sans-serif;color:#0B2A52;animation:spUp .6s ease .45s both}
 #splash .sp-bar{width:140px;height:5px;margin-top:22px;border-radius:9px;background:rgba(10,108,240,.18);overflow:hidden}
-#splash .sp-bar b{display:block;height:100%;background:linear-gradient(90deg,#0646B8,#34A8FF,#FFD60A);transform-origin:left;animation:spLoad 4.1s ease both}
+#splash .sp-bar b{display:block;height:100%;background:linear-gradient(90deg,#0646B8,#34A8FF,#FFD60A);transform-origin:left;animation:spLoad 8.1s ease both}
 @keyframes spPop{from{opacity:0;transform:scale(.4) rotate(-12deg)}to{opacity:1;transform:none}}
 @keyframes spRing{0%{opacity:.6;transform:scale(.9)}100%{opacity:0;transform:scale(1.45)}}
 @keyframes spUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -2580,7 +2582,7 @@ html.mk-on .bottomicons,html.mk-on .hp-fab{display:none!important}
       if(!s) return;
       s.classList.add('out');
       setTimeout(()=>s.remove(), 500);
-    }, Math.max(300, 4500 - performance.now()));
+    }, Math.max(300, 8500 - performance.now()));
   });
 </script>
 <div id="pdf-root"></div>
@@ -7238,6 +7240,8 @@ function footerTextHtml(){
         <a href="https://www.facebook.com/profile.php?id=61595035599519" target="_blank" rel="noopener">Facebook</a>
       </div>
       <div class="links">
+        <a href="#" onclick="event.preventDefault(); state={view:'terms'}; render();">Conditions d'utilisation</a>
+        <span class="sep">·</span>
         <a href="#" onclick="event.preventDefault(); state={view:'legal'}; render();">Mentions légales</a>
         <span class="sep">·</span>
         <a href="#" onclick="event.preventDefault(); state={view:'privacy'}; render();">Confidentialité</a>
@@ -7250,80 +7254,24 @@ function goProfile(){
   render();
 }
 
-function renderLegal(){
+function renderLegalDoc(kind){
+  const d = (window.MK_LEGAL || {})[kind] || { eyebrow:'', title:'', html:'' };
+  const tab = (k, t) => `<button type="button" onclick="state={view:'${k}'}; render();" style="border:none;border-radius:999px;padding:7px 12px;font:600 12px 'Poppins',sans-serif;cursor:pointer;background:${kind === k ? 'var(--blue,#0A72E0)' : '#EAF1FB'};color:${kind === k ? '#fff' : '#4C6180'}">${t}</button>`;
   document.getElementById('viewport').innerHTML = `
     <button class="backbtn" onclick="state={view:'list'}; render();">← Retour</button>
-    <div class="masthead" style="border-bottom:none; margin-bottom:16px;">
+    <div class="masthead" style="border-bottom:none; margin-bottom:12px;">
       <div>
-        <span class="eyebrow">Informations légales</span>
-        <h1>Mentions <em>légales</em></h1>
+        <span class="eyebrow">${d.eyebrow}</span>
+        <h1>${d.title}</h1>
       </div>
     </div>
-    <div class="panel" style="font-size:13.5px; line-height:1.7;">
-      <h2>Éditeur de l'application</h2>
-      <p>Mr KINVOS est édité par <b>KINVOS GROUP SARL</b>, société immatriculée en République du Bénin.</p>
-      <p style="white-space:nowrap; font-size:clamp(10px,3.1vw,13.5px);">IFU : 3202276043147 · RCCM : RB/PNO/22 B 3921 du 10/05/2022</p>
-
-      <h2>Contact</h2>
-      <p>Email : <a href="mailto:contact@ficheprobot.site">contact@ficheprobot.site</a><br>Page Facebook : <a href="https://www.facebook.com/profile.php?id=61595035599519" target="_blank" rel="noopener">Mr KINVOS</a></p>
-      <p>Pour toute question relative à l'application ou à ces mentions, tu peux nous contacter via WhatsApp depuis l'onglet « Contact », ou via notre groupe WhatsApp communautaire et notre page Facebook, accessibles depuis le bandeau du bas de l'application.</p>
-
-      <h2>Objet de l'application</h2>
-      <p>Mr KINVOS permet aux enseignant·e·s (Maternelle, CI-CP, CE1-CM2) de créer, personnaliser et exporter en PDF des fiches de préparation de cours, selon des trames conformes aux programmes correspondants. L'application fonctionne comme une Progressive Web App (PWA) : elle peut être utilisée directement dans le navigateur ou installée sur téléphone (Android) et ordinateur (Windows).</p>
-
-      <h2>Compte, abonnement et paiement</h2>
-      <p>La création d'un compte nécessite un nom, un prénom, un numéro de téléphone et la classe enseignée. Un essai gratuit de 10 fiches est offert à chaque nouveau compte. Au-delà, l'accès à l'application est soumis à un abonnement payant (formules de 7, 30, 90 ou 300 jours), réglable par paiement mobile automatique (FedaPay) ou, en cas d'indisponibilité, par paiement manuel Mobile Money confirmé via WhatsApp. Les tarifs et quotas de fiches associés à chaque formule sont affichés dans l'onglet « Abonnement » avant tout paiement.</p>
-
-      <h2>Réseaux sociaux et communautés</h2>
-      <p>Les liens vers notre groupe WhatsApp et notre page Facebook renvoient vers des plateformes tierces, soumises à leurs propres conditions d'utilisation et politiques de confidentialité, indépendantes de Mr KINVOS.</p>
-
-      <h2>Propriété intellectuelle</h2>
-      <p>La marque Mr KINVOS, la structure de l'application et les trames de fiches proposées sont la propriété de KINVOS GROUP SARL. Le contenu que tu rédiges dans tes fiches (textes, réponses, notes personnelles, images insérées) reste ta propriété.</p>
-
-      <h2>Responsabilité</h2>
-      <p>Les trames et éléments de planification proposés sont des aides à la préparation de cours et ne dispensent pas l'enseignant·e de vérifier leur conformité avec les programmes et instructions officielles en vigueur. KINVOS GROUP SARL ne saurait être tenue responsable d'une interruption temporaire de service (maintenance, incident technique) ni du contenu que l'utilisateur·rice choisit d'insérer dans ses fiches.</p>
-
-      <p style="margin-top:18px; font-size:12px; color:var(--ink-soft);">Ces mentions sont fournies à titre informatif et ne remplacent pas un avis juridique. Nous te recommandons de les faire valider par un professionnel du droit pour t'assurer de leur conformité.</p>
-    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">${tab('terms','Conditions d’utilisation')}${tab('privacy','Confidentialité')}${tab('legal','Mentions légales')}</div>
+    <div class="panel" style="font-size:13.5px; line-height:1.7;">${d.html}</div>
   `;
 }
-
-function renderPrivacy(){
-  document.getElementById('viewport').innerHTML = `
-    <button class="backbtn" onclick="state={view:'list'}; render();">← Retour</button>
-    <div class="masthead" style="border-bottom:none; margin-bottom:16px;">
-      <div>
-        <span class="eyebrow">Tes données</span>
-        <h1>Politique de <em>confidentialité</em></h1>
-      </div>
-    </div>
-    <div class="panel" style="font-size:13.5px; line-height:1.7;">
-      <h2>Données que nous collectons</h2>
-      <p>Pour créer ton compte et gérer ton abonnement : nom, prénom, numéro de téléphone et classe enseignée.</p>
-      <p>Pour le fonctionnement de l'application : le contenu des fiches que tu crées (textes saisis dans les formulaires) et, le cas échéant, les images que tu insères dans une fiche.</p>
-      <p>Pour le suivi de ton abonnement : le nombre de fiches exportées en PDF, comparé au quota de ta formule en cours.</p>
-
-      <h2>Où sont stockées tes données</h2>
-      <p>Le texte de tes fiches est enregistré <b>directement sur ton appareil</b> (stockage local du navigateur) ; il n'est transmis à nos serveurs qu'au moment de l'export en PDF.</p>
-      <p>Les images que tu insères dans une fiche, elles, sont envoyées et conservées sur notre espace de stockage sécurisé afin de pouvoir être intégrées à ton PDF ; elles sont supprimées de nos serveurs lorsque tu les retires de ta fiche.</p>
-      <p>Tes informations de compte et d'abonnement (nom, téléphone, classe, nombre de fiches utilisées) sont traitées par nos serveurs, uniquement pour gérer ton accès à l'application.</p>
-
-      <h2>Paiement</h2>
-      <p>Lors d'un abonnement, ton numéro de téléphone est transmis à notre prestataire de paiement mobile (FedaPay) ou utilisé pour confirmer un paiement Mobile Money manuel via WhatsApp. Nous ne stockons aucune donnée bancaire ou de carte sur nos serveurs.</p>
-
-      <h2>Utilisation de tes données</h2>
-      <p>Tes données servent uniquement à faire fonctionner l'application : créer tes fiches, gérer ton abonnement et t'assister en cas de besoin. Nous ne vendons pas tes données et ne les partageons pas à des fins publicitaires.</p>
-
-      <h2>Durée de conservation</h2>
-      <p>Tes fiches (texte) restent sur ton appareil tant que tu ne les supprimes pas ou ne désinstalles pas l'application. Tes informations de compte et les images liées à tes fiches sont conservées le temps de la relation avec KINVOS GROUP SARL.</p>
-
-      <h2>Tes droits</h2>
-      <p>Tu peux à tout moment demander l'accès, la correction ou la suppression de tes données de compte en nous contactant via WhatsApp depuis l'onglet « Contact ».</p>
-
-      <p style="margin-top:18px; font-size:12px; color:var(--ink-soft);">Cette politique est fournie à titre informatif et ne remplace pas un avis juridique. Nous te recommandons de la faire valider par un professionnel du droit pour t'assurer de sa conformité avec la réglementation applicable.</p>
-    </div>
-  `;
-}
+function renderLegal(){ renderLegalDoc('legal'); }
+function renderPrivacy(){ renderLegalDoc('privacy'); }
+function renderTerms(){ renderLegalDoc('terms'); }
 
 /* Hauteur du bandeau fixe (bannière + bande défilante + onglets sur mobile ; bannière seule sur ordinateur) :
    la barre de la fiche (.fm-sticky) s'épingle juste en dessous. */
@@ -7415,6 +7363,7 @@ function render(){
   else if(state.view==='profile') renderProfile();
   else if(state.view==='legal') renderLegal();
   else if(state.view==='privacy') renderPrivacy();
+  else if(state.view==='terms') renderTerms();
   else if(state.view==='purchases') renderPurchases();
   else if(state.view==='dlHistory') renderDlHistory();
   else if(state.view==='matBatch') renderMatBatch();
@@ -14753,6 +14702,19 @@ function mkAuthCss(){
     #mkAuth .ma-spin{width:38px;height:38px;border:4px solid #DCE3F0;border-top-color:#0A72E0;border-radius:50%;margin:14px auto;animation:maspin 1s linear infinite}
     @keyframes maspin{to{transform:rotate(360deg)}}
     #mkAuth .ma-foot{max-width:440px;margin:14px auto 0;text-align:center;font-size:11px;color:#4C6180}
+    #mkAuth .ma-foot .ma-fl{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin-bottom:6px}
+    #mkAuth .ma-foot a,#mkAuth .ma-consent a{color:#0A72E0;font-weight:600;text-decoration:none;cursor:pointer}
+    #mkAuth .ma-consent{margin:12px 0 0;padding:10px 12px;border-radius:11px;background:#F2F8FF;font-size:11.5px;line-height:1.5;color:#4C6180;text-align:center}
+    #mkAuth .ma-doc{font-size:13.5px;line-height:1.65;color:#10263F}
+    #mkAuth .ma-doc h2{margin:18px 0 6px;font-size:15px;font-weight:700;color:#0B2A52}
+    #mkAuth .ma-doc p{margin:0 0 9px}
+    #mkAuth .ma-doc ul{margin:0 0 10px;padding-left:20px}
+    #mkAuth .ma-doc li{margin:0 0 5px}
+    #mkAuth .ma-doc a{color:#0A72E0}
+    #mkAuth .ma-doc .ld-date{font-size:11.5px;color:#6A7B93}
+    #mkAuth .ma-dtabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
+    #mkAuth .ma-dtabs button{flex:none;padding:8px 12px;font:600 12px 'Poppins',sans-serif;color:#4C6180;background:#EAF1FB;border:none;border-radius:999px;cursor:pointer}
+    #mkAuth .ma-dtabs button.on{color:#fff;background:#0A72E0}
   `;
   document.head.appendChild(st);
 }
@@ -14777,6 +14739,14 @@ function mkaGo(view){ mkA.poll++; mkA.view = view; mkA.step = 1; mkA.notice = ''
 function mkaBody(){
   const v = mkA.view, f = mkA.f;
   const tabs = (on) => `<div class="ma-tabs"><button type="button" class="${on === 'login' ? 'on' : ''}" onclick="mkaGo('login')">Se connecter</button><button type="button" class="${on === 'register' ? 'on' : ''}" onclick="mkaGo('register')">Créer un compte</button></div>`;
+  if(v === 'terms' || v === 'privacy' || v === 'legal'){
+    const L = (window.MK_LEGAL || {})[v] || { title:'', html:'' };
+    const dt = (k, t) => `<button type="button" class="${v === k ? 'on' : ''}" onclick="mkaLegal('${k}')">${t}</button>`;
+    return `<button type="button" class="ma-link soft" style="text-align:left;padding:2px 0 10px" onclick="mkaGo(mkA.back || 'login')">← Retour</button>
+      <div class="ma-dtabs">${dt('terms','Conditions d’utilisation')}${dt('privacy','Confidentialité')}${dt('legal','Mentions légales')}</div>
+      <h2>${L.title}</h2><div class="ma-doc">${L.html}</div>
+      <button type="button" class="ma-go" onclick="mkaGo(mkA.back || 'login')">J’ai compris</button>`;
+  }
   if(v === 'register'){
     return tabs('register') + `
       <h2>Créer un compte</h2>
@@ -14791,7 +14761,8 @@ function mkaBody(){
         ${mkaPwField('maPw2', 'pw2', 'Répéter le mot de passe', 'new-password', 'mkaRegister()')}
         <div id="maMsg" class="ma-msg"></div>
         <button type="button" class="ma-go green" id="maRegBtn" onclick="mkaRegister()">Valider</button>
-      </div>`;
+      </div>
+      ${mkaConsent('En créant ton compte')}`;
   }
   if(v === 'pay'){
     return `
@@ -14847,7 +14818,18 @@ function mkaBody(){
       <div id="maMsg" class="ma-msg"></div>
       <button type="button" class="ma-go" id="maLoginBtn" onclick="mkaLogin()">Se connecter</button>
       <button type="button" class="ma-link" onclick="mkaGo('forgot')">Mot de passe oublié ?</button>
-    </div>`;
+    </div>
+    ${mkaConsent('En te connectant')}`;
+}
+/* Acceptation des textes juridiques : phrase sous les formulaires, liens vers les trois textes */
+function mkaConsent(prefix){
+  return `<p class="ma-consent">${prefix}, tu acceptes nos <a onclick="mkaLegal('terms')">Conditions d’utilisation</a> et notre <a onclick="mkaLegal('privacy')">Politique de confidentialité</a>. Voir aussi les <a onclick="mkaLegal('legal')">Mentions légales</a>.</p>`;
+}
+function mkaLegal(kind){
+  if(mkA.view !== 'terms' && mkA.view !== 'privacy' && mkA.view !== 'legal') mkA.back = mkA.view;   // d'où on vient, pour le bouton Retour
+  mkA.poll++; mkA.view = kind; mkA.notice = '';
+  mkaPaint();
+  const el = document.getElementById('mkAuth'); if(el) el.scrollTop = 0;
 }
 function mkaPaint(){
   const el = document.getElementById('mkAuth'); if(!el) return;
@@ -14858,7 +14840,8 @@ function mkaPaint(){
       <p>Ton assistant d'enseignant</p>
     </div>
     <div class="ma-card">${mkaBody()}</div>
-    <div class="ma-foot">KINVOS GROUP SARL · © 2026</div>`;
+    <div class="fpb-inst-slot" style="max-width:440px;margin:0 auto">${(window.fpbInstall && fpbInstall.btnHtml()) || ''}</div>
+    <div class="ma-foot"><div class="ma-fl"><a onclick="mkaLegal('terms')">Conditions d’utilisation</a><a onclick="mkaLegal('privacy')">Confidentialité</a><a onclick="mkaLegal('legal')">Mentions légales</a></div>KINVOS GROUP SARL · © 2026</div>`;
   if(mkA.notice){ mkaMsg(mkA.notice, true); mkA.notice = ''; }
 }
 function renderMkAuth(){
