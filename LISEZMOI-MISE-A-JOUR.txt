@@ -1,3 +1,14 @@
+MISE A JOUR MR KINVOS (13/12/2026) - ANNULER LA TACHE OU LA REDACTION EN COURS
+  1) BOUTON ■ : pendant que Mr KINVOS ecrit une reponse ou redige une tache (fiche, PDF, epreuve, liste de classe…), le bouton d'envoi devient un carre rouge « Arreter ».
+     Un bouton « ✕ Annuler » apparait aussi a cote de « Mr KINVOS ecrit… ». Ecrire « annule » ou « stop » pendant ce temps arrete aussi (le texte tape autrement reste dans le champ : plus de message perdu).
+  2) REPONSE LIBRE (serveur d'aide) : la requete est coupee ; ce qui etait deja ecrit reste, avec la mention « Reponse arretee ». Un message garde hors connexion peut aussi etre arrete.
+  3) TACHE / REDACTION (fiches assistees, fiches manuelles, fiche d'integration, epreuves, PDF, liste de classe, cahier…) : Mr KINVOS s'arrete, plus aucun message ni PDF n'est envoye apres l'annulation,
+     et la fiche en cours de redaction n'est pas ajoutee. Les fiches DEJA redigees restent dans l'historique. « Quitter la tache » (bandeau orange) arrete aussi une redaction en cours.
+     Preparation d'un paiement : annulee avant l'ouverture du lien de paiement.
+  4) A SAVOIR : l'acces (« Fiches », « Mode Assiste », epreuve…) est decompte au DEBUT de la creation : si l'enseignant annule apres, l'acces n'est pas rendu. Mr KINVOS le lui dit dans son message d'annulation.
+     L'IA ou le PDF deja lances cote appareil finissent de tourner en arriere-plan, mais leur resultat est jete.
+  Fichiers : index.html, mr-kinvos-taches.js, service-worker.js (cache v62). Base de donnees : rien a lancer. A DEPLOYER : le site seulement (pas le Worker).
+
 MISE A JOUR MR KINVOS (13/12/2026) - REPONSES PLUS RAPIDES + TOUCHER IMMEDIAT
   1) MR KINVOS PLUS RAPIDE : questions courtes sur l'application (90 caracteres ou moins, sans mot de pedagogie) -> modele plus leger en premier (llama-4-scout), reponse limitee a 550 mots-jetons ;
      questions de pedagogie ou longues -> modele puissant en premier (comme avant). Base de connaissances envoyee a l'IA reduite (11000 -> 6500 caracteres) : le 1er mot arrive plus vite.

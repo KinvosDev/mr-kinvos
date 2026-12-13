@@ -655,6 +655,9 @@
   .hp-send{ border:none; background:var(--orange); color:#fff; width:42px; height:42px; border-radius:50%; cursor:pointer; flex:none; display:flex; align-items:center; justify-content:center; }
   .hp-send svg{ width:19px; height:19px; }
   .hp-send:disabled{ opacity:.5; }
+  .hp-send.stop{ background:#C0392B; }
+  .hp-send.stop svg{ width:16px; height:16px; }
+  .hp-typing .hp-cx{ margin-left:8px; border:1px solid #C0392B; background:#fff; color:#C0392B; border-radius:12px; padding:2px 9px; font:700 11px 'Inter',sans-serif; cursor:pointer; }
   .hp-av{ flex:none; width:34px; height:34px; border-radius:50%; overflow:hidden; display:block; box-shadow:0 2px 6px rgba(16,38,63,.25); background:#0A72E0; }
   .hp-av svg{ width:100%; height:100%; display:block; }
   .hp-av{ color:#fff; font:800 12px 'Poppins',sans-serif; align-items:center; justify-content:center; }
@@ -13700,7 +13703,7 @@ function fpbHelpAvatar(){
   return '<span class="hp-av" aria-hidden="true"><img src="mr-kinvos.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.replaceWith(document.createTextNode(\'MK\'))"></span>';
 }
 var fpbHelpHist = [];      // [{role:'user'|'bot', text, id?}]
-var fpbHelpBusy = false, fpbHelpStreaming = false;
+var fpbHelpBusy = false, fpbHelpStreaming = false, fpbHelpCtl = null;   // fpbHelpCtl : AbortController de la réponse en cours (bouton ■ « Arrêter »)
 /* Menu des tâches de Mr KINVOS : [libellé du bouton, phrase envoyée]. L'enseignant peut aussi écrire sa demande librement. */
 /* Menu de Mr KINVOS : « Fiches prêtes » n'apparaît que pour le compte propriétaire. */
 /* Menu des tâches, rangé par thème : [icône, libellé, phrase envoyée]. « Fiches prêtes » n'apparaît que pour le compte propriétaire. */
@@ -14061,12 +14064,13 @@ function fpbHelpExtraHtml(m, i){
   return h;
 }
 function fpbHelpRender(){
+  try{ fpbHelpBtnPaint(); }catch(e){}
   const box = document.getElementById('hpMsgs'); if(!box) return;
   const hello = (window.mkIsNewConv && window.mkIsNewConv())
     ? `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">${(() => { const n = fpbHelpFirstName(); return n ? 'Bonjour <b>' + escapeHtml(n) + '</b> ! ' : 'Bonjour ! '; })()}👋<br><b>Que puis-je faire pour toi aujourd'hui ?</b><br>Écris-moi directement ta demande ou touche une question ci-dessous.</div></div>`
     : `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">${(() => { const n = fpbHelpFirstName(); return n ? 'Bonjour <b>' + escapeHtml(n) + '</b> ! ' : 'Bonjour ! '; })()}Moi, c'est <b>${FPB_HELP_NAME}</b>, l'IA pédagogique des enseignants de la maternelle et du primaire du Bénin 👋<br>Pose-moi ta question de classe (leçon, notion, évaluation, exercices) ou sur l'application : je t'explique étape par étape et je t'ouvre directement le bon écran.<br>Je peux aussi <b>faire certaines tâches à ta place</b> (par exemple ta liste de classe en PDF) : je te demande les informations, je prépare le PDF et tu n'as plus qu'à le télécharger. Si un accès est épuisé ou absent de ton compte, je te le dis.<br><b>Alors, que puis-je faire pour toi aujourd'hui ?</b></div></div>`;
   box.innerHTML = hello + (fpbHelpHist.length ? '' : `<div class="hp-menu-t">Pose-moi n'importe quelle question :</div><div class="hp-chips">${FPB_HELP_CHIPS.map((q, i) => `<button type="button" class="hp-chip" onclick="fpbHelpAsk(FPB_HELP_CHIPS[${i}])">${escapeHtml(q)}</button>`).join('')}</div>`)
-    + fpbHelpMsgsHtml() + (fpbHelpBusy && !fpbHelpStreaming ? `<div class="hp-typing">${FPB_HELP_NAME} écrit…</div>` : '');
+    + fpbHelpMsgsHtml() + (fpbHelpBusy && !fpbHelpStreaming ? `<div class="hp-typing">${FPB_HELP_NAME} écrit…<button type="button" class="hp-cx" onclick="fpbHelpStop()">✕ Annuler</button></div>` : '');
   box.scrollTop = fpbHelpHist.length ? box.scrollHeight : 0;   // conversation vide : on montre le début (présentation + liste des tâches)
   try{ if(window.MKT && MKT.bar) MKT.bar(); }catch(e){}
 }
@@ -14086,7 +14090,7 @@ function fpbHelpOpen(){
     <div class="hp-form"><input type="file" id="hpFile" accept="image/*" hidden onchange="fpbHelpPick(this.files); this.value=''">
       <button type="button" class="hp-att" onclick="fpbHelpMenu()" aria-label="Menu des tâches" title="Menu">☰</button>
       <button type="button" class="hp-att" onclick="document.getElementById('hpFile').click()" aria-label="Joindre une photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg></button><textarea id="hpInput" rows="1" maxlength="30000" placeholder="Écris ici…" oninput="fpbHelpGrow()" onkeydown="if(event.key==='Enter' && (event.ctrlKey || event.metaKey)){ event.preventDefault(); fpbHelpSend(); }"></textarea>
-      <button type="button" class="hp-send" id="hpSend" onclick="fpbHelpSend()" aria-label="Envoyer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div>
+      <button type="button" class="hp-send" id="hpSend" onclick="fpbHelpSendBtn()" aria-label="Envoyer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div>
   </div>`;
   document.body.appendChild(o);
   const fab = document.getElementById('hpFab'); if(fab) fab.style.display = 'none';
@@ -14150,6 +14154,10 @@ function fpbHelpPick(files){
 }
 function fpbHelpSend(){
   const t = document.getElementById('hpInput'); if(!t) return;
+  if(fpbHelpBusy){   // Mr KINVOS est en train de répondre : « annule » / « stop » l'arrête ; sinon le texte reste dans le champ (rien n'est perdu)
+    if(/^\s*(annul|stop|arr[êe]t)/i.test(t.value)){ t.value = ''; fpbHelpGrow(); fpbHelpStop(); }
+    return;
+  }
   let q = t.value.trim();
   if(!fpbHelpPhoto && q.length < 2) return;
   if(fpbHelpPhoto && q.length < 2) q = 'Voici une photo, peux-tu m\'aider ?';
@@ -14157,6 +14165,28 @@ function fpbHelpSend(){
   const img = fpbHelpPhoto; fpbHelpPhoto = null; fpbHelpPhotoPaint();
   fpbHelpAsk(q, img);
 }
+/* ===== ARRÊTER / ANNULER (13/12/2026) =====
+   Pendant que Mr KINVOS écrit une réponse ou rédige une tâche (fiche, PDF…), le bouton d'envoi devient ■ « Arrêter » (et « ✕ Annuler » à côté de « écrit… »).
+   - réponse du serveur d'aide : la requête est coupée (AbortController) ; ce qui était déjà écrit reste, avec la mention « Réponse arrêtée » ;
+   - tâche ou rédaction de Mr KINVOS (mr-kinvos-taches.js) : MKT.cancelWork() — plus rien n'est envoyé, aucune fiche n'est ajoutée ensuite. */
+var FPB_SEND_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>';
+var FPB_STOP_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>';
+function fpbHelpBtnPaint(){
+  const b = document.getElementById('hpSend'); if(!b) return;
+  const mode = fpbHelpBusy ? 'stop' : 'send';
+  if(b.dataset.m === mode) return;
+  b.dataset.m = mode;
+  b.classList.toggle('stop', mode === 'stop');
+  b.setAttribute('aria-label', mode === 'stop' ? 'Arrêter' : 'Envoyer');
+  b.title = mode === 'stop' ? 'Arrêter' : 'Envoyer';
+  b.innerHTML = mode === 'stop' ? FPB_STOP_SVG : FPB_SEND_SVG;
+}
+function fpbHelpStop(){
+  if(fpbHelpCtl){ try{ fpbHelpCtl.abort(); }catch(e){} return; }              // réponse du serveur d'aide en cours
+  try{ if(window.MKT && MKT.cancelWork && MKT.cancelWork()) return; }catch(e){ console.error(e); }   // tâche / rédaction de Mr KINVOS en cours
+  if(fpbHelpBusy){ fpbHelpBusy = false; fpbHelpStreaming = false; fpbHelpRender(); }   // sécurité : jamais bloqué
+}
+function fpbHelpSendBtn(){ if(fpbHelpBusy){ fpbHelpStop(); return; } fpbHelpSend(); }
 /* ===== Mr KINVOS HORS CONNEXION (11/12/2026) =====
    Sans réseau, le message de l'enseignant est affiché et GARDÉ (file d'attente sur l'appareil, par compte) ; Mr KINVOS le dit tout de suite.
    Au retour du réseau (événement « online », ouverture du chat ou de l'application), les messages gardés partent dans l'ordre :
@@ -14183,15 +14213,18 @@ function fpbHelpNetPaint(){
 }
 /* Appel au serveur d'aide. net = true : échec réseau (le message peut être gardé). */
 async function fpbHelpServer(q, img, history, onChunk){
+  let acc = '';
+  const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  fpbHelpCtl = ctl;   // permet d'arrêter la réponse en cours (fpbHelpStop)
   try{
     const s = getSession() || {};
     const payload = { question: q.slice(0, 500), history, phone: s.phone || '', code: s.code || '', prenom: fpbHelpFirstName() || undefined, image: img || undefined };
     if(onChunk) payload.stream = true;   // réponse en flux : les mots s'affichent au fur et à mesure
-    const r = await fetch(`${PAYMENT_API_BASE}/api/support-chat`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(payload) });
+    const r = await fetch(`${PAYMENT_API_BASE}/api/support-chat`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(payload), signal: ctl ? ctl.signal : undefined });
     const ct = r.headers.get('content-type') || '';
     if(onChunk && r.ok && ct.indexOf('text/event-stream') >= 0 && r.body && r.body.getReader){
       const rd = r.body.getReader(), dec = new TextDecoder();
-      let buf = '', acc = '', fin = null;
+      let buf = '', fin = null;
       const eat = line => {
         if(line.indexOf('data:') !== 0) return;
         try{
@@ -14214,7 +14247,10 @@ async function fpbHelpServer(q, img, history, onChunk){
     const d = await r.json().catch(() => ({}));
     if(r.ok && d.ok && d.answer) return { ans: d.answer, id: d.id || '' };
     return { ans: (d && d.error && r.status === 400) ? d.error : "Je n'arrive pas à répondre pour le moment (souci du serveur). Réessaie dans un instant, ou écris à l'équipe : je lui prépare un message avec ton problème.\n[[go:whatsapp]]", id:'' };
-  }catch(e){ return { net:true }; }
+  }catch(e){
+    if(e && e.name === 'AbortError') return { aborted:true, partial: acc };   // arrêtée par l'enseignant : ce n'est pas une panne de réseau
+    return { net:true };
+  } finally { if(fpbHelpCtl === ctl) fpbHelpCtl = null; }
 }
 /* Garde un message de l'enseignant déjà affiché (ou l'affiche) pour l'envoyer au retour du réseau. */
 function fpbHelpQueueAdd(q, img, msg){
@@ -14246,6 +14282,7 @@ async function fpbHelpFlush(){
         const r = await fpbHelpServer(it.q, img, history);
         fpbHelpBusy = false;
         if(r.net) break;   // le réseau est retombé : on garde la suite
+        if(r.aborted){ delete fpbHelpQImg[it.k]; l = fpbHelpQGet().filter(x => x.k !== it.k); fpbHelpQSet(l); fpbHelpHist.push({ role:'bot', text:'⏹️ J’ai arrêté ce message gardé : je ne l’envoie pas.' }); fpbHelpSave(); fpbHelpRender(); continue; }
         const short = it.q.length > 60 ? it.q.slice(0, 57) + '…' : it.q;
         fpbHelpHist.push({ role:'bot', text: (l.length > 1 || sent ? '↪️ À propos de « ' + short + ' » :\n' : '') + r.ans, id: r.id });
       }
@@ -14329,8 +14366,7 @@ async function fpbHelpAsk(q, img){
   const history = fpbHelpHist.slice(-6).map(m => ({ role: m.role, text: m.text }));
   const msg = img ? { role:'user', text:q, img } : { role:'user', text:q };
   fpbHelpHist.push(msg);
-  fpbHelpBusy = true; fpbHelpRender();
-  const send = document.getElementById('hpSend'); if(send) send.disabled = true;
+  fpbHelpBusy = true; fpbHelpRender();   // le bouton d'envoi devient « ■ Arrêter » (fpbHelpBtnPaint)
   /* Réponse en flux : on crée la bulle de Mr KINVOS dès les premiers mots, puis on la remplit (rafraîchie au plus toutes les 90 ms). */
   let live = null, liveT = 0, liveShown = false;
   /* 1er affichage : rendu complet ; ensuite on ne remplace QUE la bulle en cours (beaucoup plus rapide, plus de saccades) */
@@ -14355,7 +14391,13 @@ async function fpbHelpAsk(q, img){
   if(liveT){ clearTimeout(liveT); liveT = 0; }
   fpbHelpStreaming = false;
   fpbHelpBusy = false;
-  const s2 = document.getElementById('hpSend'); if(s2) s2.disabled = false;
+  if(r.aborted){   // l'enseignant a arrêté la réponse : on garde ce qui était déjà écrit
+    if(live){ live.text = String(live.text || '').trim() + '\n\n⏹️ Réponse arrêtée.'; live.id = ''; }
+    else fpbHelpHist.push({ role:'bot', text:'⏹️ D’accord, j’ai arrêté. Dis-moi si tu as besoin d’autre chose.' });
+    fpbHelpSave(); fpbHelpRender();
+    try{ if(window.MKT && MKT.resume) MKT.resume(); }catch(e){}
+    return;
+  }
   if(r.net && !live){ fpbHelpQueueAdd(q, img, msg); return; }   // réseau coupé pendant l'envoi : message gardé
   if(live){ live.text = r.net ? live.text : r.ans; live.id = r.id || ''; }
   else fpbHelpHist.push({ role:'bot', text:r.ans, id:r.id });

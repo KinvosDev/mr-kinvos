@@ -183,11 +183,18 @@ async function consumeAccess(feat){
 /* Utilitaires de conversation                                          */
 /* ------------------------------------------------------------------ */
 var T = null;                      // tâche automatisée en cours { feat, i, phase }
+/* ===== Annuler la tâche ou la rédaction en cours (13/12/2026) =====
+   Bouton ■ du chat (ou « Quitter la tâche ») : EPOCH passe à +1 ; toute tâche lancée avant ne rend plus rien (plus de PDF, de message ni de fiche ajoutée).
+   CUR_EP : tant qu'il diffère d'EPOCH, say() se tait (filet de sécurité) ; il est remis à niveau à la prochaine action de l'enseignant. */
+var EPOCH = 0, CUR_EP = 0;
+function stale(ep){ return ep !== EPOCH; }
+function CancelErr(){ var e = new Error('cancelled'); e.mkCancelled = true; return e; }
 var PDFS = {};                     // id -> { blob, filename } (en mémoire seulement)
 /* Prénom de l'enseignant connecté, précédé d'une espace (« Voilà Gautier, … »), ou vide. */
 function hi(){ try{ var n = (typeof fpbHelpFirstName === 'function') ? fpbHelpFirstName() : ''; return n ? ' ' + n : ''; }catch(e){ return ''; } }
 /* Quand Mr KINVOS propose de créer un compte ou de renouveler ([[go:subscribe]]), il propose aussi de le faire lui-même. */
 function say(text, extra){
+  if(CUR_EP !== EPOCH) return;   // tâche annulée : une réponse tardive ne s'affiche pas
   var chips = [];
   if(/\[\[go:login\]\]/.test(text || '') && !logged() && !T && !(extra && extra.chips)) chips.push({ l:'🔑 Me connecter ici', a:'login' });
   if(/\[\[go:subscribe\]\]/.test(text || '') && !(extra && extra.chips) && !(T && T.feat === 'paiement')) chips.push({ l: logged() ? '💳 Renouveler / passer à Premium ici' : '👤 Créer mon compte ici', a:'pay:compte' });
@@ -234,6 +241,22 @@ function taskCtx(){
   return out;
 }
 function busy(on){ fpbHelpBusy = !!on; fpbHelpRender(); }
+var PAY_FEATS = ['paiement','regroup','papier','impression'];
+/* Arrête ce que Mr KINVOS est en train de faire (rédaction, PDF, chargement, préparation d'un paiement). Renvoie true si quelque chose a été arrêté. */
+function cancelWork(){
+  var working = !!(T && T.phase === 'work');
+  if(!working && !fpbHelpBusy) return false;
+  var feat = T && T.feat, nb = (T && T.done) ? T.done.length : 0;
+  var lab = (feat && AUTO[feat] && AUTO[feat].label) ? String(AUTO[feat].label).replace(/\*/g, '') : '';
+  EPOCH++; T = null; busy(false); syncInput();
+  var m = '⏹️ D’accord' + hi() + ', j’ai **arrêté** ' + (lab ? '« ' + lab + ' »' : 'ce que j’étais en train de faire') + '. Rien ne sera envoyé.';
+  if(nb) m += ' Les **' + nb + ' fiche' + (nb > 1 ? 's' : '') + '** déjà rédigée' + (nb > 1 ? 's' : '') + ' restent dans ton **historique des fiches**.';
+  if(feat && PAY_FEATS.indexOf(feat) >= 0) m += ' Aucun paiement n’a été lancé.';
+  else if(working) m += ' Un accès a peut-être déjà été décompté pour la création en cours.';
+  m += ' Dis-moi quand tu veux recommencer.';
+  fpbHelpPush('bot', m);
+  return true;
+}
 function isSecretStep(){ try{ if(!T || T.phase !== 'ask') return false; var st = AUTO[T.feat] && AUTO[T.feat].steps && AUTO[T.feat].steps[T.i]; return !!(st && st.secret); }catch(e){ return false; } }
 /* Bandeau « Tâche en cours » avec le bouton pour la quitter. */
 function taskBar(){
@@ -707,7 +730,8 @@ async function handleStepText(q, raw){
 /* Le NOM est celui du compte : il n'est jamais redemandé (askTeacherName est remplacé le temps de la tâche).                  */
 /* ------------------------------------------------------------------ */
 async function gate(featKey){   // décompte l'accès sur le serveur ; sinon notifie l'enseignant
-  var accs; try{ accs = await consumeAccess(featKey); }catch(e){ accs = { ok:true }; }
+  var accs, ep = EPOCH; try{ accs = await consumeAccess(featKey); }catch(e){ accs = { ok:true }; }
+  if(stale(ep)) throw CancelErr();
   if(accs.ok) return true;
   busy(false); T = null; syncInput();
   var a = { state: (accs.info && (accs.info.reason === 'not_in_tier' || accs.info.limit === 0)) ? 'none' : 'out', lim: accs.info && accs.info.limit || 0, perDay:false };
@@ -715,11 +739,12 @@ async function gate(featKey){   // décompte l'accès sur le serveur ; sinon not
 }
 /* Exécute fn() (fonction de l'outil habituel) en captant le PDF au lieu de le télécharger, et sans demander le nom. */
 async function capture(fn){
-  var got = null, prevCap = window.__fpbCapture, prevAsk = window.askTeacherName, nm = accountName();
+  var got = null, prevCap = window.__fpbCapture, prevAsk = window.askTeacherName, nm = accountName(), ep = EPOCH;
   window.__fpbCapture = function(blob, fname){ got = { blob: blob, filename: fname }; };
   window.askTeacherName = function(){ return Promise.resolve(nm); };
   try{ await fn(); }catch(e){ console.error(e); try{ dlProgressDone(); }catch(_){} }
   window.__fpbCapture = prevCap; window.askTeacherName = prevAsk;
+  if(stale(ep)) throw CancelErr();   // annulé pendant la création du PDF : on ne l'envoie pas
   return got;
 }
 /* capture() renforcé : les alert() de l'application sont lus (et affichés dans le chat au lieu d'une fenêtre), l'écran de l'application n'est pas modifié,
@@ -764,7 +789,7 @@ function pair(q){ var m = String(q || '').match(/\d+/g); return (m && m.length >
 async function runGeneric(){
   var A = AUTO[T.feat]; T.phase = 'work';
   try{ await A.run(); }
-  catch(e){ console.error(e); busy(false); if(T){ T.phase = 'recap'; say('Je n’ai pas réussi à créer le PDF. Réessaie dans un instant.', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] }); } }
+  catch(e){ if(e && e.mkCancelled) return; console.error(e); busy(false); if(T){ T.phase = 'recap'; say('Je n’ai pas réussi à créer le PDF. Réessaie dans un instant.', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] }); } }
 }
 function ranked(list, q, get){   // candidats dont le texte contient tous les mots de q
   var toks = norm(q).split(' ').filter(function(t){ return t.length > 1; });
@@ -1404,14 +1429,16 @@ AUTO.epreuve = {
     recapSay(lines, 'Si tout est bon, je rédige l’épreuve et son corrigé (cela peut prendre une minute). Chaque épreuve compte dans ta limite du jour.');
   },
   run: async function(){
-    var d = T.data, av = d.avance || { keys:[], notions:'' };
+    var d = T.data, av = d.avance || { keys:[], notions:'' }, ep = EPOCH;
     busy(true);
     if(!pdfLibsOk()){ busy(false); T.phase = 'recap'; say('Les outils de création du PDF n’ont pas pu se charger (réseau ?). Aucune épreuve n’a été décomptée : réessaie dans un instant.', retryChips()); return; }
     if(!d._done){   // 1. rédaction (le serveur décompte l'épreuve) ; si seul le PDF a échoué, on ne redécompte pas
       try{
         await EPH.auto({ classe:d.classe, type:d.type, keys:av.keys, notions:av.notions, mois:d.mois, ecole:d.ecole || '', circ:d.circ || '', annee:d.annee, texte:d.ttype });
+        if(stale(ep)) return;
         d._done = true;
       }catch(e){
+        if(stale(ep)) return;
         busy(false);
         var msg = clean(e && e.message) || 'Je n’ai pas réussi à rédiger l’épreuve. Réessaie dans un instant.';
         if(isLimitMsg(msg)){ T = null; syncInput(); say(msg + '\n[[go:access]]' + (tiersEnabled ? '\n[[go:subscribe]]' : '')); return; }
@@ -1490,7 +1517,7 @@ AUTO.integration = {
     recapSay(lines, 'Si tout est bon, je rédige la fiche d’intégration (cela peut prendre une minute) : elle sera décomptée de tes fiches.');
   },
   run: async function(){
-    var d = T.data, av = d.avance || { keys:[], notions:'' }, m = intMat(d.matiere);
+    var d = T.data, av = d.avance || { keys:[], notions:'' }, m = intMat(d.matiere), ep = EPOCH;
     busy(true);
     if(!pdfLibsOk()){ busy(false); T.phase = 'recap'; say('Les outils de création du PDF n’ont pas pu se charger (réseau ?). Aucun accès n’a été décompté : réessaie dans un instant.', retryChips()); return; }
     try{ if(!d._gated && typeof canCreateFiche === 'function' && !canCreateFiche()){ busy(false); T = null; syncInput(); say('Tu n’as plus de fiches disponibles pour le moment. Aucun accès n’a été décompté.\n[[go:access]]' + (tiersEnabled ? '\n[[go:subscribe]]' : '')); return; } }catch(e){}
@@ -1498,6 +1525,7 @@ AUTO.integration = {
     if(!d._gated){
       var okGate = true;
       try{ okGate = await fpbTierFicheGate('manual', true, true); }catch(e){ console.error(e); }
+      if(stale(ep)) return;
       if(!okGate){
         busy(false);
         var gi = (typeof fpbLastGateInfo !== 'undefined') ? fpbLastGateInfo : null;
@@ -1512,17 +1540,20 @@ AUTO.integration = {
     var f = null;
     try{
       f = await INTEG.auto({ key:d.matiere, classe:d.classe, keys:av.keys, notions:av.notions, lv:d.niveau || 0 });
+      if(stale(ep)) return;
       var nm0 = accountName(); if(nm0 && String(f.header.enseignant || '').trim().length < 2) f.header.enseignant = nm0;
       f.sortie = (d.sortie === 'Manuscrite') ? 'manuscrite' : 'dactylo';   // forme choisie auprès de Mr KINVOS
       f._withDate = true; f.updatedAt = Date.now(); saveFiches(fiches);
       try{ await recordFicheCreated(); }catch(e){}
     }catch(e){
+      if(stale(ep)) return;
       console.error(e); busy(false); T.phase = 'recap';
       say((clean(e && e.message) || 'Je n’ai pas réussi à rédiger la fiche.') + '\n\nTes accès sont déjà décomptés pour cette création : « Réessayer » ne les décomptera pas une seconde fois.', retryChips()); return;
     }
     /* 3. PDF envoyé dans la conversation. */
     var blob = null;
     try{ blob = await buildFichesMergedPdf([f.id]); }catch(e){ console.error(e); }
+    if(stale(ep)) return;
     busy(false);
     try{ await tierRefreshStatus(); }catch(e){}
     var left = '';
@@ -1539,6 +1570,7 @@ AUTO.integration = {
 /* Génération : accès (et paiement éventuel du cahier) vérifiés AVANT de décompter. */
 async function generateFiche(){
   if(T && T.data && T.data.mode === 'manual') return generateFicheManuelle();
+  var ep = EPOCH;   // annulation : voir cancelWork()
   var d = T.data, key = d.matiere, classe = d.classe, label = subjectLabel(key);
   var titres = (d.titres && d.titres.length > 1) ? d.titres.slice(0, MAX_FICHES) : [d.titre];
   var multi = titres.length > 1;
@@ -1592,11 +1624,13 @@ async function generateFiche(){
   T.phase = 'work'; busy(true);
   var aiFailedAny = false, stopMsg = '';
   for(var n = T.done.length; n < titres.length; n++){
+    if(stale(ep)) return;
     var titre = titres[n], tag = multi ? ' (fiche ' + (n + 1) + '/' + titres.length + ')' : '';
     if(multi) say('✍️ Je rédige la fiche ' + (n + 1) + ' sur ' + titres.length + ' : « ' + titre + ' »…');
     /* 1. Accès : « Fiches » + « Mode Assisté », vérifiés puis décomptés comme à la création habituelle (un par fiche). */
     var okGate = true;
     try{ okGate = await fpbTierFicheGate('assisted', false, true); }catch(e){ console.error(e); }
+    if(stale(ep)) return;
     if(!okGate){
       busy(false);
       var gi = (typeof fpbLastGateInfo !== 'undefined') ? fpbLastGateInfo : null;
@@ -1645,12 +1679,14 @@ async function generateFiche(){
       putTexte();
       await applyAiGeneratedFields(f);
       if(aiFieldStatus[f.id] === 'error') await applyAiGeneratedFields(f, { onlyMissing:true });   // un second essai pour les champs manquants
+      if(stale(ep)) return;   // annulé pendant la rédaction : cette fiche n'est pas ajoutée
       aiFailed = aiFieldStatus[f.id] === 'error';
       putTexte();
       f.updatedAt = Date.now();
       fiches.push(f); saveFiches(fiches);
       try{ await recordFicheCreated(); }catch(e){}
     }catch(e){
+      if(stale(ep)) return;
       console.error(e);
       busy(false); T.phase = 'recap';
       if(!T.done.length){
@@ -1664,9 +1700,11 @@ async function generateFiche(){
     T.done.push({ id: f.id, titre: titre, aiFailed: aiFailed });
   }
   /* 3. PDF envoyé dans la conversation (un seul PDF, les fiches à la suite). */
+  if(stale(ep)) return;
   var doneList = T.done.slice();
   var blob = null;
   try{ blob = await buildFichesMergedPdf(doneList.map(function(x){ return x.id; })); }catch(e){ console.error(e); }
+  if(stale(ep)) return;
   busy(false);
   try{ await tierRefreshStatus(); }catch(e){}
   var left = '';
@@ -1691,6 +1729,7 @@ async function generateFiche(){
 /* Fiche en MODE MANUEL : même création que l'écran « Nouvelle fiche » en Mode Manuel (fiche vierge, en-tête rempli, aucune rédaction automatique).
    1 accès « Fiches » par fiche (pas d'accès « Mode Assisté »). La fiche est enregistrée dans l'historique et s'ouvre dans l'éditeur. */
 async function generateFicheManuelle(){
+  var ep = EPOCH;   // annulation : voir cancelWork()
   var d = T.data, key = d.matiere, classe = d.classe, label = subjectLabel(key);
   var titres = (d.titres && d.titres.length > 1) ? d.titres.slice(0, MAX_FICHES) : [d.titre];
   var multi = titres.length > 1;
@@ -1712,9 +1751,11 @@ async function generateFicheManuelle(){
   T.phase = 'work'; busy(true);
   var stopMsg = '';
   for(var n = T.done.length; n < titres.length; n++){
+    if(stale(ep)) return;
     var titre = titres[n];
     var okGate = true;
     try{ okGate = await fpbTierFicheGate('manual', false, true); }catch(e){ console.error(e); }
+    if(stale(ep)) return;
     if(!okGate){
       busy(false);
       var gi = (typeof fpbLastGateInfo !== 'undefined') ? fpbLastGateInfo : null;
@@ -1744,12 +1785,14 @@ async function generateFicheManuelle(){
       fiches.push(f); saveFiches(fiches);
       try{ await recordFicheCreated(); }catch(e){}
     }catch(e){
+      if(stale(ep)) return;
       console.error(e); busy(false); T.phase = 'recap';
       say(T.done.length ? 'J’ai créé **' + T.done.length + ' fiche' + (T.done.length > 1 ? 's' : '') + ' sur ' + titres.length + '** et je n’ai pas réussi la suivante (« ' + titre + ' »). Touche **Réessayer** : je reprends à cette fiche, sans redécompter les précédentes.' : 'Je n’ai pas réussi à créer la fiche. Ton accès a peut-être déjà été décompté : réessaie, ou crée-la depuis l’écran « Nouvelle fiche ».', retry);
       return;
     }
     T.done.push({ id: f.id, titre: titre });
   }
+  if(stale(ep)) return;
   var done = T.done.slice(), left = '';
   busy(false);
   try{ await tierRefreshStatus(); }catch(e){}
@@ -1767,7 +1810,9 @@ async function generateFicheManuelle(){
 async function generate(){
   var noName = OWNER_NONAME && isOwnerNow(), prev = null;
   if(noName){ try{ prev = adminDownloadName; adminDownloadName = ''; window.__fpbOwnerNoName = true; }catch(e){} }
+  CUR_EP = EPOCH;
   try{ return await generateCore(); }
+  catch(e){ if(e && e.mkCancelled) return; throw e; }
   finally{ if(noName){ try{ adminDownloadName = prev; window.__fpbOwnerNoName = false; }catch(e){} } }
 }
 async function generateCore(){
@@ -1798,8 +1843,9 @@ async function generateCore(){
   }
   var featKey = feat;   // fonctionnalité décomptée : listeAlpha ou expression
   T.phase = 'work'; busy(true);
-  var accs;
+  var accs, ep = EPOCH;
   try{ accs = await consumeAccess(featKey); }catch(e){ accs = { ok:true }; }
+  if(stale(ep)) return;
   if(!accs.ok){
     busy(false); T = null; syncInput();
     var a = { state: (accs.info && (accs.info.reason === 'not_in_tier' || accs.info.limit === 0)) ? 'none' : 'out', lim: accs.info && accs.info.limit || 0, perDay:false };
@@ -1809,6 +1855,7 @@ async function generateCore(){
   window.__fpbCapture = function(blob, fname){ got = { blob: blob, filename: fname }; };
   try{ await (feat === 'expression' ? window.EE.pdf() : window.LC.pdf()); }catch(e){ console.error(e); }
   window.__fpbCapture = prevCap;
+  if(stale(ep)) return;
   busy(false);
   if(!got){
     T.phase = 'recap';
@@ -2071,11 +2118,13 @@ AUTO.paiement = {
 };
 /* ---------------- Lancement d'un paiement depuis le chat ---------------- */
 async function cpLaunch(msg, fn){
-  var handled = false;
+  var handled = false, ep = EPOCH;
   say(msg); busy(true);
-  window.__fpbChatPay = function(kind, txId, url, ctx){ handled = true; window.__fpbChatPay = null; cpStart(kind, txId, url, ctx); return true; };
+  window.__fpbChatPay = function(kind, txId, url, ctx){ if(stale(ep)){ window.__fpbChatPay = null; return true; } handled = true; window.__fpbChatPay = null; cpStart(kind, txId, url, ctx); return true; };
   try{ await fn(); }catch(e){ console.error(e); }
-  window.__fpbChatPay = null; busy(false);
+  window.__fpbChatPay = null;
+  if(stale(ep)) return;
+  busy(false);
   if(handled){ T = null; syncInput(); return; }
   if(T){ T.phase = 'recap'; say('Le paiement n’a pas démarré. Veux-tu réessayer ?', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] }); }
 }
@@ -2994,10 +3043,11 @@ function featByKey(k){ return FEATS.filter(function(f){ return f.key === k; })[0
 
 function detectAndRun(q){ var f = detectFeature(q); if(f) runFeature(f, null, q); }
 function runAction(a){
+  CUR_EP = EPOCH;
   if(a.indexOf('pr-') === 0){ pedaAction(a); return; }
   if(a === 'ho-note'){ try{ fpbHelpHoNote = true; }catch(e){} say('D’accord, écris ce que tu veux ajouter pour l’équipe (une ou deux phrases suffisent) :'); return; }
   if(NET_ACTS.test(a) && offlineBlock(a)) return;
-  if(a === 'cancel'){ T = null; syncInput(); say('D’accord, j’arrête là. Dis-moi si tu as besoin d’autre chose.'); return; }
+  if(a === 'cancel'){ if(T && T.phase === 'work'){ cancelWork(); return; } T = null; syncInput(); say('D’accord, j’arrête là. Dis-moi si tu as besoin d’autre chose.'); return; }
   if(a === 'prof-again'){ startProfil(''); return; }
   if(a === 'again-fiche-m'){ runFeature(featByKey('fiches'), null, 'fiche en mode manuel'); return; }
   if(a.indexOf('fm-open:') === 0){ var fmid = a.slice(8); try{ fpbHelpClose(true); fpbLayerDone('help', function(){ openFiche(fmid); }); }catch(e){ try{ openFiche(fmid); }catch(_){} } return; }
@@ -3522,6 +3572,7 @@ window.MKT = {
   payBoot: function(retId){ setTimeout(function(){ cpResume(retId); }, 1200); },
   /* Renvoie true quand Mr KINVOS a traité le message lui-même (sinon, la question part au serveur d'aide). */
   tryHandle: async function(rawQ){
+    CUR_EP = EPOCH;
     var raw = String(rawQ == null ? '' : rawQ), q = clean(raw);
     var rawStep = !!(T && T.phase === 'ask' && curStep().raw);   // message ou adresse : texte libre, jamais pris pour une autre demande
     if(!online() && !T && isForgot(q)) return false;
@@ -3621,6 +3672,7 @@ window.MKT = {
     else if(T.phase === 'recap'){ recap(); }
   },
   chip: function(c){
+    CUR_EP = EPOCH;
     user(c.l);
     if(c.a) runAction(c.a);
     else if(T) handleStepText(clean(c.v));
@@ -3637,8 +3689,11 @@ window.MKT = {
   signSubmit: signSubmit,
   bar: taskBar,
   menu: function(q){ T = null; syncInput(); fpbHelpAsk(q); },
-  quit: function(){ if(!T) return; busy(false); runAction('cancel'); },
-  sync: syncInput,   // rouvre la fenêtre d'aide : remet le masque sur le champ si on est à l'étape du code
+  /* « Quitter la tâche » et bouton ■ du chat : arrêtent aussi une rédaction ou un PDF en cours (cancelWork). */
+  quit: function(){ if(cancelWork()) return; if(!T) return; busy(false); runAction('cancel'); },
+  cancelWork: cancelWork,
+  working: function(){ return !!(T && T.phase === 'work'); },
+  sync: function(){ CUR_EP = EPOCH; syncInput(); },   // rouvre la fenêtre d'aide : remet le masque sur le champ si on est à l'étape du code
   hasPdf: function(id){ return !!PDFS[id]; },
   download: function(id){ var p = PDFS[id]; if(p) downloadPdfBlob(p.blob, p.filename); }   // sans journal : l'historique a déjà été mis à jour à l'envoi
 };
