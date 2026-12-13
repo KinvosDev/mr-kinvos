@@ -259,7 +259,7 @@ async function handlePost(context, rt) {
           return { id: c.other, name: displayName(c), ago: vis(agoOf(c.seen), c.hid), latest: last ? last.id : 0, last: last ? { text: previewOf(last), ts: last.ts, mine: last.phone === phone } : null, unread: Math.min(un ? un.n : 0, 99) };
         }));
       })();
-      const membersJob = db.prepare('SELECT COUNT(*) AS n FROM mk_members').first().catch(() => null);
+      const membersJob = db.prepare('SELECT COUNT(*) AS n FROM mk_members WHERE phone NOT IN (SELECT phone FROM mk_mutes WHERE until = 0)').first().catch(() => null);
       const officialJob = (async () => { const off = await ensureOfficial(db); return { off, offCtx: await groupCtx(db, off, phone, isOwner) }; })();
       const groupsJob = (async () => {
         const grows = (await db.prepare("SELECT g.* FROM mk_gmembers gm JOIN mk_groups g ON g.id = gm.gid WHERE gm.phone = ? AND gm.st = 'in' AND g.official = 0 ORDER BY g.created DESC LIMIT 100").bind(phone).all()).results || [];
@@ -423,7 +423,12 @@ async function handlePost(context, rt) {
       const blkP = isGrp ? blockedBy(db, phone) : Promise.resolve(new Set());
       const [rows0, delRows, pr0, polls, typing, presRows, rxRes, peerOut, editRes, blk] = await Promise.all([rowsP, delP, pinP, pollsP, typingP, presP, rxP, peerP, editP, blkP]);
       const rows = blk.size ? rows0.filter(r => !blk.has(r.phone)) : rows0;   // messages des comptes que j'ai bloqués : masqués
-      const uids = await uidsFor(db, rows.filter(r => r.role === 'user' && r.phone !== phone).map(r => r.phone));
+      // trois lectures indépendantes : lancées ensemble (avant : l'une après l'autre)
+      const [uids, pinUids, memCnt] = await Promise.all([
+        uidsFor(db, rows.filter(r => r.role === 'user' && r.phone !== phone).map(r => r.phone)),
+        (!light && pr0) ? uidsFor(db, [pr0.phone]) : Promise.resolve(null),
+        (!light && gctx) ? memberCount(db, gctx.g) : Promise.resolve(0)
+      ]);
       let pres = null;
       if (presRows) { pres = {}; for (const r of (presRows.results || [])) pres[r.id] = agoOf(r.ts, now); }
       const out = { ok: true, light, peer: peerOut, typing, messages: rows.map(r => outFor(r, phone, uids)), deleted: delRows, edits: ((editRes && editRes.results) || []).map(e => ({ id: e.id, text: e.text, edited: e.edited })) };
@@ -431,8 +436,8 @@ async function handlePost(context, rt) {
         const reacts = {};
         for (const r of ((rxRes && rxRes.results) || [])) { const o = reacts[r.id] || (reacts[r.id] = { c: {}, mine: '' }); o.c[r.e] = (o.c[r.e] || 0) + 1; if (r.p === phone) o.mine = r.e; }
         out.reacts = reacts; out.pres = pres; out.polls = polls;
-        out.pinned = pr0 ? outFor(pr0, phone, await uidsFor(db, [pr0.phone])) : null;
-        out.gperm = gctx ? { can: gctx.can, admin: gctx.admin, owner: gctx.owner, name: gctx.g.name, photo: gctx.g.photo || '', members: await memberCount(db, gctx.g) } : null;
+        out.pinned = pr0 ? outFor(pr0, phone, pinUids || {}) : null;
+        out.gperm = gctx ? { can: gctx.can, admin: gctx.admin, owner: gctx.owner, name: gctx.g.name, photo: gctx.g.photo || '', members: memCnt } : null;
       }
       return json(out);
     }

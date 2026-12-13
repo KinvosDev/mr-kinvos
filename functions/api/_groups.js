@@ -74,7 +74,7 @@ export const roomOfGroup = g => g.official ? 'group' : groupRoom(g.id);
 
 export async function memberCount(db, g) {
   const r = g.official
-    ? await db.prepare('SELECT COUNT(*) AS n FROM mk_members').first()
+    ? await db.prepare('SELECT COUNT(*) AS n FROM mk_members WHERE phone NOT IN (SELECT phone FROM mk_mutes WHERE until = 0)').first()
     : await db.prepare("SELECT COUNT(*) AS n FROM mk_gmembers WHERE gid = ? AND st = 'in'").bind(g.id).first();
   return r ? r.n : 0;
 }
@@ -126,7 +126,7 @@ export async function sysMsg(db, g, text) {
 /* Liste des membres : { name, me, id, ago, role: 'owner' | 'admin' | 'member', rights } */
 export async function listMembers(db, g, myPhone, ownerPhone, visFn, agoOf) {
   const rows = g.official
-    ? ((await db.prepare("SELECT m.phone AS phone, u.prenom AS prenom, u.nom AS nom, u.mk_id AS mk_id, p.ts AS seen, COALESCE(p.hidden,0) AS hid, gm.role AS role, gm.rights AS rights FROM mk_members m LEFT JOIN users u ON u.phone = m.phone LEFT JOIN mk_presence p ON p.phone = m.phone LEFT JOIN mk_gmembers gm ON gm.gid = ? AND gm.phone = m.phone ORDER BY m.ts ASC LIMIT 600").bind(g.id).all()).results || [])
+    ? ((await db.prepare("SELECT m.phone AS phone, u.prenom AS prenom, u.nom AS nom, u.mk_id AS mk_id, p.ts AS seen, COALESCE(p.hidden,0) AS hid, gm.role AS role, gm.rights AS rights FROM mk_members m LEFT JOIN users u ON u.phone = m.phone LEFT JOIN mk_presence p ON p.phone = m.phone LEFT JOIN mk_gmembers gm ON gm.gid = ? AND gm.phone = m.phone WHERE m.phone NOT IN (SELECT phone FROM mk_mutes WHERE until = 0) ORDER BY m.ts ASC LIMIT 600").bind(g.id).all()).results || [])
     : ((await db.prepare("SELECT gm.phone AS phone, u.prenom AS prenom, u.nom AS nom, u.mk_id AS mk_id, p.ts AS seen, COALESCE(p.hidden,0) AS hid, gm.role AS role, gm.rights AS rights FROM mk_gmembers gm LEFT JOIN users u ON u.phone = gm.phone LEFT JOIN mk_presence p ON p.phone = gm.phone WHERE gm.gid = ? AND gm.st = 'in' ORDER BY gm.ts ASC LIMIT 600").bind(g.id).all()).results || []);
   const nowTs = Date.now(), out = [];
   for (const r of rows) {

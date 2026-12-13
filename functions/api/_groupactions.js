@@ -100,6 +100,11 @@ export async function handleGroupAction(a) {
     const members = await listMembers(db, g, phone, ownerPhone, vis, agoOf);
     const out = { ok: true, members, total: members.length, me: { admin: c.admin, owner: c.owner, can: c.can } };
     if (c.can.approve) out.pending = await pendingList(db, g);
+    if (g.official && isOwner) {   // comptes retirés du groupe officiel (suspension sans limite) : l'administrateur peut les rétablir
+      const rm = (await db.prepare('SELECT u.prenom AS prenom, u.nom AS nom, u.mk_id AS mk_id, u.phone AS phone FROM mk_mutes x JOIN users u ON u.phone = x.phone WHERE x.until = 0 ORDER BY x.ts DESC LIMIT 100').all()).results || [];
+      out.removed = [];
+      for (const r of rm) out.removed.push({ name: displayName(r), id: r.mk_id || await ensureUid(db, r.phone) });
+    }
     return json(out);
   }
 
@@ -154,8 +159,24 @@ export async function handleGroupAction(a) {
     return json({ ok: true, added: added.length, skipped: skipped.length });
   }
 
+  /* Groupe officiel : tout compte actif y est inscrit d'office, donc « retirer » = suspendre l'accès sans limite (même mécanisme que la suspension du tableau de bord). */
+  if (action === 'g-remove' && g.official) {
+    if (!isOwner) return fail('Seul l’administrateur peut retirer quelqu’un du groupe officiel.', 403);
+    const u = await userByUid(db, body.uid);
+    if (!u) return fail('Enseignant introuvable.', 404);
+    if (u.phone === ownerPhone) return fail('On ne peut pas retirer l’administrateur.', 403);
+    await db.prepare('INSERT INTO mk_mutes (phone, ts, until) VALUES (?,?,0) ON CONFLICT(phone) DO UPDATE SET ts = excluded.ts, until = 0').bind(u.phone, Date.now()).run();
+    await sysMsg(db, g, 'L’administrateur a retiré ' + displayName(u) + ' du groupe.');
+    return json({ ok: true });
+  }
+  if (action === 'g-restore') {
+    if (!g.official || !isOwner) return fail('Réservé à l’administrateur.', 403);
+    const u = await userByUid(db, body.uid);
+    if (!u) return fail('Enseignant introuvable.', 404);
+    await db.prepare('DELETE FROM mk_mutes WHERE phone = ?').bind(u.phone).run();
+    return json({ ok: true });
+  }
   if (action === 'g-remove') {
-    if (g.official) return fail('On ne retire personne du groupe officiel.');
     if (!c.can.remove) return fail('Tu n’as pas le droit de retirer des membres.', 403);
     const u = await userByUid(db, body.uid);
     if (!u) return fail('Enseignant introuvable.', 404);
