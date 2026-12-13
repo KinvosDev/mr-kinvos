@@ -1,5 +1,5 @@
 import { getProfileRow, imageUrl } from './_profile.js';
-import { normalizePhone, json, getUser, isAmbassadorUser, getTierLimits, getTierLimitsByDays, tierLimitsMapFor, tierDaysOfUser, tierOfUser, TIER_LABELS } from './_shared.js';
+import { normalizePhone, json, getUser, isAmbassadorUser, getTierLimits, getTierLimitsByDays, tierLimitsMapFor, tierDaysOfUser, tierOfUser, TIER_LABELS, isMkAccessUser, MK_ACCESS_PLAN_LABEL } from './_shared.js';
 
 /* ---------- Compte administrateur codé en dur (abonnement illimité, sans date sur les fiches) ---------- */
 export const OWNER_PHONE_HARDCODED = '0166661846';
@@ -71,7 +71,7 @@ export async function onRequestPost(context) {
         // illimités) mais nom figé, fiche verrouillée après PDF, et validité 1 an renouvelable.
         // Niveau de compte (gratuit | base | standard | premium) et nombre d'accès réglés par l'admin pour ce niveau.
         tier,
-        tierLabel: TIER_LABELS[tier],
+        tierLabel: (tier === 'gratuit' && isMkAccessUser(record)) ? MK_ACCESS_PLAN_LABEL : TIER_LABELS[tier],
         tierDays: ambassador ? null : tierDaysOfUser(record),
         tierLimits: tierLimitsMapFor(allLimits, record, byDays),
         ...(ambassador ? { unlimited: true, ambassador: true } : {})

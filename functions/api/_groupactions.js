@@ -1,15 +1,21 @@
 /* Mr KINVOS — actions « g-… » de /api/chat-room : gestion des groupes (création, infos, membres, rôles, droits, invitations).
    Appelé par chat-room.js après l'authentification : renvoie une Response, ou null si l'action n'est pas une action de groupe. */
 import { json } from './_shared.js';
-import { checkMedia, cleanText, agoOf, previewOf, getBlock } from './_chatroom.js';
+import { checkMedia, cleanText, agoOf, previewOf, getBlock, blockMessage } from './_chatroom.js';
 import {
   R, R_ALL, GROUP_MAX, ensureOfficial, loadGroup, groupCtx, groupCard, settingsOut, cleanName, cleanDescr, newToken, sysMsg,
-  listMembers, pendingList, addMember, deleteGroup, memberCount, groupRoom, roomOfGroup, userByUid, displayName
+  listMembers, pendingList, addMember, deleteGroup, memberCount, groupRoom, roomOfGroup, userByUid, displayName, ensureOwnerInGroups
 } from './_groups.js';
 import { ensureUid } from './_chatroom.js';
 
 const SETTING_VALUES = { s_send: ['all', 'admins'], s_media: ['all', 'admins'], s_poll: ['all', 'admins'], s_add: ['all', 'admins'] };
 const nameOf = (isOwner, user) => isOwner ? 'L’administrateur' : displayName(user);
+const MAX_MINUTES = 525600;   // 1 an
+const cleanMinutes = v => Math.max(0, Math.min(MAX_MINUTES, Math.round(Number(v) || 0)));   // 0 = sans limite
+function untilText(until) {
+  const d = new Date(until + 3600000), p = n => String(n).padStart(2, '0');   // heure du Bénin (UTC+1)
+  return p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + ' à ' + p(d.getUTCHours()) + 'h' + p(d.getUTCMinutes());
+}
 
 export async function handleGroupAction(a) {
   const { db, body, phone, user, isOwner, ownerPhone, myUid, vis } = a;
@@ -30,6 +36,7 @@ export async function handleGroupAction(a) {
       .bind(name, cleanDescr(body.descr), photo, vs, body.approval ? 1 : 0, now, phone).run();
     const gid = r.meta && r.meta.last_row_id;
     await db.prepare("INSERT INTO mk_gmembers (gid, phone, st, role, rights, ts) VALUES (?,?, 'in','admin',?,?)").bind(gid, phone, R_ALL, now).run();
+    await ensureOwnerInGroups(db, phone);   // l'administrateur est dans tous les groupes
     const g = await loadGroup(db, gid);
     await sysMsg(db, g, 'Groupe « ' + g.name + ' » créé par l’administrateur.');
     return json({ ok: true, group: groupCard(g, 1) });
@@ -94,17 +101,37 @@ export async function handleGroupAction(a) {
   }
 
   /* Tout ce qui suit demande d'être dans le groupe (ou propriétaire) */
-  if (!c.access) return fail('Tu n’es pas dans ce groupe.', 403);
+  if (!c.access) return fail(c.blocked ? blockMessage(c.blockedUntil) : 'Tu n’es pas dans ce groupe.', 403);
+
+  /* ----- Suspendre / rétablir un groupe (administrateur seulement) : lecture seule pour les membres, durée au choix ----- */
+  if (action === 'g-suspend') {
+    if (!isOwner) return fail('Seul l’administrateur peut suspendre un groupe.', 403);
+    if (body.on) {
+      const mins = cleanMinutes(body.minutes), now = Date.now(), until = mins > 0 ? now + mins * 60000 : 0;
+      await db.prepare('UPDATE mk_groups SET susp_ts = ?, susp_until = ? WHERE id = ?').bind(now, until, g.id).run();
+      await sysMsg(db, g, until ? 'Groupe suspendu par l’administrateur jusqu’au ' + untilText(until) + ' : lecture seule.' : 'Groupe suspendu par l’administrateur : lecture seule.');
+    } else {
+      await db.prepare('UPDATE mk_groups SET susp_ts = 0, susp_until = 0 WHERE id = ?').bind(g.id).run();
+      await sysMsg(db, g, 'Le groupe n’est plus suspendu : tout le monde peut écrire.');
+    }
+    const g2 = await loadGroup(db, g.id);
+    return json({ ok: true, group: groupCard(g2, await memberCount(db, g2)) });
+  }
 
   if (action === 'g-members') {
     const members = await listMembers(db, g, phone, ownerPhone, vis, agoOf);
     const out = { ok: true, members, total: members.length, me: { admin: c.admin, owner: c.owner, can: c.can } };
     if (c.can.approve) out.pending = await pendingList(db, g);
-    if (g.official && isOwner) {   // comptes retirés du groupe officiel (suspension sans limite) : l'administrateur peut les rétablir
-      const rm = (await db.prepare('SELECT u.prenom AS prenom, u.nom AS nom, u.mk_id AS mk_id, u.phone AS phone FROM mk_mutes x JOIN users u ON u.phone = x.phone WHERE x.until = 0 ORDER BY x.ts DESC LIMIT 100').all()).results || [];
+    if (g.official && isOwner) {   // comptes retirés ou bloqués (sans limite ou pour une durée) : l'administrateur peut les rétablir
+      const rm = (await db.prepare('SELECT u.prenom AS prenom, u.nom AS nom, u.mk_id AS mk_id, u.phone AS phone, x.until AS until FROM mk_mutes x JOIN users u ON u.phone = x.phone WHERE x.until = 0 OR x.until > ? ORDER BY x.ts DESC LIMIT 100').bind(Date.now()).all()).results || [];
       out.removed = [];
-      for (const r of rm) out.removed.push({ name: displayName(r), id: r.mk_id || await ensureUid(db, r.phone) });
+      for (const r of rm) out.removed.push({ name: displayName(r), id: r.mk_id || await ensureUid(db, r.phone), until: Number(r.until) || 0 });
+    } else if (!g.official && c.can.remove) {
+      const rm = (await db.prepare("SELECT u.prenom AS prenom, u.nom AS nom, u.mk_id AS mk_id, u.phone AS phone, gm.blk AS until FROM mk_gmembers gm JOIN users u ON u.phone = gm.phone WHERE gm.gid = ? AND gm.st = 'in' AND gm.blk > ? ORDER BY gm.ts DESC LIMIT 100").bind(g.id, Date.now()).all()).results || [];
+      out.removed = [];
+      for (const r of rm) out.removed.push({ name: displayName(r), id: r.mk_id || await ensureUid(db, r.phone), until: Number(r.until) || 0 });
     }
+    out.suspended = c.suspended ? (c.suspUntil || -1) : 0;
     return json(out);
   }
 
@@ -165,15 +192,21 @@ export async function handleGroupAction(a) {
     const u = await userByUid(db, body.uid);
     if (!u) return fail('Enseignant introuvable.', 404);
     if (u.phone === ownerPhone) return fail('On ne peut pas retirer l’administrateur.', 403);
-    await db.prepare('INSERT INTO mk_mutes (phone, ts, until) VALUES (?,?,0) ON CONFLICT(phone) DO UPDATE SET ts = excluded.ts, until = 0').bind(u.phone, Date.now()).run();
-    await sysMsg(db, g, 'L’administrateur a retiré ' + displayName(u) + ' du groupe.');
-    return json({ ok: true });
+    const mins = cleanMinutes(body.minutes), nowR = Date.now(), untilR = mins > 0 ? nowR + mins * 60000 : 0;   // minutes absentes ou 0 : sans limite
+    await db.prepare('INSERT INTO mk_mutes (phone, ts, until) VALUES (?,?,?) ON CONFLICT(phone) DO UPDATE SET ts = excluded.ts, until = excluded.until').bind(u.phone, nowR, untilR).run();
+    await sysMsg(db, g, untilR ? 'L’administrateur a bloqué ' + displayName(u) + ' dans le groupe jusqu’au ' + untilText(untilR) + '.' : 'L’administrateur a retiré ' + displayName(u) + ' du groupe.');
+    return json({ ok: true, until: untilR });
   }
   if (action === 'g-restore') {
-    if (!g.official || !isOwner) return fail('Réservé à l’administrateur.', 403);
     const u = await userByUid(db, body.uid);
     if (!u) return fail('Enseignant introuvable.', 404);
-    await db.prepare('DELETE FROM mk_mutes WHERE phone = ?').bind(u.phone).run();
+    if (g.official) {
+      if (!isOwner) return fail('Réservé à l’administrateur.', 403);
+      await db.prepare('DELETE FROM mk_mutes WHERE phone = ?').bind(u.phone).run();
+    } else {
+      if (!c.can.remove) return fail('Tu n’as pas le droit de rétablir des membres.', 403);
+      await db.prepare('UPDATE mk_gmembers SET blk = 0 WHERE gid = ? AND phone = ?').bind(g.id, u.phone).run();
+    }
     return json({ ok: true });
   }
   if (action === 'g-remove') {
@@ -184,7 +217,14 @@ export async function handleGroupAction(a) {
     const t = await db.prepare("SELECT role FROM mk_gmembers WHERE gid = ? AND phone = ? AND st = 'in'").bind(g.id, u.phone).first();
     if (!t) return fail('Cet enseignant n’est pas dans le groupe.', 404);
     if (t.role === 'admin' && !isOwner) return fail('Seul l’administrateur peut retirer un admin du groupe.', 403);
-    await db.prepare("UPDATE mk_gmembers SET st = 'left', role = 'member', rights = 0 WHERE gid = ? AND phone = ?").bind(g.id, u.phone).run();
+    const minsB = cleanMinutes(body.minutes);
+    if (minsB > 0) {   // blocage temporaire : le membre reste dans le groupe mais n'y a plus accès jusqu'à la date indiquée
+      const untilB = Date.now() + minsB * 60000;
+      await db.prepare('UPDATE mk_gmembers SET blk = ? WHERE gid = ? AND phone = ?').bind(untilB, g.id, u.phone).run();
+      await sysMsg(db, g, nameOf(isOwner, user) + ' a bloqué ' + displayName(u) + ' dans le groupe jusqu’au ' + untilText(untilB) + '.');
+      return json({ ok: true, until: untilB });
+    }
+    await db.prepare("UPDATE mk_gmembers SET st = 'left', role = 'member', rights = 0, blk = 0 WHERE gid = ? AND phone = ?").bind(g.id, u.phone).run();
     await sysMsg(db, g, nameOf(isOwner, user) + ' a retiré ' + displayName(u) + ' du groupe.');
     return json({ ok: true });
   }
@@ -234,6 +274,7 @@ export async function handleGroupAction(a) {
 
   if (action === 'g-leave') {
     if (g.official) return fail('Le groupe officiel ne se quitte pas.', 403);
+    if (isOwner) return fail('L’administrateur reste dans tous les groupes.', 403);
     if (!c.joined) return json({ ok: true });
     await db.prepare("UPDATE mk_gmembers SET st = 'left', role = 'member', rights = 0 WHERE gid = ? AND phone = ?").bind(g.id, phone).run();
     await sysMsg(db, g, nameOf(isOwner, user) + ' a quitté le groupe.');

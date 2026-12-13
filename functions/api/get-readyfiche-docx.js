@@ -1,4 +1,4 @@
-import { normalizePhone, getUser, getReadyFichePurchases, hasReadyFichePurchase, isAmbassadorUser, getReadyFichePrices, readyFichePriceFor, readyFormatOfTx, readyFormatAllowed } from './_shared.js';
+import { normalizePhone, getUser, getReadyFichePurchases, hasReadyFichePurchase, isAmbassadorUser, isMkAccessUser, getReadyFichePrices, readyFichePriceFor, readyFormatOfTx, readyFormatAllowed } from './_shared.js';
 import { checkGuestReadyFiche } from './_readyfiche-guest.js';
 
 const OWNER_PHONE_HARDCODED = '0166661846';
@@ -37,11 +37,11 @@ export async function onRequestPost(context) {
       const record = await getUser(db, phoneDigits);
       if (!record || (record.code || '').toUpperCase() !== cleanCode) return new Response('Compte invalide', { status: 401 });
       const purchases = await getReadyFichePurchases(db, phoneDigits);
-      if (!isAmbassadorUser(record) && !hasReadyFichePurchase(purchases, classe, matiere) &&
+      if (!(isAmbassadorUser(record) || isMkAccessUser(record)) && !hasReadyFichePurchase(purchases, classe, matiere) &&
           readyFichePriceFor(await getReadyFichePrices(db), classe, matiere) > 0) {
         return new Response('Matière non achetée', { status: 403 });
       }
-      if (!isAmbassadorUser(record) && !(await readyFormatAllowed(db, purchases, classe, matiere, 'word'))) {
+      if (!(isAmbassadorUser(record) || isMkAccessUser(record)) && !(await readyFormatAllowed(db, purchases, classe, matiere, 'word'))) {
         return new Response('Forfait PDF : format Word non inclus', { status: 403 });
       }
     }

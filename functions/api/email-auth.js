@@ -63,6 +63,8 @@ export async function onRequestPost(context) {
         if (!existing.active) return json({ ok: false, reason: 'inactive', error: 'Ce compte est désactivé.' }, 403);
         return json({ ok: true, phone: id, code: existing.code, isNew: false });
       }
+      // Mr KINVOS (13/12/2026) : plus de compte gratuit. Un nouveau compte se crée avec email + mot de passe puis paiement des droits d'accès (mk-account.js).
+      return json({ ok: false, reason: 'payment_required', error: "La création d'un compte passe désormais par l'inscription (email + mot de passe) et le paiement des droits d'accès." }, 403);
       const code = await generateUniqueCode(db, 8);
       if (!code) return json({ ok: false, error: 'Impossible de créer le compte, réessaie.' }, 500);
       const now = Date.now();

@@ -4,7 +4,7 @@ import {
   hasResourcePurchase, addResourcePurchase, resourceGroupOf, hasFirstDownload, getResumePurchases, hasResumePurchase, addResumePurchase,
   getDownloadPolicies, hasPaidResourcePurchase,
   RESOURCE_FREE_PER_RESOURCE, RESOURCE_FREE_PER_RESOURCE_AMBASSADOR, RESUME_AMBASSADOR_FREE_CLASSES,
-  getTierLimits, getTierLimitsByDays, tierLimitFor, tierPeriodKey, tierUsageKind
+  getTierLimits, getTierLimitsByDays, tierLimitFor, tierPeriodKey, tierUsageKind, isMkAccessUser
 } from './_shared.js';
 
 /* Cloudflare Function — /api/claim-first-download   (règles du 12/10/2026)
@@ -42,6 +42,8 @@ export async function onRequestPost(context) {
     const isOwnerCreds = normalizePhone(phone || '') === normalizePhone(OWNER_PHONE_HARDCODED) && String(code || '').trim() === OWNER_CODE_HARDCODED;
     if (!who.account && !isOwnerCreds) return json({ ok: false, reason: 'account_required' }, 403);
     const { owner, ambassador } = who;
+    // Mr KINVOS (13/12/2026) : le paiement unique des droits d'accès ouvre TOUTES les ressources, sans limite ni achat. (Les résumés restent à débloquer.)
+    if (kind === 'resource' && who.account && isMkAccessUser(who.record)) return json({ ok: true, free: true, unlimited: true, mk: true });
     // Politique admin (séparée ressources / résumés) : 'normal' | 'payant' | 'gratuit'.
     //  - 'gratuit' : tout est téléchargeable librement, sans achat ni quota.
     //  - 'payant'  : aucun téléchargement gratuit ; les comptes ambassadeurs sont EXEMPTÉS (règles normales).

@@ -33,11 +33,10 @@ NAVIGATION
 
 COMPTE ET CONNEXION
 - Un compte = un numéro de téléphone + un code d'accès. Se connecter : icône de profil (en haut à droite) puis « Me connecter », saisir le numéro et le code. On peut se connecter depuis un autre téléphone avec les mêmes informations.
-- Créer un compte : « Créer mon compte » (écran de connexion) : choisir le type de compte, la classe (Maternelle, CI – CP ou CE1 – CM2 ; ce choix ne bloque rien : on peut ensuite faire des fiches pour n'importe quelle classe), puis saisir nom, prénom, numéro de téléphone (e-mail et WhatsApp facultatifs).
-- Types de compte : Premium gratuit (sans paiement, le code est généré tout de suite) ; Premium 1 mois (1 000 FCFA), Premium 3 mois (2 000 FCFA), Premium 9 mois (6 000 FCFA). Le nombre de fiches et de fonctions possibles dépend du type de compte : voir « Mes accès » dans le profil.
-- Payer : paiement en ligne sécurisé FedaPay (Mobile Money ou carte). Une fois payé, le code d'accès est généré automatiquement. Si le paiement automatique échoue plusieurs fois, le paiement manuel apparaît : envoyer le montant au 01 66 66 18 46 (Mobile Money) puis envoyer la preuve de paiement sur WhatsApp ; l'équipe active le compte à la main.
+- Créer un compte (Mr KINVOS) : écran de connexion, « Créer mon compte » : nom, prénoms, email, téléphone et mot de passe. Il n'y a ni formule ni premium : on paie UNE SEULE FOIS les droits d'accès (10 000 FCFA, montant fixé par l'équipe) et le compte est validé. On se connecte ensuite avec l'email et le mot de passe.
+- Payer : paiement en ligne sécurisé FedaPay (Mobile Money ou carte). Une fois payé, le compte est validé automatiquement. Si le paiement a été fait mais que le compte n'est pas validé, la personne envoie une justification de paiement (numéro de transaction, moyen de paiement, montant, date) depuis l'écran de connexion : l'administrateur vérifie et valide le compte à la main.
 - Code d'accès oublié : écrire « J'ai oublié mon code » à Mr KINVOS dans ce chat ; il demande le numéro du compte, envoie un code de vérification (email enregistré, ou WhatsApp si disponible) puis affiche le code d'accès. Possible aussi avec « Code oublié » sur l'accueil.
-- Renouveler ou changer de niveau : Profil puis « Renouveler ou changer de niveau ». Quand un abonnement payant se termine, le compte repasse au niveau gratuit avec le même numéro et le même code.
+- Il n'y a pas d'abonnement à renouveler : les droits d'accès se paient une seule fois.
 - Se déconnecter : Profil, bouton « Se déconnecter » en bas.
 
 MON PROFIL (icône en haut à droite)
@@ -107,12 +106,10 @@ MODE HORS-LIGNE ET SYNCHRONISATION
 - Pour retrouver ses fiches sur un autre téléphone : se connecter avec le même numéro et le même code.
 - Pour retrouver ses DISCUSSIONS avec Mr KINVOS sur un autre téléphone : se connecter avec le même numéro et le même code (dans le chat ou avec « Me connecter »), puis ouvrir Mr KINVOS : toute la conversation s'affiche, et elle reste identique sur tous les téléphones du compte (internet nécessaire). Le bouton « Effacer la conversation » l'efface sur tous les téléphones. Sans connexion, la conversation reste seulement sur le téléphone.
 
-LIMITES SELON LE TYPE DE COMPTE (réglées par l'équipe, elles peuvent changer ; les chiffres exacts du compte sont dans le profil, section « Mes accès »)
-- Premium gratuit : un petit nombre de fiches de préparation par jour (2 par défaut) et par semaine (20 au maximum) ; le mode Assisté et les fiches d'intégration n'y sont pas inclus. Quand la limite est atteinte, un écran « Limite atteinte » s'affiche : revenir le lendemain (ou le lundi pour la semaine) ou passer à un Premium payant.
-- Premium payant (1, 3 ou 9 mois) : fiches de préparation illimitées, mode Assisté et fiches d'intégration inclus.
-- Les autres fonctions (épreuves, planification mensuelle, statistiques, point d'exécution, liste de la classe, expression écrite, démarches) sont ouvertes à tous les comptes, sauf indication contraire sur l'écran « Non inclus » qui précise à partir de quel niveau elles sont disponibles.
+LIMITES (les mêmes pour tous les comptes)
+- Après le paiement des droits d'accès, tout est ILLIMITÉ (ressources, fiches prêtes, démarches, planification mensuelle, statistiques, point d'exécution, liste de la classe, expression écrite), SAUF les résumés de cours, qu'il faut débloquer à part (prix par classe).
+- Seules limites : 10 fiches de préparation par jour (Mode Manuel, Mode Assisté et fiches d'intégration comprises) et 5 épreuves par jour. Elles reviennent le lendemain. Quand la limite est atteinte, un écran « Limite atteinte » s'affiche.
 - Un accès comptabilisé reste ouvert 30 minutes : revenir sur le même écran dans ce délai ne décompte pas une deuxième fois.
-- Quand un Premium payant se termine, le compte repasse au Premium gratuit avec le même numéro et le même code.
 
 DÉMARCHES PÉDAGOGIQUES : TÉLÉCHARGEMENT ET PRIX
 - La lecture des démarches est libre pour tous. Sans compte, 4 démarches se téléchargent gratuitement ; pour toutes les démarches avec page de garde et nom de l'enseignant : 1 500 FCFA, une seule fois. Avec un compte, le nombre de démarches téléchargeables dépend du niveau (voir « Mes accès »).

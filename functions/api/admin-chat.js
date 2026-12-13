@@ -8,11 +8,8 @@ import { GROUP, ensureChatTables, adminRoom, displayName, cleanText, rowOut, ins
      « send »     : répond (room = 'group' ou identifiant de compte)
                     sondage (groupe seulement) : kind = 'poll', question, options (2 à 6 choix)
      « delete »   : supprime un message du groupe ou d'une discussion (id)
-     « mute »     : (phone, on, minutes?) suspend / rétablit l'accès au groupe ; minutes = durée du blocage (absent ou 0 : sans limite)
      « pin »      : (id, on) épingle / désépingle un message du groupe (un seul épinglé à la fois)
-     « members »  : membres du groupe (nom complet, numéro, bloqué ou non)
-     « set-id »   : (phone, id) change l'identifiant public (MK-…) d'un compte : seul l'administrateur peut le faire (les contacts et discussions privées suivent)
-     « kick »     : (phone) retire un membre du groupe (il peut le rejoindre à nouveau ; le bouton « mute » reste pour l'empêcher d'écrire) */
+     (blocage, membres, suspension : tout cela se fait maintenant dans l'application Mr KINVOS, avec le compte propriétaire) */
 export async function onRequestPost(context) {
   const { request, env } = context;
   const db = env.FPB_DB;
@@ -121,19 +118,6 @@ export async function onRequestPost(context) {
       return json({ ok: true });
     }
 
-    if (body.action === 'mute') {
-      const p = String(body.phone || '').replace(/\D/g, '');
-      if (!p) return json({ ok: false }, 400);
-      if (body.on) {
-        const mins = Math.max(0, Math.min(525600, Math.round(Number(body.minutes) || 0))); // 1 an maximum ; 0 = sans limite
-        const now = Date.now(), until = mins > 0 ? now + mins * 60000 : 0;
-        await db.prepare('INSERT OR REPLACE INTO mk_mutes (phone, ts, until) VALUES (?,?,?)').bind(p, now, until).run();
-        return json({ ok: true, until });
-      }
-      else await db.prepare('DELETE FROM mk_mutes WHERE phone = ?').bind(p).run();
-      return json({ ok: true });
-    }
-
     if (body.action === 'pin') {
       const id = Number(body.id) || 0;
       const row = await db.prepare('SELECT id FROM mk_msgs WHERE id = ? AND room = ? AND deleted = 0').bind(id, GROUP).first();
@@ -141,49 +125,6 @@ export async function onRequestPost(context) {
       await db.prepare('UPDATE mk_msgs SET pinned = 0 WHERE room = ?').bind(GROUP).run();
       if (body.on) await db.prepare('UPDATE mk_msgs SET pinned = 1 WHERE id = ?').bind(id).run();
       return json({ ok: true });
-    }
-
-    if (body.action === 'members') {
-      const rows = (await db.prepare('SELECT m.phone AS phone, m.ts AS ts, u.prenom AS prenom, u.nom AS nom FROM mk_members m LEFT JOIN users u ON u.phone = m.phone ORDER BY m.ts DESC LIMIT 1000').all()).results || [];
-      const blocks = await activeBlocks(db);
-      return json({ ok: true, members: rows.map(r => ({ phone: r.phone, ts: r.ts, name: ((r.prenom || '') + ' ' + (r.nom || '')).trim() || r.phone, muted: Object.prototype.hasOwnProperty.call(blocks, r.phone), until: blocks[r.phone] || 0 })) });
-    }
-
-    if (body.action === 'kick') {
-      const p = String(body.phone || '').replace(/\D/g, '');
-      if (!p) return json({ ok: false }, 400);
-      await db.prepare('DELETE FROM mk_members WHERE phone = ?').bind(p).run();
-      return json({ ok: true });
-    }
-
-    if (body.action === 'set-id') {
-      const p = String(body.phone || '').replace(/\D/g, ''), id = String(body.id || '').trim().toUpperCase();
-      if (!UID_RE.test(id)) return json({ ok: false, error: 'Identifiant invalide : 4 à 20 caractères (lettres, chiffres, tiret).' }, 400);
-      const u = await db.prepare('SELECT mk_id FROM users WHERE phone = ?').bind(p).first();
-      if (!u) return json({ ok: false, error: 'Compte introuvable.' }, 404);
-      const old = u.mk_id || '';
-      if (old === id) return json({ ok: true, id });
-      const dup = await db.prepare('SELECT phone FROM users WHERE mk_id = ? AND phone != ?').bind(id, p).first();
-      if (dup) return json({ ok: false, error: 'Cet identifiant est déjà utilisé par un autre compte.' }, 409);
-      await db.prepare('UPDATE users SET mk_id = ? WHERE phone = ?').bind(id, p).run();
-      if (old) { // les contacts et les discussions privées suivent le nouvel identifiant
-        await db.prepare('UPDATE mk_contacts SET uid = ? WHERE uid = ?').bind(id, old).run();
-        await db.prepare('UPDATE mk_contacts SET other = ? WHERE other = ?').bind(id, old).run();
-        const rms = ((await db.prepare("SELECT DISTINCT room FROM mk_msgs WHERE room LIKE 'dm:%'").all()).results || []).map(r => r.room);
-        for (const r of rms) {
-          const ids = r.slice(3).split(':');
-          if (ids.length === 2 && ids.includes(old)) {
-            const nr = dmRoom(...ids.map(x => x === old ? id : x));
-            await db.prepare('UPDATE mk_msgs SET room = ? WHERE room = ?').bind(nr, r).run();
-          }
-        }
-      }
-      return json({ ok: true, id });
-    }
-
-    if (body.action === 'muted') {
-      const blocks = await activeBlocks(db);
-      return json({ ok: true, phones: Object.keys(blocks), until: blocks });
     }
 
     return json({ ok: false, reason: 'action' }, 400);

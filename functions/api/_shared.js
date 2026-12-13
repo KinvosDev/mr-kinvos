@@ -1220,6 +1220,29 @@ export const TIER_LIMITS_DEFAULT = {
   ambassadeur: { fiches: -1, assiste: -1, integration: -1, epreuve: -1, resumesDl: 0, ressourcesDl: 0, planification: -1, statistiques: -1, pointExecution: -1, listeAlpha: -1, expression: -1, demarchesDl: -1 }
 };
 
+/* ---------- Accès Mr KINVOS : paiement unique ---------- */
+export const MK_ACCESS_PLAN_LABEL = 'Accès Mr KINVOS';
+export const MK_ACCESS_DEFAULT_AMOUNT = 10000;   // FCFA, paiement unique (modifiable dans l'admin : onglet « Accès & formules »)
+export const MK_DAILY_FICHES = 10;               // fiches par jour, TOUS modes (manuel, assisté, intégration), TOUS les comptes
+export const MK_DAILY_EPREUVES = 5;              // épreuves par jour, TOUS les comptes
+/* Compte qui a payé les droits d'accès (ou validé à la main par l'admin), ou ancien abonné payant / ambassadeur. */
+export function isMkAccessUser(u) {
+  if (!u) return false;
+  if (u.planLabel === MK_ACCESS_PLAN_LABEL) return true;
+  const i = Number(u.planIndex);
+  return i !== GRATUIT_PLAN_INDEX;     // abonnement payant (anciennes formules), propriétaire ou ambassadeur
+}
+export async function getMkAccessAmount(db) {
+  const n = Number(await getSetting(db, 'mk_access_amount', MK_ACCESS_DEFAULT_AMOUNT));
+  return Number.isFinite(n) && n >= 100 ? Math.round(n) : MK_ACCESS_DEFAULT_AMOUNT;
+}
+export async function setMkAccessAmount(db, amount) {
+  const n = Math.round(Number(amount));
+  if (!Number.isFinite(n) || n < 100 || n > 1000000) throw new Error('Montant invalide (entre 100 et 1 000 000 F).');
+  await setSetting(db, 'mk_access_amount', n);
+  return n;
+}
+
 /* Niveau d'un compte (enregistrement de la table users) : 'gratuit' (Premium gratuit) | 'premium' | 'ambassadeur'. */
 export function tierOfPlanIndex(planIndex) {
   const i = Number(planIndex);
@@ -1313,7 +1336,7 @@ export function tierUsageKind(feature) { return 'tier:' + feature; }
 /* Interrupteur « autres niveaux » (novembre 2026) : réglé par l'admin. Activé (défaut) = les 4 types de compte (Premium gratuit, Premium 1, 3 et 9 mois)
    sont proposés ; désactivé = il n'y a que le mode gratuit, sans le nommer, et plus aucun abonnement ne peut être acheté. Les comptes
    déjà abonnés gardent leur niveau jusqu'à la fin de leur abonnement. */
-export async function getTiersEnabled(db) { return (await getSetting(db, 'tiers_enabled', true)) !== false; }
+export async function getTiersEnabled(db) { return false; }   // Mr KINVOS (13/12/2026) : plus de formules ni de premium, seulement le paiement unique des droits d'accès
 export async function setTiersEnabled(db, on) { await setSetting(db, 'tiers_enabled', !!on); }
 /* Interrupteur « Fiche prête » (admin) : désactivé = la fonctionnalité disparaît de l'application et plus aucun achat n'est possible. */
 export async function getReadyEnabled(db) { return (await getSetting(db, 'ready_enabled', true)) !== false; }
@@ -1367,6 +1390,17 @@ export async function setTierLimitsByDays(db, byDays) {
    byDays (facultatif) = réglages par durée ; sans lui, seul le réglage du niveau compte. */
 export function tierLimitFor(limits, user, feature, byDays) {
   if (ALWAYS_OPEN_FEATURES.includes(feature)) return -1;
+  /* RÈGLE UNIVERSELLE MR KINVOS (13/12/2026) : un seul paiement (MK_ACCESS_DEFAULT_AMOUNT) ouvre tout en illimité, SAUF les résumés
+     (déblocage payant à part). Les seules limites, identiques pour TOUS les comptes : 10 fiches par jour (Mode Manuel, Assisté et
+     fiches d'intégration comprises) et 5 épreuves par jour. Ni formule, ni réglage par compte, ni accès spécifique n'y change rien. */
+  if (isMkAccessUser(user)) {
+    if (feature === 'fiches') return MK_DAILY_FICHES;
+    if (feature === 'epreuve') return MK_DAILY_EPREUVES;
+    if (feature === 'assiste') return -1;        // limité seulement par les 10 fiches par jour
+    if (feature === 'integration') return 0;     // 0 = pas de plafond propre : comptée dans les 10 fiches par jour
+    if (feature === 'resumesDl') return 0;       // les résumés ne sont jamais inclus : ils se débloquent à part
+    return -1;
+  }
   const own = userAccessLimit(user, feature);
   if (own !== undefined) return own;            // accès spécifique attribué à ce compte par l'admin
   const t = tierOfUser(user);
@@ -1374,7 +1408,11 @@ export function tierLimitFor(limits, user, feature, byDays) {
   const bd = byDays && byDays[t] && d && byDays[t][d] ? byDays[t][d][feature] : undefined;
   if (Number.isFinite(bd)) return bd;
   const v = limits && limits[t] ? limits[t][feature] : undefined;
-  return Number.isFinite(v) ? v : (TIER_LIMITS_DEFAULT[t][feature] ?? 0);
+  const base = Number.isFinite(v) ? v : (TIER_LIMITS_DEFAULT[t][feature] ?? 0);
+  // ancien compte créé sans paiement : jamais plus que la règle universelle
+  if (feature === 'fiches') return base < 0 || base > MK_DAILY_FICHES ? MK_DAILY_FICHES : base;
+  if (feature === 'epreuve') return base < 0 || base > MK_DAILY_EPREUVES ? MK_DAILY_EPREUVES : base;
+  return base;
 }
 
 /* Tous les nombres d'accès d'un compte (une valeur par fonctionnalité), durée comprise. */

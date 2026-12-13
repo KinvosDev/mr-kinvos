@@ -6,7 +6,8 @@ import { audienceSql } from './admin-notify.js';
 import { RECIPIENT_FROM } from './_notify.js';
 import { handleGroupAction } from './_groupactions.js';
 import { ensureSocialTables, blockedEither, blockedBy, prefsOf } from './social.js';
-import { ensureGroupTables, ensureOfficial, groupByRoom, groupCtx, parseGroupRoom, roomOfGroup, groupRoom, memberCount, groupCard, settingsOut } from './_groups.js';
+import { handleUserAction } from './_useradmin.js';
+import { ensureGroupTables, ensureOfficial, groupByRoom, groupCtx, parseGroupRoom, roomOfGroup, groupRoom, memberCount, groupCard, settingsOut, ensureOwnerInGroups } from './_groups.js';
 import { GROUP, ensureChatTables, adminRoom, displayName, cleanText, rowOut, insertMsg, listAfter, checkMedia, previewOf, buildReply, getBlock, blockMessage, pollStates, parsePoll, ensureUid, uidsFor, userByUid, dmRoom, outFor, touchPresence, agoOf, presenceOf, setHidden, presInfo, ADMIN_PRES, setTyping, typingIn } from './_chatroom.js';
 
 /* /api/chat-room — messagerie côté utilisateur (Mr KINVOS).
@@ -174,6 +175,11 @@ async function handlePost(context, rt) {
       return json({ ok: true, groups });
     }
 
+    if (/^u-/.test(action)) {
+      const ur = await handleUserAction({ db, env, body, phone, isOwner, ownerPhone });
+      if (ur) return ur;
+    }
+
     if (/^g-/.test(action)) {
       const gr = await handleGroupAction({ db, body, phone, user, isOwner, ownerPhone, myUid, vis });
       if (gr) return gr;
@@ -259,10 +265,11 @@ async function handlePost(context, rt) {
           return { id: c.other, name: displayName(c), ago: vis(agoOf(c.seen), c.hid), latest: last ? last.id : 0, last: last ? { text: previewOf(last), ts: last.ts, mine: last.phone === phone } : null, unread: Math.min(un ? un.n : 0, 99) };
         }));
       })();
-      const membersJob = db.prepare('SELECT COUNT(*) AS n FROM mk_members WHERE phone NOT IN (SELECT phone FROM mk_mutes WHERE until = 0)').first().catch(() => null);
+      const membersJob = db.prepare('SELECT COUNT(*) AS n FROM mk_members WHERE phone NOT IN (SELECT phone FROM mk_mutes WHERE until = 0 OR until > ?)').bind(Date.now()).first().catch(() => null);
       const officialJob = (async () => { const off = await ensureOfficial(db); return { off, offCtx: await groupCtx(db, off, phone, isOwner) }; })();
       const groupsJob = (async () => {
-        const grows = (await db.prepare("SELECT g.* FROM mk_gmembers gm JOIN mk_groups g ON g.id = gm.gid WHERE gm.phone = ? AND gm.st = 'in' AND g.official = 0 ORDER BY g.created DESC LIMIT 100").bind(phone).all()).results || [];
+        if (isOwner) await ensureOwnerInGroups(db, phone).catch(() => {});   // l'administrateur est ajouté d'office à tous les groupes (aussi ceux créés avant)
+        const grows = (await db.prepare("SELECT g.* FROM mk_gmembers gm JOIN mk_groups g ON g.id = gm.gid WHERE gm.phone = ? AND gm.st = 'in' AND (gm.blk = 0 OR gm.blk <= ?) AND g.official = 0 ORDER BY g.created DESC LIMIT 100").bind(phone, Date.now()).all()).results || [];
         return Promise.all(grows.map(async g => {
           const r = groupRoom(g.id);
           const { last, un } = await roomInfo(r, Number(body.seen && body.seen[r]) || 0);
@@ -296,7 +303,7 @@ async function handlePost(context, rt) {
       const keyOf = {};
       if (joined && !block) keyOf[GROUP] = 'group';
       keyOf[rooms.admin] = 'admin';
-      const gmine = (await db.prepare("SELECT gm.gid AS gid FROM mk_gmembers gm JOIN mk_groups g ON g.id = gm.gid WHERE gm.phone = ? AND gm.st = 'in' AND g.official = 0 LIMIT 60").bind(phone).all()).results || [];
+      const gmine = (await db.prepare("SELECT gm.gid AS gid FROM mk_gmembers gm JOIN mk_groups g ON g.id = gm.gid WHERE gm.phone = ? AND gm.st = 'in' AND (gm.blk = 0 OR gm.blk <= ?) AND g.official = 0 LIMIT 60").bind(phone, Date.now()).all()).results || [];
       for (const gm of gmine) keyOf[groupRoom(gm.gid)] = groupRoom(gm.gid);
       const crow = (await db.prepare('SELECT other FROM mk_contacts WHERE uid = ? ORDER BY ts DESC LIMIT 60').bind(myUid).all()).results || [];
       for (const c of crow) keyOf[dmRoom(myUid, c.other)] = 'dm:' + c.other;
@@ -330,7 +337,7 @@ async function handlePost(context, rt) {
       const gg = await groupByRoom(db, body.room);
       if (!gg) return json({ ok: false, reason: 'room', error: 'Ce groupe n\u2019existe plus.' }, 404);
       gctx = await groupCtx(db, gg, phone, isOwner);
-      if (!gctx.access) return json({ ok: false, reason: 'not-member', error: 'Tu n\u2019es plus dans ce groupe.' }, 403);
+      if (!gctx.access) return json({ ok: false, reason: gctx.blocked ? 'blocked' : 'not-member', until: gctx.blockedUntil || 0, error: gctx.blocked ? blockMessage(gctx.blockedUntil) : 'Tu n\u2019es plus dans ce groupe.' }, 403);
       room = groupRoom(gg.id);
     }
     if (body.room === 'group' && room) { gctx = await groupCtx(db, await ensureOfficial(db), phone, isOwner); }
@@ -437,7 +444,7 @@ async function handlePost(context, rt) {
         for (const r of ((rxRes && rxRes.results) || [])) { const o = reacts[r.id] || (reacts[r.id] = { c: {}, mine: '' }); o.c[r.e] = (o.c[r.e] || 0) + 1; if (r.p === phone) o.mine = r.e; }
         out.reacts = reacts; out.pres = pres; out.polls = polls;
         out.pinned = pr0 ? outFor(pr0, phone, pinUids || {}) : null;
-        out.gperm = gctx ? { can: gctx.can, admin: gctx.admin, owner: gctx.owner, name: gctx.g.name, photo: gctx.g.photo || '', members: memCnt } : null;
+        out.gperm = gctx ? { susp: gctx.suspended ? (gctx.suspUntil || -1) : 0, can: gctx.can, admin: gctx.admin, owner: gctx.owner, name: gctx.g.name, photo: gctx.g.photo || '', members: memCnt } : null;
       }
       return json(out);
     }
@@ -503,6 +510,7 @@ async function handlePost(context, rt) {
       }
       if (gctx) {
         const okSend = kind === 'poll' ? gctx.can.poll : (kind === 'text' ? gctx.can.send : gctx.can.media);
+        if (!okSend && gctx.suspended) return json({ ok: false, reason: 'suspended', error: 'Ce groupe est suspendu par l\u2019administrateur : lecture seule.' }, 403);
         if (!okSend) return json({ ok: false, reason: 'rights', error: kind === 'text' ? 'Seuls les administrateurs peuvent écrire dans ce groupe.' : (kind === 'poll' ? 'Seuls les administrateurs peuvent créer un sondage dans ce groupe.' : 'Seuls les administrateurs peuvent envoyer des photos, documents ou vocaux dans ce groupe.') }, 403);
       }
       const now = Date.now();

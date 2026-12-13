@@ -1,4 +1,4 @@
-import { getUser, upsertUser, generateUniqueCode, GRATUIT_PLAN_INDEX } from './_shared.js';
+import { getUser, upsertUser, generateUniqueCode, GRATUIT_PLAN_INDEX, MK_ACCESS_PLAN_LABEL, MK_ACCESS_DEFAULT_AMOUNT, getMkAccessAmount } from './_shared.js';
 import { ensureVerifTables, saveAccountEmail } from './_verify.js';
 
 /* Comptes Mr KINVOS par EMAIL + MOT DE PASSE (12/12/2026).
@@ -10,7 +10,8 @@ import { ensureVerifTables, saveAccountEmail } from './_verify.js';
    (12 chiffres, calculé à partir de l'email, comme dans email-auth.js) joue le rôle du « numéro » ; la connexion email + mot de passe
    renvoie le couple { phone, code } qui ouvre la session avec /api/user-login. */
 
-export const MK_ACCESS_AMOUNT = 10200;               // FCFA : droits d'accès, paiement unique
+export const MK_ACCESS_AMOUNT = MK_ACCESS_DEFAULT_AMOUNT;   // FCFA : droits d'accès, paiement unique (valeur par défaut ; le montant réel est lu par getMkAccessAmount)
+export { getMkAccessAmount };
 export const MK_ACCESS_LABEL = "Droits d'accès Mr KINVOS";
 export const MK_PASSWORD_MIN = 6;
 const FREE_VALIDITY_MS = 100 * 365 * 24 * 60 * 60 * 1000;
@@ -81,12 +82,17 @@ export async function activateMkAccount(db, email, accountId, txId) {
     user = await upsertUser(db, {
       phone: accountId,
       nom: (cred && cred.nom) || 'Client', prenom: (cred && cred.prenom) || '', code,
-      planIndex: GRATUIT_PLAN_INDEX, planLabel: 'Accès Mr KINVOS', classe: null,
+      planIndex: GRATUIT_PLAN_INDEX, planLabel: MK_ACCESS_PLAN_LABEL, classe: null,
       expiryTs, quotaTotal: FREE_QUOTA, quotaUsed: 0, active: true, createdAt: now, updatedAt: now,
-      history: [{ code, planLabel: 'Accès Mr KINVOS', expiryTs, generatedAt: now, source: 'inscription-email-payee', tx: txId || null }]
+      history: [{ code, planLabel: MK_ACCESS_PLAN_LABEL, expiryTs, generatedAt: now, source: 'inscription-email-payee', tx: txId || null }]
     });
-  } else if (!user.active) {
+  } else if (!user.active || (user.planIndex === GRATUIT_PLAN_INDEX && user.planLabel !== MK_ACCESS_PLAN_LABEL)) {
+    // compte ancien (créé sans paiement) qui paie ou est validé à la main : il passe en « Accès Mr KINVOS »
     user.active = true; user.updatedAt = now;
+    if (user.planIndex === GRATUIT_PLAN_INDEX) {
+      user.planLabel = MK_ACCESS_PLAN_LABEL;
+      user.history = [...(user.history || []), { code: user.code, planLabel: MK_ACCESS_PLAN_LABEL, generatedAt: now, source: 'acces-valide', tx: txId || null }];
+    }
     await upsertUser(db, user);
   }
   await saveAccountEmail(db, accountId, email);

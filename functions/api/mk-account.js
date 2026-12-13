@@ -4,7 +4,7 @@ import { cleanEmail, maskEmail, sendEmail, codeEmailHtml, codeEmailText, issueCo
 import { processApprovedTransaction } from './_pay-finalize.js';
 import { rateHit } from './_ratelimit.js';
 import {
-  MK_ACCESS_AMOUNT, MK_ACCESS_LABEL, MK_PASSWORD_MIN,
+  getMkAccessAmount, MK_ACCESS_LABEL, MK_PASSWORD_MIN,
   ensureMkTables, accountIdFor, hashPassword, checkPassword, getCred
 } from './_mkaccount.js';
 
@@ -34,7 +34,7 @@ const FEDAPAY_API_BASE = 'https://api.fedapay.com/v1';
 /* Suppression définitive d'un compte par son propriétaire (13/12/2026).
    Efface le compte, ses identifiants, son profil, ses photos / vocaux / vidéos (R2), ses appartenances aux groupes, ses contacts, blocages, réglages et abonnements de notification.
    Ses messages restent dans les discussions des autres mais sont vidés (« message supprimé »). Les paiements sont conservés (obligation comptable). */
-async function eraseAccount(env, db, cred) {
+export async function eraseAccount(env, db, cred) {
   const phone = String(cred.account_id);
   const email = String(cred.email);
   const run = async (sql, ...binds) => { try { await db.prepare(sql).bind(...binds).run(); } catch (e) { /* table absente : rien à effacer */ } };
@@ -200,7 +200,7 @@ export async function onRequestPost(context) {
         ON CONFLICT(email) DO UPDATE SET nom=excluded.nom, prenom=excluded.prenom, tel=excluded.tel, pwd=excluded.pwd, status='pending', fails=0, fail_ts=0`)
         .bind(email, id, nom, prenom, tel, await hashPassword(body.password), Date.now()).run();
       await db.prepare('UPDATE mk_credentials SET matricule = ? WHERE email = ?').bind(matricule, email).run();
-      return json({ ok: true, status: 'pending', amount: MK_ACCESS_AMOUNT });
+      return json({ ok: true, status: 'pending', amount: (await getMkAccessAmount(db)) });
     }
 
     /* ---------- Paiement des droits d'accès ---------- */
@@ -209,15 +209,15 @@ export async function onRequestPost(context) {
       if (a.error) return a.error;
       let cred = await syncPendingPayment(db, a.cred);
       if (cred.status === 'active' && await getUser(db, cred.account_id)) return json({ ok: true, alreadyActive: true });
-      const r = await createFedaTransaction(request, cred, MK_ACCESS_AMOUNT);
+      const r = await createFedaTransaction(request, cred, (await getMkAccessAmount(db)));
       if (r.error) return bad(r.error, 'fedapay', 502);
       // Réservation AVANT la redirection : le webhook (ou /api/payment-status) retrouve le compte à valider.
       await upsertTx(db, r.transactionId, {
         type: 'mkaccess', status: 'pending', phone: cred.account_id, matiere: email,
-        nom: cred.nom, prenom: cred.prenom, amount: MK_ACCESS_AMOUNT, createdAt: Date.now()
+        nom: cred.nom, prenom: cred.prenom, amount: (await getMkAccessAmount(db)), createdAt: Date.now()
       });
       await db.prepare('UPDATE mk_credentials SET tx_id = ? WHERE email = ?').bind(String(r.transactionId), email).run();
-      return json({ ok: true, url: r.url, transactionId: r.transactionId, amount: MK_ACCESS_AMOUNT });
+      return json({ ok: true, url: r.url, transactionId: r.transactionId, amount: (await getMkAccessAmount(db)) });
     }
 
     /* ---------- Justification de paiement (13/12/2026) : la personne a payé mais la validation automatique n'a pas eu lieu ---------- */
@@ -244,7 +244,7 @@ export async function onRequestPost(context) {
       let cred = a.cred;
       if (cred.status !== 'active') cred = await syncPendingPayment(db, cred);
       if (cred.status !== 'active') {
-        return json({ ok: false, reason: 'payment_required', error: 'Ton compte est créé mais les droits d\'accès ne sont pas encore payés.', amount: MK_ACCESS_AMOUNT, nom: cred.nom, prenom: cred.prenom, justified: !!cred.proof_ts }, 402);
+        return json({ ok: false, reason: 'payment_required', error: 'Ton compte est créé mais les droits d\'accès ne sont pas encore payés.', amount: (await getMkAccessAmount(db)), nom: cred.nom, prenom: cred.prenom, justified: !!cred.proof_ts }, 402);
       }
       const user = await getUser(db, cred.account_id);
       if (!user) return bad('Ce compte n\'existe plus. Contacte-nous.', 'no_account', 404);

@@ -1,7 +1,7 @@
 import {
   normalizePhone, json, getUser,
   getReadyFichePurchases, hasReadyFichePurchase,
-  getReadyFicheDownloads, hasReadyFicheDownload, addReadyFicheDownload, isAmbassadorUser,
+  getReadyFicheDownloads, hasReadyFicheDownload, addReadyFicheDownload, isAmbassadorUser, isMkAccessUser,
   getReadyVersions, readyUpdateAvailable, refreshReadyFicheDownload, trackReadyEvent, getReadyFichePrices, readyFichePriceFor,
   guestDownloadKey, readyFormatOfTx, readyFormatAllowed } from './_shared.js';
 import { checkGuestReadyFiche } from './_readyfiche-guest.js';
@@ -45,19 +45,20 @@ export async function onRequestPost(context) {
     }
 
     const purchases = await getReadyFichePurchases(db, phoneDigits);
-    if (!isAmbassadorUser(record) && !hasReadyFichePurchase(purchases, classe, matiere) &&
+    if (!(isAmbassadorUser(record) || isMkAccessUser(record)) && !hasReadyFichePurchase(purchases, classe, matiere) &&
           readyFichePriceFor(await getReadyFichePrices(db), classe, matiere) > 0) {
       return json({ ok: false, reason: 'notpurchased' }, 403);
     }
 
-    if (!isAmbassadorUser(record) && !(await readyFormatAllowed(db, purchases, classe, matiere, fmt))) {
+    if (!(isAmbassadorUser(record) || isMkAccessUser(record)) && !(await readyFormatAllowed(db, purchases, classe, matiere, fmt))) {
       return json({ ok: false, reason: 'wrongformat' }, 403);
     }
 
     const downloads = await getReadyFicheDownloads(db, phoneDigits);
     const prev = downloads.find(d => d.classe === classe && d.matiere === matiere);
     if (prev) {
-      if (!readyUpdateAvailable(await getReadyVersions(db), classe, matiere, prev.downloadedAt)) {
+      // Compte Mr KINVOS : téléchargements illimités, une matière se retélécharge autant de fois qu'on veut.
+      if (!isMkAccessUser(record) && !readyUpdateAvailable(await getReadyVersions(db), classe, matiere, prev.downloadedAt)) {
         return json({ ok: false, reason: 'alreadydownloaded' }, 409);
       }
       await refreshReadyFicheDownload(db, phoneDigits, classe, matiere);   // version corrigée : nouveau téléchargement offert

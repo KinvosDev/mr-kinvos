@@ -1,6 +1,6 @@
 import { requireAdmin, json, upsertTx, fetchFedaTransaction, FEDAPAY_SECRET_KEY_HARDCODED } from './_shared.js';
 import { processApprovedTransaction } from './_pay-finalize.js';
-import { ensureMkTables, getCred, activateMkAccount, MK_ACCESS_AMOUNT } from './_mkaccount.js';
+import { ensureMkTables, getCred, activateMkAccount, getMkAccessAmount } from './_mkaccount.js';
 import { sendEmail } from './_verify.js';
 
 /* Cloudflare Function — /api/admin-pending-accounts   (Mr KINVOS, 13/12/2026)
@@ -36,7 +36,7 @@ export async function onRequestPost(context) {
           autoIssue: !!(tx && tx.status === 'paid')
         });
       }
-      return json({ ok: true, accounts, amount: MK_ACCESS_AMOUNT });
+      return json({ ok: true, accounts, amount: await getMkAccessAmount(db) });
     }
 
     if (!email) return json({ error: 'Email manquant.' }, 400);
@@ -59,7 +59,7 @@ export async function onRequestPost(context) {
     if (action === 'validate') {
       if (cred.status === 'active') return json({ ok: true, already: true });
       const now = Date.now();
-      const amount = body.amount === undefined || body.amount === null || body.amount === '' ? MK_ACCESS_AMOUNT : Math.max(0, Math.round(Number(body.amount) || 0));
+      const amount = body.amount === undefined || body.amount === null || body.amount === '' ? await getMkAccessAmount(db) : Math.max(0, Math.round(Number(body.amount) || 0));
       await activateMkAccount(db, email, cred.account_id, cred.tx_id || null);
       if (amount > 0) {
         await upsertTx(db, 'manuel-' + now + '-' + cred.account_id, {

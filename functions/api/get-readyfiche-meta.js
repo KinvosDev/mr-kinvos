@@ -1,4 +1,4 @@
-import { normalizePhone, json, getUser, getReadyFichePurchases, hasReadyFichePurchase, isAmbassadorUser, getReadyFichePrices, readyFichePriceFor } from './_shared.js';
+import { normalizePhone, json, getUser, getReadyFichePurchases, hasReadyFichePurchase, isAmbassadorUser, isMkAccessUser, getReadyFichePrices, readyFichePriceFor } from './_shared.js';
 import { checkGuestReadyFiche } from './_readyfiche-guest.js';
 import { checkSelectionAccess } from './_readyfiche-sel.js';
 
@@ -37,7 +37,7 @@ export async function onRequestPost(context) {
         return json({ ok: false, reason: 'invalid' }, 401);
       }
       const purchases = await getReadyFichePurchases(db, phoneDigits);
-      if (!isAmbassadorUser(record) && !hasReadyFichePurchase(purchases, classe, matiere) &&
+      if (!(isAmbassadorUser(record) || isMkAccessUser(record)) && !hasReadyFichePurchase(purchases, classe, matiere) &&
           readyFichePriceFor(await getReadyFichePrices(db), classe, matiere) > 0) {
         return json({ ok: false, reason: 'notpurchased' }, 403);
       }

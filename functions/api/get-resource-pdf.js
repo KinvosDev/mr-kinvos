@@ -1,4 +1,4 @@
-import { json, ensureDownloadTables, resolveOwner, getDownloadPolicies, hasPaidResourcePurchase, resourceGroupOf, normalizePhone, requireAdmin } from './_shared.js';
+import { json, ensureDownloadTables, resolveOwner, getDownloadPolicies, hasPaidResourcePurchase, resourceGroupOf, normalizePhone, requireAdmin, isMkAccessUser } from './_shared.js';
 import { OWNER_PHONE_HARDCODED, OWNER_CODE_HARDCODED } from './user-login.js';
 
 // Cloudflare Function — /api/get-resource-pdf
@@ -43,7 +43,7 @@ export async function onRequestGet(context) {
       await ensureDownloadTables(db);
       const who = await resolveOwner(db, { phone, code, deviceId: url.searchParams.get('deviceId') || '' });
       const group = resourceGroupOf(id);
-      const ok = !!who.owner && !!group && (who.ambassador || (
+      const ok = !!who.owner && !!group && (who.ambassador || (who.account && isMkAccessUser(who.record)) || (
         await hasPaidResourcePurchase(db, who.owner, id) || await hasPaidResourcePurchase(db, who.owner, 'all:' + group)
       ));
       if (!ok) return json({ ok: false, reason: 'payment_required', paidOnly: true }, 402);
