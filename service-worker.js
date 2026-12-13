@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mrkinvos-cache-v59';
+const CACHE_NAME = 'mrkinvos-cache-v60';
 const FILES_TO_CACHE = [
   './index.html',
   './mk-design.css',
@@ -15,6 +15,7 @@ const FILES_TO_CACHE = [
   './legal-docs.js',
   './pwa-install.js',
   './mk-profil.js',
+  './mk-retour.js',
   './stats-classe.js',
   './calcul-mental-data.js',
   './ready-docx.js',

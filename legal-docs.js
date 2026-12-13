@@ -179,6 +179,41 @@
     + '<h2>Droit applicable</h2>'
     + '<p>Les présentes mentions sont régies par le droit de la République du Bénin.</p>';
 
+  /* Mise en page des trois textes : bandeau coloré, onglets et une carte par article. */
+  var LOOK = {
+    terms:   { a:'#3447D4', b:'#7A3FE0', ic:'📜', tab:'Conditions' },
+    privacy: { a:'#0B7A75', b:'#1FA862', ic:'🔒', tab:'Confidentialité' },
+    legal:   { a:'#B4235A', b:'#E8711A', ic:'⚖️', tab:'Mentions légales' }
+  };
+  var TINTS = [['#3447D4','#EEF0FF'],['#0B7A75','#E6F6F4'],['#B4235A','#FDEDF3'],['#B45F06','#FFF3E2'],['#6D28D9','#F3EDFF'],['#0969B8','#E8F4FD']];
+  var css = '.lg{font-size:13px;line-height:1.65;color:#1B2A41;text-align:left}'
+    + '.lg-hero{border-radius:20px;padding:20px 18px;color:#fff;background:linear-gradient(135deg,var(--a),var(--b))}'
+    + '.lg-hero i{font-style:normal;font-size:26px}.lg-hero h1{margin:6px 0 2px;font-size:20px;line-height:1.25;color:#fff}.lg-hero p{margin:0;font-size:12px;opacity:.92}'
+    + '.lg-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.lg-tabs button{flex:1 1 auto;border:0;border-radius:99px;padding:9px 10px;font:600 11.5px Poppins,sans-serif;background:#EDF1F7;color:#475569;cursor:pointer;margin:0}'
+    + '.lg-tabs button.on{background:linear-gradient(135deg,var(--a),var(--b));color:#fff}'
+    + '.lg-card{background:#fff;border:1px solid #E4E9F2;border-left:4px solid var(--c);border-radius:14px;padding:13px 14px;margin:0 0 10px;overflow-wrap:anywhere}'
+    + '.lg .lg-card h2{display:flex;gap:9px;align-items:center;margin:0 0 9px!important;font-size:13px!important;line-height:1.35;color:var(--c)!important}'
+    + '.lg-n{flex:none;min-width:26px;height:26px;border-radius:9px;background:var(--t);display:flex;align-items:center;justify-content:center;font-size:12px}'
+    + '.lg-card p{margin:0 0 8px}.lg-card ul{margin:0 0 8px;padding-left:18px}.lg-card li{margin:0 0 5px}.lg-card li::marker{color:var(--c)}.lg-card>:last-child{margin-bottom:0}.lg a{color:var(--a);font-weight:600}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  window.mkLegalPage = function(kind, go){
+    var d = window.MK_LEGAL[kind] || window.MK_LEGAL.terms, k = LOOK[kind] || LOOK.terms;
+    var parts = d.html.replace(/<p class="ld-date">.*?<\/p>/, '').split('<h2>');
+    var cards = parts.map(function(p, i){
+      var t = TINTS[i % TINTS.length], head = '', body = p;
+      if(i){
+        var x = p.split('</h2>'), m = /^(\d+)\.\s*(.*)$/.exec(x[0]);
+        head = '<h2><span class="lg-n">' + (m ? m[1] : '§') + '</span><span>' + (m ? m[2] : x[0]) + '</span></h2>';
+        body = x.slice(1).join('</h2>');
+      }
+      return body.trim() || head ? '<section class="lg-card" style="--c:' + t[0] + ';--t:' + t[1] + '">' + head + body + '</section>' : '';
+    }).join('');
+    var tabs = Object.keys(LOOK).map(function(key){
+      return '<button type="button" class="' + (key === kind ? 'on' : '') + '" onclick="' + go(key) + '">' + LOOK[key].tab + '</button>';
+    }).join('');
+    return '<div class="lg" style="--a:' + k.a + ';--b:' + k.b + '"><div class="lg-hero"><i>' + k.ic + '</i><h1>' + d.title + '</h1><p>Dernière mise à jour : ' + UPDATED + '</p></div><div class="lg-tabs">' + tabs + '</div>' + cards + '</div>';
+  };
+
   window.MK_LEGAL = {
     legal:   { eyebrow:'Informations légales', title:'Mentions légales', html:LEGAL },
     privacy: { eyebrow:'Tes données', title:'Politique de confidentialité', html:PRIVACY },

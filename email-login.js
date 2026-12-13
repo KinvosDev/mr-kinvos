@@ -38,7 +38,7 @@
     $('loginPhone').value = r.phone; $('codeInput').value = r.code;
     if(typeof tryLogin === 'function') tryLogin(); else say('Connexion impossible : recharge la page.');
   };
-  var css = '.mk-panel{padding:6px 2px}.mk-panel p{margin:0 0 10px;font-size:14px;line-height:1.4}.mk-panel label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}'
+  var css = '.mk-panel{padding:6px 2px}.mk-panel p{margin:0 0 10px;font-size:13px;line-height:1.4}.mk-panel label{display:block;font-size:12px;font-weight:600;margin:10px 0 4px}'
     + '.mk-panel input{width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #cfd8ea;border-radius:12px;font-size:16px;background:#fff}'
     + '.mk-panel input[hidden],.mk-panel [hidden]{display:none!important}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
