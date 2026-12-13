@@ -2543,7 +2543,7 @@ html.mk-on .bottomicons,html.mk-on .hp-fab{display:none!important}
 /* appliqué tout de suite (avant le premier dessin) pour qu'aucun écran de l'ancienne application ne clignote */
 (function(){ try{ var s = JSON.parse(localStorage.getItem('ficheprobot_session_v1') || 'null'); if(s && s.phone){ var c = document.documentElement.classList; c.add('mk-on'); c.add('mk-home'); } }catch(e){} })();
 </script>
-<link rel="stylesheet" href="mk-design.css?v=31">
+<link rel="stylesheet" href="mk-design.css?v=32">
 </head>
 <body>
 <style>
@@ -2555,7 +2555,7 @@ html.mk-on .bottomicons,html.mk-on .hp-fab{display:none!important}
 #splash img{position:relative;width:100%;height:100%;animation:spPop .8s cubic-bezier(.2,1.5,.4,1) both}
 #splash p{margin:26px 24px 0;text-align:center;font:600 15px Poppins,Inter,sans-serif;color:#0B2A52;animation:spUp .6s ease .45s both}
 #splash .sp-bar{width:140px;height:5px;margin-top:22px;border-radius:9px;background:rgba(10,108,240,.18);overflow:hidden}
-#splash .sp-bar b{display:block;height:100%;background:linear-gradient(90deg,#0646B8,#34A8FF,#FFD60A);transform-origin:left;animation:spLoad 1.9s ease both}
+#splash .sp-bar b{display:block;height:100%;background:linear-gradient(90deg,#0646B8,#34A8FF,#FFD60A);transform-origin:left;animation:spLoad 4.1s ease both}
 @keyframes spPop{from{opacity:0;transform:scale(.4) rotate(-12deg)}to{opacity:1;transform:none}}
 @keyframes spRing{0%{opacity:.6;transform:scale(.9)}100%{opacity:0;transform:scale(1.45)}}
 @keyframes spUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -2580,7 +2580,7 @@ html.mk-on .bottomicons,html.mk-on .hp-fab{display:none!important}
       if(!s) return;
       s.classList.add('out');
       setTimeout(()=>s.remove(), 500);
-    }, Math.max(300, 2000 - performance.now()));
+    }, Math.max(300, 4500 - performance.now()));
   });
 </script>
 <div id="pdf-root"></div>
@@ -13843,7 +13843,7 @@ function fpbHelpAvatar(){
   return '<span class="hp-av" aria-hidden="true"><img src="mr-kinvos.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.replaceWith(document.createTextNode(\'MK\'))"></span>';
 }
 var fpbHelpHist = [];      // [{role:'user'|'bot', text, id?}]
-var fpbHelpBusy = false;
+var fpbHelpBusy = false, fpbHelpStreaming = false;
 /* Menu des tâches de Mr KINVOS : [libellé du bouton, phrase envoyée]. L'enseignant peut aussi écrire sa demande librement. */
 /* Menu de Mr KINVOS : « Fiches prêtes » n'apparaît que pour le compte propriétaire. */
 /* Menu des tâches, rangé par thème : [icône, libellé, phrase envoyée]. « Fiches prêtes » n'apparaît que pour le compte propriétaire. */
@@ -14209,7 +14209,7 @@ function fpbHelpRender(){
     ? `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">${(() => { const n = fpbHelpFirstName(); return n ? 'Bonjour <b>' + escapeHtml(n) + '</b> ! ' : 'Bonjour ! '; })()}👋<br><b>Que puis-je faire pour toi aujourd'hui ?</b><br>Écris-moi directement ta demande ou touche une question ci-dessous.</div></div>`
     : `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">${(() => { const n = fpbHelpFirstName(); return n ? 'Bonjour <b>' + escapeHtml(n) + '</b> ! ' : 'Bonjour ! '; })()}Moi, c'est <b>${FPB_HELP_NAME}</b>, l'IA pédagogique des enseignants de la maternelle et du primaire du Bénin 👋<br>Pose-moi ta question de classe (leçon, notion, évaluation, exercices) ou sur l'application : je t'explique étape par étape et je t'ouvre directement le bon écran.<br>Je peux aussi <b>faire certaines tâches à ta place</b> (par exemple ta liste de classe en PDF) : je te demande les informations, je prépare le PDF et tu n'as plus qu'à le télécharger. Si un accès est épuisé ou absent de ton compte, je te le dis.<br><b>Alors, que puis-je faire pour toi aujourd'hui ?</b></div></div>`;
   box.innerHTML = hello + (fpbHelpHist.length ? '' : `<div class="hp-menu-t">Pose-moi n'importe quelle question :</div><div class="hp-chips">${FPB_HELP_CHIPS.map((q, i) => `<button type="button" class="hp-chip" onclick="fpbHelpAsk(FPB_HELP_CHIPS[${i}])">${escapeHtml(q)}</button>`).join('')}</div>`)
-    + fpbHelpMsgsHtml() + (fpbHelpBusy ? `<div class="hp-typing">${FPB_HELP_NAME} écrit…</div>` : '');
+    + fpbHelpMsgsHtml() + (fpbHelpBusy && !fpbHelpStreaming ? `<div class="hp-typing">${FPB_HELP_NAME} écrit…</div>` : '');
   box.scrollTop = fpbHelpHist.length ? box.scrollHeight : 0;   // conversation vide : on montre le début (présentation + liste des tâches)
   try{ if(window.MKT && MKT.bar) MKT.bar(); }catch(e){}
 }
@@ -14325,11 +14325,35 @@ function fpbHelpNetPaint(){
   } else { b.className = 'hp-net'; b.textContent = ''; }
 }
 /* Appel au serveur d'aide. net = true : échec réseau (le message peut être gardé). */
-async function fpbHelpServer(q, img, history){
+async function fpbHelpServer(q, img, history, onChunk){
   try{
     const s = getSession() || {};
-    const r = await fetch(`${PAYMENT_API_BASE}/api/support-chat`, { method:'POST', headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ question: q.slice(0, 500), history, phone: s.phone || '', code: s.code || '', prenom: fpbHelpFirstName() || undefined, image: img || undefined }) });
+    const payload = { question: q.slice(0, 500), history, phone: s.phone || '', code: s.code || '', prenom: fpbHelpFirstName() || undefined, image: img || undefined };
+    if(onChunk) payload.stream = true;   // réponse en flux : les mots s'affichent au fur et à mesure
+    const r = await fetch(`${PAYMENT_API_BASE}/api/support-chat`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(payload) });
+    const ct = r.headers.get('content-type') || '';
+    if(onChunk && r.ok && ct.indexOf('text/event-stream') >= 0 && r.body && r.body.getReader){
+      const rd = r.body.getReader(), dec = new TextDecoder();
+      let buf = '', acc = '', fin = null;
+      const eat = line => {
+        if(line.indexOf('data:') !== 0) return;
+        try{
+          const j = JSON.parse(line.slice(5));
+          if(j.t){ acc += j.t; onChunk(acc); }
+          if(j.done) fin = j;
+        }catch(e){}
+      };
+      for(;;){
+        const x = await rd.read(); if(x.done) break;
+        buf += dec.decode(x.value, { stream:true });
+        const parts = buf.split('\n\n'); buf = parts.pop();
+        parts.forEach(eat);
+      }
+      if(buf) eat(buf);
+      if(fin && fin.answer) return { ans: fin.answer, id: fin.id || '' };
+      if(acc.trim()) return { ans: acc.trim(), id: '' };
+      return { ans: "Je n'arrive pas à répondre pour le moment. Réessaie dans un instant, ou écris à l'équipe : je lui prépare un message avec ton problème.\n[[go:whatsapp]]", id:'' };
+    }
     const d = await r.json().catch(() => ({}));
     if(r.ok && d.ok && d.answer) return { ans: d.answer, id: d.id || '' };
     return { ans: (d && d.error && r.status === 400) ? d.error : "Je n'arrive pas à répondre pour le moment (souci du serveur). Réessaie dans un instant, ou écris à l'équipe : je lui prépare un message avec ton problème.\n[[go:whatsapp]]", id:'' };
@@ -14450,11 +14474,34 @@ async function fpbHelpAsk(q, img){
   fpbHelpHist.push(msg);
   fpbHelpBusy = true; fpbHelpRender();
   const send = document.getElementById('hpSend'); if(send) send.disabled = true;
-  const r = await fpbHelpServer(q, img, history);
+  /* Réponse en flux : on crée la bulle de Mr KINVOS dès les premiers mots, puis on la remplit (rafraîchie au plus toutes les 90 ms). */
+  let live = null, liveT = 0, liveShown = false;
+  /* 1er affichage : rendu complet ; ensuite on ne remplace QUE la bulle en cours (beaucoup plus rapide, plus de saccades) */
+  const paintLive = () => {
+    liveT = 0;
+    const box = document.getElementById('hpMsgs'); if(!live || !box) return;
+    const rows = box.querySelectorAll('.hp-row');
+    if(liveShown && rows.length){
+      const tmp = document.createElement('div'); tmp.innerHTML = fpbHelpMsgHtml(live, fpbHelpHist.indexOf(live));
+      const nr = tmp.firstElementChild; if(!nr) return;
+      const near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+      rows[rows.length - 1].replaceWith(nr);
+      if(near) box.scrollTop = box.scrollHeight;
+    } else { fpbHelpRender(); liveShown = true; }
+  };
+  const r = await fpbHelpServer(q, img, history, txt => {
+    const shown = String(txt).replace(/\[\[[^\]]*$/, '').replace(/\[\[go:[a-z]+\]\]/gi, '').trim();
+    if(!shown) return;
+    if(!live){ live = { role:'bot', text:shown }; fpbHelpHist.push(live); fpbHelpStreaming = true; } else live.text = shown;
+    if(!liveT) liveT = setTimeout(paintLive, 50);
+  });
+  if(liveT){ clearTimeout(liveT); liveT = 0; }
+  fpbHelpStreaming = false;
   fpbHelpBusy = false;
   const s2 = document.getElementById('hpSend'); if(s2) s2.disabled = false;
-  if(r.net){ fpbHelpQueueAdd(q, img, msg); return; }   // réseau coupé pendant l'envoi : message gardé
-  fpbHelpHist.push({ role:'bot', text:r.ans, id:r.id });
+  if(r.net && !live){ fpbHelpQueueAdd(q, img, msg); return; }   // réseau coupé pendant l'envoi : message gardé
+  if(live){ live.text = r.net ? live.text : r.ans; live.id = r.id || ''; }
+  else fpbHelpHist.push({ role:'bot', text:r.ans, id:r.id });
   fpbHelpSave(); fpbHelpRender();
   try{ if(window.MKT && MKT.resume) MKT.resume(); }catch(e){}   // tâche en cours : Mr KINVOS la reprend après une question libre
 }

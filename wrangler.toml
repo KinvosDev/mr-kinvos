@@ -24,3 +24,12 @@ binding = "AI"
 # Rappels automatiques (abonnement qui expire) : une exécution par heure
 [triggers]
 crons = ["0 * * * *"]
+
+# Temps réel des discussions (Durable Object : une connexion WebSocket par discussion ouverte) — ajouté le 13/12/2026
+[[durable_objects.bindings]]
+name = "MK_HUB"
+class_name = "MkHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MkHub"]

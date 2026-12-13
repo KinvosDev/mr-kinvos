@@ -89,3 +89,9 @@ html body .picker-card,html body .fiche-row,html body .fichecard,html body .mp-c
 @media (prefers-reduced-motion:reduce){html body *{animation:none!important;transition:none!important}}
 /* ---------- Impression : aucun effet ---------- */
 @media print{html body *{box-shadow:none!important;animation:none!important}}
+
+/* ---------- Toucher immédiat (13/12/2026) : pas de délai de 300 ms, pas de zoom au double-toucher, retour visuel instantané ---------- */
+html{touch-action:manipulation}
+html body button,html body a,html body [role=button],html body label,html body summary,html body select,html body input[type=button],html body input[type=submit],html body input[type=checkbox],html body input[type=radio],html body [onclick]{touch-action:manipulation}
+html body button:not(:disabled):active,html body a:active,html body [role=button]:active,html body .mk-it:active,html body .mg-it:active,html body .hp-chip:active,html body .hp-go:active{opacity:.72;transition:none}
+html body .mk-it:active,html body .mg-it:active{background:rgba(10,108,240,.08)}

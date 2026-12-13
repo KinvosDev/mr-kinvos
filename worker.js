@@ -13,7 +13,11 @@ import * as userLogin from './functions/api/user-login.js';
 import * as emailAuth from './functions/api/email-auth.js';
 import * as mkAccount from './functions/api/mk-account.js';
 import * as chatRoom from './functions/api/chat-room.js';
+import * as rtSocket from './functions/api/rt.js';
+export { MkHub } from './functions/api/_hub.js';
 import * as chatMedia from './functions/api/chat-media.js';
+import * as social from './functions/api/social.js';
+import * as adminSocial from './functions/api/admin-social.js';
 import * as adminChat from './functions/api/admin-chat.js';
 import * as recordUsage from './functions/api/record-usage.js';
 import * as webhook from './functions/api/webhook.js';
@@ -150,7 +154,10 @@ const routes = {
   '/api/email-auth': emailAuth,
   '/api/mk-account': mkAccount,
   '/api/chat-room': chatRoom,
+  '/api/rt': rtSocket,
   '/api/chat-media': chatMedia,
+  '/api/social': social,
+  '/api/admin-social': adminSocial,
   '/api/admin-chat': adminChat,
   '/api/record-usage': recordUsage,
   '/api/webhook': webhook,

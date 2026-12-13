@@ -1,3 +1,122 @@
+MISE A JOUR MR KINVOS (13/12/2026) - REPONSES PLUS RAPIDES + TOUCHER IMMEDIAT
+  1) MR KINVOS PLUS RAPIDE : questions courtes sur l'application (90 caracteres ou moins, sans mot de pedagogie) -> modele plus leger en premier (llama-4-scout), reponse limitee a 550 mots-jetons ;
+     questions de pedagogie ou longues -> modele puissant en premier (comme avant). Base de connaissances envoyee a l'IA reduite (11000 -> 6500 caracteres) : le 1er mot arrive plus vite.
+     Delai d'attente du 1er mot : 7 s -> 5 s avant de passer au modele suivant. Si une reponse sur l'application te parait moins precise, remets MODELS_QUICK = MODELS dans functions/api/support-chat.js.
+  2) AFFICHAGE : pendant que Mr KINVOS ecrit, seule la bulle en cours est mise a jour (avant : toute la conversation etait redessinee toutes les 90 ms) -> plus fluide, surtout avec une longue conversation.
+  3) TOUCHER : plus de delai de 300 ms ni de zoom au double-toucher (touch-action: manipulation), retour visuel immediat a l'appui sur les boutons et lignes de menu (aussi sur iPhone).
+  Fichiers : functions/api/support-chat.js, index.html, mk-design.css (v32), messenger.js, service-worker.js (cache v55). Base de donnees : rien a lancer. A DEPLOYER : le Worker ET le site.
+
+MISE A JOUR MR KINVOS (13/12/2026) - SUPPRESSION DE COMPTE + MESSAGES HORS CONNEXION
+  1) SUPPRIMER MON COMPTE : Menu ☰ > « Supprimer mon compte » (pas pour le proprietaire). L'utilisateur saisit son email, son mot de passe et le mot SUPPRIMER.
+     Le serveur (/api/mk-account, action « delete ») efface : compte, identifiants, profil + photos, medias (photos, vocaux, videos), groupes, contacts, blocages, reglages, notifications.
+     Ses anciens messages restent dans les fils des autres mais sont vides. Les paiements sont CONSERVES (comptabilite). Les signalements restent pour la moderation.
+     Les comptes administrateur et proprietaire ne peuvent pas etre supprimes par cette voie. L'email peut ensuite etre reutilise pour creer un nouveau compte.
+  2) MESSAGES HORS CONNEXION : un message TEXTE ecrit sans reseau (ou quand le serveur ne repond pas) reste a l'ecran avec « ⏳ hors connexion », est garde sur le telephone
+     (jusqu'a 50 messages) et part tout seul des que le reseau revient (evenement « online », retour de l'application, ou toutes les 10 s). Pas de doublon (meme identifiant « k »).
+     Les refus explicites du serveur (blocage, suspension, trop de messages…) ne sont PAS mis en attente : l'utilisateur les voit tout de suite.
+     LIMITE : photos, vocaux, videos, documents et sondages ne sont pas encore mis en attente (il faut du reseau pour les envoyer).
+  Fichiers : functions/api/mk-account.js, messenger.js, service-worker.js (cache v54). Base de donnees : rien a lancer.
+  A DEPLOYER : le Worker (npx wrangler deploy) ET le site.
+
+MISE A JOUR MR KINVOS (13/12/2026) - TEMPS REEL (WEBSOCKET + DURABLE OBJECT)
+  1) Principe : la discussion ouverte garde une connexion WebSocket. Quand un message est envoye, modifie, supprime, epingle, reagi, vote, ou quand quelqu'un ecrit, le serveur envoie
+     un petit signal (sans contenu) et les telephones rechargent la discussion TOUT DE SUITE (affichage en une fraction de seconde, « ecrit… » instantane).
+     Les messages continuent de passer par /api/chat-room (memes verifications d'acces, memes blocages / confidentialite). Un jeton a usage unique (60 s) est delivre apres ces verifications.
+  2) SECOURS : le sondage reste actif mais ralenti (5 s en activite, 15 s sans activite) tant que la connexion temps reel est ouverte ; si elle tombe ou n'est pas activee, retour automatique
+     au sondage rapide (1 s). Reconnexion automatique (1, 2, 4… jusqu'a 30 s) et au retour de l'application au premier plan. Rien ne casse si le temps reel n'est pas active.
+  3) wrangler.toml : DEJA MIS A JOUR dans ce projet complet (lien MK_HUB + migration MkHub). Rien a ajouter. Pour memoire, les lignes sont :
+        [[durable_objects.bindings]]
+        name = "MK_HUB"
+        class_name = "MkHub"
+
+        [[migrations]]
+        tag = "v1"
+        new_sqlite_classes = ["MkHub"]
+     (si tu as deja une section [[migrations]], ajoute un nouveau bloc avec tag = "v2" par exemple.) Puis : npx wrangler deploy
+  4) A SURVEILLER : les Durable Objects ont leurs propres quotas (page Cloudflare > Workers & Pages > Durable Objects). Chaque signal envoye et chaque connexion comptent.
+  5) LIMITES : « Vu » (accuse de lecture) et la liste des discussions ne sont pas encore poussees en temps reel (sondage de secours). Seule la discussion OUVERTE est en temps reel.
+  Fichiers : functions/api/_hub.js (NOUVEAU), functions/api/rt.js (NOUVEAU), functions/api/chat-room.js, worker.js, messenger.js, service-worker.js (cache v53).
+  Base de donnees : rien a lancer (table mk_rt creee toute seule). A DEPLOYER : le Worker (npx wrangler deploy) ET le site.
+
+MISE A JOUR MR KINVOS (13/12/2026) - SONDAGE A 1 SECONDE
+  1) La conversation ouverte interroge le serveur toutes les 1 s tant que l'utilisateur est actif (avant : 2,5 s), puis toutes les 2,5 s apres 1 min sans activite et toutes les 5 s apres 5 min.
+  2) Les requetes restent « legeres » (nouveaux messages seulement), la version complete toutes les 10 s. Charge sur la base environ 2,5 fois plus elevee en conversation active : a surveiller dans Cloudflare > D1.
+  Fichiers : messenger.js, service-worker.js (cache v52). A DEPLOYER : le site seulement (le Worker ne change pas).
+
+MISE A JOUR MR KINVOS (13/12/2026) - CHIFFREMENT RETIRE
+  1) Les discussions privees ne sont plus chiffrees : les messages s'envoient et se lisent normalement, on peut ecrire a tout contact, et l'administrateur peut de nouveau examiner un message signale.
+  2) Plus de fenetre « code de securite », plus de bouton « Chiffrement », plus de secret garde a la connexion. Modification des messages et recherche refonctionnent partout.
+  3) ANCIENS MESSAGES CHIFFRES (envoyes pendant la periode ou le chiffrement etait actif) : ils restent illisibles ; l'application affiche « Ancien message chiffre (illisible) ».
+  4) Le serveur n'accepte plus les actions key-mine / key-set / key-get ni l'envoi de messages chiffres. La table mk_keys reste en base sans etre utilisee (rien a supprimer).
+  Fichiers : messenger.js, index.html, functions/api/chat-room.js, service-worker.js (cache v51).
+  Base de donnees : rien a lancer. A DEPLOYER : le Worker (npx wrangler deploy) ET le site.
+  Les sections « chiffrement » plus bas dans ce fichier sont conservees comme historique : elles ne s'appliquent plus.
+
+MISE A JOUR MR KINVOS (13/12/2026) - CHIFFREMENT AUTOMATIQUE (PLUS DE CODE DE SECURITE A CHOISIR)
+  1) L'utilisateur n'a plus rien a faire : au premier lancement apres connexion (email + mot de passe), la cle est creee toute seule sur le telephone. Plus de fenetre « code de securite ».
+  2) NOUVEAU TELEPHONE : il suffit de se connecter avec le meme email + mot de passe, la cle est retrouvee automatiquement. La copie gardee sur le serveur (« v2 ») est protegee par un secret derive
+     du mot de passe (calcule sur le telephone a la connexion, SHA-256 puis PBKDF2 250 000 tours + AES-GCM).
+  3) MOT DE PASSE CHANGE (« Mot de passe oublie ») : sur le telephone habituel, la sauvegarde est refaite toute seule avec le nouveau mot de passe. Si l'utilisateur n'a plus son ancien telephone ET change de mot de passe,
+     une nouvelle cle est creee : les anciens messages chiffres deviennent illisibles (les nouveaux fonctionnent).
+  4) CONNEXION DE SECOURS (numero + code d'acces, sans mot de passe) : la cle reste sur le telephone seulement (pas de sauvegarde serveur). Sur un autre telephone, se connecter avec email + mot de passe.
+  5) ANCIENS « CODES DE SECURITE » (version precedente du zip) : ils restent acceptes (la fenetre ne s'affiche que dans ce cas) ; la sauvegarde passe en automatique des que la cle est presente sur le telephone.
+  6) LIMITE A CONNAITRE : comme le mot de passe passe par le serveur a la connexion, ce chiffrement protege contre la lecture de la base de donnees, des sauvegardes, des notifications et des administrateurs ;
+     il ne protege pas contre un serveur dont le code serait modifie. Un code de securite separe (ancienne version) offrait plus, mais obligeait l'utilisateur a le retenir.
+  7) Un contact qui n'a pas encore ouvert l'application mise a jour ne peut pas recevoir de message prive (on n'envoie jamais en clair) : il lui suffit d'ouvrir Mr KINVOS une fois.
+  Fichiers : messenger.js, index.html (secret derive du mot de passe a la connexion), functions/api/chat-room.js (key-set accepte v1/v2 et vide), service-worker.js (cache v50).
+  Base de donnees : rien a lancer. A DEPLOYER : le Worker (npx wrangler deploy) ET le site.
+
+MISE A JOUR MR KINVOS (13/12/2026) - CHIFFREMENT DE BOUT EN BOUT DES DISCUSSIONS PRIVEES
+  1) PRINCIPE : chaque compte a une paire de cles creee sur son telephone (ECDH P-256). Le serveur ne garde que la cle publique et une copie de la cle privee
+     PROTEGEE par le « code de securite » de l'utilisateur (PBKDF2 250 000 tours + AES-GCM) : il ne peut pas la lire. Chaque discussion privee utilise une cle
+     AES-256-GCM derivee des deux comptes ; le serveur ne stocke que « e2e1:<iv>:<texte chiffre> ». Les apercus, notifications push et signalements montrent « Message chiffre ».
+  2) ACTIVATION : au premier lancement (environ 6 s apres l'ouverture), une fenetre demande de choisir un code de securite (8 caracteres minimum, NON recuperable).
+     Nouveau telephone : l'application demande ce code et retrouve la cle. « Code oublie » repart a zero (les anciens messages chiffres deviennent illisibles).
+  3) REGLES : on ne peut ecrire en prive qu'a un contact qui a active le chiffrement (jamais d'envoi en clair par defaut). Options de la discussion > « Chiffrement » :
+     etat + code de verification a comparer avec le contact. Alerte si la cle d'un contact change. Un message chiffre ne peut pas etre modifie (bouton masque).
+     L'export d'une discussion privee est dechiffre sur le telephone. La recherche dans les messages ne couvre pas les textes chiffres.
+  4) NON CHIFFRES DE BOUT EN BOUT (volontaire) : groupes et discussion avec l'administrateur (moderation, signalements, administrateur unique). Photos, vocaux, documents : pas encore.
+  5) LIMITE A CONNAITRE : l'administrateur ne peut plus lire le contenu d'un message prive signale. Anciens messages deja envoyes en clair : restent lisibles tels quels.
+  Fichiers : messenger.js, functions/api/chat-room.js (actions key-mine / key-set / key-get, table mk_keys creee toute seule), functions/api/_chatroom.js, service-worker.js (cache v49).
+  Base de donnees : rien a lancer. A DEPLOYER : le Worker (npx wrangler deploy) ET le site. Ce zip est cumulatif avec celui du limiteur / export (meme date).
+
+MISE A JOUR MR KINVOS (13/12/2026) - ANTI-ABUS, EXPORT DES DISCUSSIONS, SONDAGE ADAPTATIF, PUSH REGLABLE
+  1) ANTI-ABUS : nouveau limiteur (functions/api/_ratelimit.js, table mk_rate creee toute seule). Creation de compte : 8 par heure et par connexion, 5 par heure et par email.
+     Photos / videos / documents : 120 envois par heure et par compte (en plus des 10 par minute deja en place). Signalements : 15 par jour (deja en place).
+  2) EXPORT : « Exporter la discussion » dans Infos du groupe et dans les options d'une discussion privee (et celle de l'administrateur). Fichier texte des 1500 derniers messages
+     (date, nom, texte ; photos/vocaux/documents indiques par leur nom), sans les messages supprimes, temporaires expires, vides localement ou de comptes bloques. Partage direct si le telephone le permet, sinon telechargement. 10 exports par heure.
+  3) SONDAGE ADAPTATIF : la conversation ouverte interroge le serveur toutes les 2,5 s tant que l'utilisateur est actif, puis 5 s apres 1 min sans activite et 10 s apres 5 min (avant : 2,5 s en permanence). Moins de charge sur la base.
+  4) PUSH : le plafond de 40 appareils par message de groupe devient reglable avec la variable MK_PUSH_MAX (Cloudflare > Worker > Variables ; 40 par defaut, 900 au maximum).
+     A n'augmenter qu'avec l'offre Workers payante (limite de requetes par execution).
+  Non fait volontairement : mots de passe admin, .assetsignore, appels vocaux/video, roles multiples (l'administrateur reste unique).
+  Fichiers : functions/api/_ratelimit.js (NOUVEAU), mk-account.js, chat-media.js, chat-room.js, _chatpush.js, messenger.js, service-worker.js (cache v48).
+  Base de donnees : rien a lancer. A DEPLOYER : le Worker (npx wrangler deploy) ET le site.
+
+MISE A JOUR MR KINVOS (13/12/2026) - GROUPE : CLIC SUR LE NOM, NOM CENTRE, PHOTO DU GROUPE, PHOTOS PLUS NETTES
+  1) En-tete du groupe : toucher la photo ou le nom ouvre « Infos du groupe » (comme les 3 points). Pareil dans les discussions privees (options du contact).
+  2) Le nom du groupe (et la ligne « n membres ») est centre dans l'en-tete.
+  3) Photo du groupe : dans « Infos du groupe », bouton « Ajouter / Changer la photo du groupe » (administrateur) : choisir la photo l'enregistre directement.
+     Le groupe officiel affiche le logo Mr KINVOS tant qu'aucune photo n'est choisie.
+  4) Photos envoyees : 1920 px au lieu de 1280, qualite 86 % au lieu de 72 % (reduite automatiquement si la photo depasse 2,8 Mo), affichage un peu plus grand.
+  Fichiers : messenger.js, service-worker.js (cache v47). A DEPLOYER : le site seulement (le Worker n'a pas change).
+
+MISE A JOUR MR KINVOS (12/12/2026) - TITRES DES MENUS, LOGO D'OUVERTURE PLUS LONG, EMOJIS / STICKERS PLUS PETITS + STICKERS MR KINVOS
+  1) TITRES : onglet du bas « Alertes » renomme « Notifications ». Les ecrans Team, Notifications et Menu ont maintenant le meme en-tete que Mr KINVOS
+     (petit logo + sous-titre : « Enseignants et groupes », « Messages et alertes », « Compte et outils »).
+  2) LOGO D'OUVERTURE : affiche 4,5 secondes au lieu de 2 (barre de chargement ralentie en consequence). Reglage : index.html, « 4500 - performance.now() » et « spLoad 4.1s ».
+  3) EMOJIS / STICKERS : panneau reduit (environ 29 % de l'ecran au lieu d'environ 40 %), le clavier se ferme a l'ouverture, boutons Emojis/Stickers plus petits,
+     stickers plus petits dans la conversation. 14 nouveaux stickers avec le logo Mr KINVOS (en tete de liste) + 6 stickers emoji.
+  Fichiers : messenger.js, index.html, service-worker.js (cache v46). A DEPLOYER : le site seulement (le Worker n'a pas change).
+
+MISE A JOUR MR KINVOS (12/12/2026) - GROUPE : BOUTON + QUI NE S'OUVRAIT PAS + LISTE DES VOTANTS AU SONDAGE
+  1) BOUTON « + » : si on le touchait avant que le serveur ait envoye les droits du groupe (reseau lent), la feuille « Envoyer » s'ouvrait VIDE
+     (ni Photo, ni Document, ni Sondage). Maintenant les choix s'affichent toujours (le serveur refuse si le membre n'a pas le droit) ;
+     si le membre n'a vraiment aucun droit, un message clair remplace la feuille vide.
+  2) SONDAGE : bouton « Voir qui a voté » sous chaque sondage ayant au moins un vote -> liste des votants par choix (prenom + initiale du nom,
+     « Toi » pour son propre vote, jamais le numero de telephone). Mise a jour automatique avec le rafraichissement du groupe.
+  Fichiers : messenger.js, functions/api/_chatroom.js (pollStates), functions/api/chat-room.js, service-worker.js (cache v45).
+  Base de donnees : rien a lancer. A DEPLOYER : le Worker (npx wrangler deploy) ET le site.
+
 MISE A JOUR MR KINVOS (12/12/2026) - ADMINISTRATEUR RECONNU DANS LA MESSAGERIE
   Le compte proprietaire (0166661846 / email administrateur) est reconnu dans le groupe : ses messages portent le nom « Administrateur »,
   il peut supprimer le message de n'importe qui (menu du message > Supprimer pour tous) et epingler / desepingler un message en haut du groupe.

@@ -428,6 +428,7 @@ const TABS = [
   { id:'ambassadors',   ic:'🤝', label:'Ambassadeurs',        group:'Comptes' },
   { id:'notif',         ic:'🔔', label:'Notifications',       group:'Comptes' },
   { id:'suggestions',   ic:'💡', label:'Suggestions & erreurs', group:'Comptes' },
+  { id:'signalements',  ic:'🚩', label:'Signalements',        group:'Comptes' },
   { id:'resumes',       ic:'📘', label:'Résumés',             group:'Contenu' },
   { id:'clientdl',      ic:'⬇️', label:'Télécharger pour un client', group:'Contenu' },
   { id:'autres',        ic:'🗂️', label:'Ressources « Autres »', group:'Contenu' },
@@ -638,6 +639,7 @@ async function loadTab(){
     if(currentTab === 'ambassadors') return await renderAmbassadorsTab(box);
     if(currentTab === 'messages') return await renderMessagesTab(box);
     if(currentTab === 'suggestions') return await renderSuggestionsTab(box);
+    if(currentTab === 'signalements') return await renderReportsTab(box);
     if(currentTab === 'notif') return await renderNotifTab(box);
     if(currentTab === 'paper') return await renderPaperTab(box);
     if(currentTab === 'autres') return await renderAutresTab(box);
@@ -2689,6 +2691,39 @@ function msgPollNew(){
     }catch(e){ go.disabled = false; go.textContent = 'Envoyer'; alert(e.message); }
   };
   o.querySelector('#msgPollQ').focus();
+}
+
+
+/* ---------- Signalements (Mr Kinvos Chat) ---------- */
+let repStatus = 'open';
+async function renderReportsTab(box){
+  box.innerHTML = '<div class="empty">Chargement des signalements…</div>';
+  const d = await apiPost('admin-social', { action:'reports', status:repStatus });
+  const list = d.reports || [];
+  const chip = (k, l) => `<button onclick="repStatus='${k}'; switchTab('signalements')" style="border:1.5px solid ${repStatus===k?'var(--blue)':'var(--line)'}; background:${repStatus===k?'var(--bg-soft)':'#fff'}; color:var(--ink); border-radius:20px; padding:6px 12px; font-size:12px; font-weight:600; cursor:pointer;">${l}</button>`;
+  const cards = list.map(r => `
+    <div style="border:1px solid var(--line); border-left:4px solid #D93025; border-radius:12px; padding:14px; margin-bottom:12px; background:#fff;">
+      <div style="font-weight:700;">${escapeHtml(r.target.name)} <span style="color:var(--muted,#65676B); font-weight:500;">${escapeHtml(r.target.id)} · ${escapeHtml(r.target.phone)}</span></div>
+      <div style="font-size:13px; margin-top:4px;">Motif : <b>${escapeHtml(r.reason)}</b> · signalé par ${escapeHtml(r.reporter)} · ${new Date(r.ts).toLocaleString('fr-FR')}</div>
+      <div style="font-size:12px; margin-top:2px;">${r.total} signalement(s) ouvert(s) pour ce compte${r.room ? ' · salon ' + escapeHtml(r.room) : ''}</div>
+      ${r.detail ? `<div style="margin-top:8px; font-size:14px;">${escapeHtml(r.detail)}</div>` : ''}
+      ${r.snippet ? `<div style="margin-top:8px; padding:8px 10px; background:#F0F2F5; border-radius:8px; font-size:13px;">« ${escapeHtml(r.snippet)} »</div>` : ''}
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <button class="small" onclick="repAct('resolve',{id:${Number(r.id)},status:'${r.status==='open'?'done':'open'}'})">${r.status==='open'?'✓ Classer':'Rouvrir'}</button>
+        <button class="small danger" onclick="repSuspend('${escapeAttr(r.target.phone)}')">⏸ Suspendre</button>
+        <button class="small secondary" onclick="repAct('unsuspend',{phone:'${escapeAttr(r.target.phone)}'})">▶ Lever la suspension</button>
+      </div>
+    </div>`).join('');
+  box.innerHTML = `<div style="display:flex; gap:8px; margin-bottom:12px;">${chip('open','À traiter')}${chip('done','Classés')}</div>` + (cards || '<div class="empty">Aucun signalement.</div>');
+}
+async function repAct(action, extra){
+  try{ await apiPost('admin-social', { action, ...extra }); toast('C’est fait'); switchTab('signalements'); }
+  catch(e){ toast(e.message); }
+}
+function repSuspend(phone){
+  const h = prompt('Suspendre combien d’heures ? (0 = sans limite)', '24');
+  if(h === null) return;
+  repAct('suspend', { phone, hours: Math.max(0, Number(h) || 0) });
 }
 
 async function renderSuggestionsTab(box){
