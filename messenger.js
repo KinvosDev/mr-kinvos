@@ -478,6 +478,50 @@
   ].join('\n');
 
   css += '\n' + [
+  "/* ===== HISTORIQUE DES TÉLÉCHARGEMENTS (12/2026) : espace propre à Mr KINVOS, comme « Mes achats » ===== */",
+  "#mkDlh{position:fixed;inset:0;z-index:8700;background:var(--mk-bg);display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:var(--mk-ink)}",
+  "#mkDlh::before{content:\"\";position:absolute;left:0;right:0;top:0;height:220px;pointer-events:none;background:radial-gradient(110% 100% at 90% -10%,#CFE3FF 0%,rgba(207,227,255,0) 62%),radial-gradient(80% 90% at 0% 0%,#E6F0FF 0%,rgba(230,240,255,0) 60%)}",
+  "#mkDlh .dh-wrap{position:relative;width:100%;max-width:680px;margin:0 auto;height:100%;display:flex;flex-direction:column}",
+  "#mkDlh .dh-top{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 4px 8px;min-height:58px}",
+  "#mkDlh .dh-bk,#mkDlh .dh-rf{flex:none;width:42px;height:42px;border:none;border-radius:50%;background:#fff;color:var(--mk-b2);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--mk-sh1)}",
+  "#mkDlh .dh-rf{font-size:16.5px}",
+  "#mkDlh .dh-bk:active{transform:scale(.92)}",
+  "#mkDlh .dh-bk svg{width:24px;height:24px}",
+  "#mkDlh h2{flex:1;min-width:0;margin:0;font:800 20px/1.15 Poppins,Inter,sans-serif;letter-spacing:-.02em;background:linear-gradient(120deg,#0646B8,#0A6CF0 45%,#34A8FF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}",
+  "#mkDlh .dh-sub{padding:0 18px 6px 60px;font:500 12px/1.35 Inter,sans-serif;color:var(--mk-mut)}",
+  "#mkDlh .dh-fl{display:flex;gap:8px;overflow-x:auto;padding:8px 14px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}",
+  "#mkDlh .dh-fl::-webkit-scrollbar{display:none}",
+  "#mkDlh .dh-fl button{flex:none;border:none;border-radius:999px;padding:8px 13px;background:#fff;color:var(--mk-ink);font:600 12px Inter,sans-serif;cursor:pointer;box-shadow:var(--mk-sh1);white-space:nowrap}",
+  "#mkDlh .dh-fl button.on{background:linear-gradient(135deg,var(--mk-b1),var(--mk-b2) 55%,var(--mk-b3));color:#fff}",
+  "#mkDlh .dh-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 12px calc(96px + env(safe-area-inset-bottom))}",
+  "#mkDlh .dh-card{display:flex;flex-wrap:wrap;align-items:center;gap:12px;box-sizing:border-box;background:#fff;border-radius:18px;box-shadow:var(--mk-sh1);padding:13px 14px;margin:8px 0;border:2px solid transparent}",
+  "#mkDlh .dh-card.sel{border-color:var(--mk-b2);background:#F4F9FF}",
+  "#mkDlh .dh-ic{flex:none;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(145deg,#EAF3FF,#CFE3FF)}",
+  "#mkDlh .dh-tx{flex:1;min-width:0}",
+  "#mkDlh .dh-t{font:700 13.5px/1.3 Inter,sans-serif;overflow-wrap:anywhere;color:var(--mk-ink)}",
+  "#mkDlh .dh-s{margin-top:3px;font:500 11.5px/1.35 Inter,sans-serif;color:var(--mk-mut)}",
+  "#mkDlh .dh-ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #C5D3E8;display:flex;align-items:center;justify-content:center;color:#fff;font:700 14px/1 Inter,sans-serif}",
+  "#mkDlh .dh-card.sel .dh-ck{background:var(--mk-b2);border-color:var(--mk-b2)}",
+  "#mkDlh .dh-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px;border:none;border-radius:13px;background:linear-gradient(135deg,var(--mk-b1),var(--mk-b2) 55%,var(--mk-b3));color:#fff;font:700 12.5px Inter,sans-serif;cursor:pointer;box-shadow:0 6px 16px rgba(10,108,240,.25)}",
+  "#mkDlh .dh-b:active{transform:scale(.98)}",
+  "#mkDlh .dh-b[disabled]{opacity:.6}",
+  "#mkDlh .dh-lim{width:100%;font:600 11.5px Inter,sans-serif;color:var(--mk-soft)}",
+  "#mkDlh .dh-tools{display:flex;gap:10px;margin:16px 0 0}",
+  "#mkDlh .dh-tools button{flex:1;padding:11px 8px;border:none;border-radius:14px;background:#fff;box-shadow:var(--mk-sh1);color:var(--mk-b2);font:700 12.5px Inter,sans-serif;cursor:pointer}",
+  "#mkDlh .dh-tools button.red{color:#D93025}",
+  "#mkDlh .dh-selbar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;max-width:680px;margin:0 auto;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);box-shadow:0 -6px 20px rgba(16,38,63,.12);border-radius:18px 18px 0 0}",
+  "#mkDlh .dh-selbar button{flex:1;padding:12px 6px;border:none;border-radius:13px;background:#EAF3FF;color:var(--mk-b2);font:700 12.5px Inter,sans-serif;cursor:pointer}",
+  "#mkDlh .dh-selbar button.red{background:#D93025;color:#fff}",
+  "#mkDlh .dh-selbar button[disabled]{opacity:.45}",
+  "#mkDlh .dh-empty{margin:26px 4px;padding:30px 20px;border-radius:22px;background:#fff;box-shadow:var(--mk-sh1);text-align:center;color:var(--mk-mut);font:500 13px/1.5 Inter,sans-serif}",
+  "#mkDlh .dh-empty i{display:block;font-style:normal;font-size:35px;margin-bottom:8px}",
+  "#mkDlh .dh-empty b{display:block;font:700 14.5px Inter,sans-serif;color:var(--mk-ink);margin-bottom:4px}",
+  "#mkDlh .dh-msg{margin:10px 0 0;padding:11px 14px;border-radius:14px;background:#FFF4E5;color:#8A4B00;font:600 12px/1.4 Inter,sans-serif}",
+  "#mkDlh .dh-load{padding:26px;text-align:center;color:var(--mk-mut);font:500 13px Inter,sans-serif}",
+  "#mkDlh .dh-body{overscroll-behavior:contain}"
+  ].join('\n');
+
+  css += '\n' + [
   "/* ===== STATUTS + BULLES 12/2026 ===== */",
   "#mkInbox .mk-story{gap:12px;padding:8px 16px 10px;scroll-snap-type:none}",
   "#mkInbox .mk-st{width:62px;padding:0;border-radius:0;background:none;box-shadow:none;position:relative;font:600 11px/1.2 Inter,sans-serif;color:var(--mk-ink)}",
@@ -1271,7 +1315,7 @@
       + '<hr><div class="mk-gt" style="font-size:14.5px;color:#050505;font-weight:700">Ce que Mr KINVOS fait pour toi</div>';
     var g = []; try{ g = fpbHelpGroups(); }catch(e){}
     /* Lignes retirées du menu ☰ (elles restent disponibles en écrivant à Mr KINVOS) ; on garde les numéros d'origine pour mkTask */
-    var MENU_HIDE = ['Me connecter', 'Modifier mon profil', 'Code d\'accès oublié', 'Mes rappels du mois', 'Historique des fiches', 'Créer un compte', 'Mon abonnement', 'Mes accès restants', 'Payer (compte, achats)'];
+    var MENU_HIDE = ['Mes achats', 'Me connecter', 'Modifier mon profil', 'Code d\'accès oublié', 'Mes rappels du mois', 'Historique des fiches', 'Créer un compte', 'Mon abonnement', 'Mes accès restants', 'Payer (compte, achats)'];
     /* Fiches prêtes, Résumés et Ressources ont chacun leur propre espace (ils ne passent plus par la discussion avec Mr KINVOS) */
     var OWN = { 'Fiches prêtes':'ready', 'Résumés':'resumes', 'Ressources':'resources' };
     var readyShown = false;
@@ -1280,6 +1324,7 @@
       var rows = x.items.map(function(it, ii){
         if(MENU_HIDE.indexOf(it[1]) >= 0) return '';
         if(OWN[it[1]]) return itemAr(it[0], it[1], "mkGo('" + OWN[it[1]] + "')");
+        if(/^(Mes t[ée]l[ée]chargements|Historique des t[ée]l[ée]chargements)$/.test(it[1])) return itemAr(it[0], 'Historique des téléchargements', 'mkDlHistory()');
         return itemAr(it[0], it[1], 'mkTask(' + gi + ',' + ii + ')');
       }).join('');
       if(x.t === 'Documents à télécharger' && !readyShown){ try{ if(fichePreteVisible()) rows += itemAr('📦', 'Fiches prêtes', "mkGo('ready')"); }catch(e){} }
@@ -1657,7 +1702,7 @@
     if(Date.now() - profAt < 30000) return; profAt = Date.now();
     try{ if(typeof fpbProfLoad === 'function') Promise.resolve(fpbProfLoad()).then(function(){ var b = document.getElementById('mkInbox'), s = session(); if(b && s && tab === 'menu') paint(b, s); }).catch(function(){}); }catch(e){}
   }
-  window.mkTab = function(t){ var pu = document.getElementById('mkPurch'); if(pu) pu.remove(); var box = document.getElementById('mkInbox'), s = session(); if(!box || !s) return; tab = t; box.__h = inboxHtml(s); box.innerHTML = box.__h; updateBar(); if(t === 'menu') refreshProfile(); };
+  window.mkTab = function(t){ var pu = document.getElementById('mkPurch'); if(pu) pu.remove(); var pd = document.getElementById('mkDlh'); if(pd) pd.remove(); var box = document.getElementById('mkInbox'), s = session(); if(!box || !s) return; tab = t; box.__h = inboxHtml(s); box.innerHTML = box.__h; updateBar(); if(t === 'menu') refreshProfile(); };
   /* Touche Retour : quitte le mode sélection, puis revient à l'onglet principal. probe = compter sans agir. */
   window.mkBackSteps = function(probe){
     if(!document.getElementById('mkInbox')) return 0;
@@ -1667,7 +1712,7 @@
   };
   window.mkMenuToggle = function(){ window.mkTab(tab === 'menu' ? 'chat' : 'menu'); };
   window.mkBarGo = function(t){
-    var pu = document.getElementById('mkPurch'); if(pu) pu.remove();
+    var pu = document.getElementById('mkPurch'); if(pu) pu.remove(); var pd = document.getElementById('mkDlh'); if(pd) pd.remove();
     var s = session();
     if(!s){
       if(document.getElementById('mkChat')) window.mkCloseRoom();
@@ -1689,7 +1734,7 @@
   /* En-tête des écrans classiques : Mr KINVOS (photo + titre + flèche retour vers le Menu) à la place de « FICHEPROBOT ». */
   window.topBannerHtml = function(){
     var s = session(), v = (typeof state !== 'undefined' && state) ? state.view : '';
-    var titles = { profile:'Mon profil', login:'Connexion', subscribe:'Mes accès', purchases:'Mes achats', dlHistory:'Mes téléchargements', history:'Historique', legal:'Mentions légales', privacy:'Confidentialité', terms:'Conditions d’utilisation' };
+    var titles = { profile:'Mon profil', login:'Connexion', subscribe:'Mes accès', purchases:'Mes achats', dlHistory:'Historique des téléchargements', history:'Historique', legal:'Mentions légales', privacy:'Confidentialité', terms:'Conditions d’utilisation' };
     var title = titles[v] || window.__mkTitle || 'Mr KINVOS';
     var own = /^ready/.test(v) ? ['📦', 'Fiches prêtes', 'Espace Fiches prêtes'] : /^resume/.test(v) ? ['📝', 'Résumés de cours', 'Espace Résumés'] : /^resource/.test(v) ? ['📚', 'Ressources didactiques', 'Espace Ressources'] : null;
     var back = s ? '<button type="button" class="mk-chb" aria-label="Retour" onclick="mkBarGo(\'menu\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' : '';
@@ -3197,6 +3242,129 @@
   window.openPurchases = function(){ if(session()) return window.mkPurchases(); return op0 && op0.apply(this, arguments); };
   try{ if(window.FPB_HELP_GO && FPB_HELP_GO.purchases) FPB_HELP_GO.purchases[1] = function(){ window.mkPurchases(); }; }catch(e){}
   try{ if(typeof FPB_HELP_GO !== 'undefined' && FPB_HELP_GO.purchases) FPB_HELP_GO.purchases[1] = function(){ window.mkPurchases(); }; }catch(e){}
+
+  /* ===== HISTORIQUE DES TÉLÉCHARGEMENTS (12/2026) : espace propre à Mr KINVOS (plus dans la discussion) ===== */
+  var dlh = { rows:[], shown:[], loading:false, filter:'', select:false, sel:{}, note:'', busy:-1 };
+  function dlhType(k){ try{ return FPB_DLH_TYPES[k] || { icon:'📄', label:'Document' }; }catch(e){ return { icon:'📄', label:'Document' }; } }
+  function dlhKey(it){ try{ return fpbDlKey(it); }catch(e){ return 't' + it.ts; } }
+  function dlhDate(ts){ try{ return fpbDlHistoryDate(ts); }catch(e){ return ''; } }
+  function dlhAgainFn(it){ try{ return fpbDlHistoryAgainAction(it); }catch(e){ return null; } }
+  function dlhCount(it){ try{ return fpbDlCountOf(it); }catch(e){ return 0; } }
+  function dlhMax(){ try{ return FPB_DL_MAX; }catch(e){ return 2; } }
+  function dlhCan(it){ try{ return !!dlhAgainFn(it) && fpbDlIsLatest(it) && (isOwner() || dlhCount(it) < dlhMax()); }catch(e){ return false; } }
+  function dlhSelCount(){ return Object.keys(dlh.sel).length; }
+  function dlhHtml(){
+    var rows = dlh.rows, counts = {};
+    rows.forEach(function(it){ counts[it.kind] = (counts[it.kind] || 0) + 1; });
+    if(dlh.filter && !counts[dlh.filter]) dlh.filter = '';
+    dlh.shown = dlh.filter ? rows.filter(function(it){ return it.kind === dlh.filter; }) : rows.slice();
+    var h = '<div class="dh-wrap"><div class="dh-top"><button type="button" class="dh-bk" aria-label="Retour" onclick="mkDlhClose()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Historique des téléchargements</h2><button type="button" class="dh-rf" aria-label="Actualiser" onclick="mkDlhLoad()">🔄</button></div>'
+      + '<div class="dh-sub">Tout ce que tu as téléchargé, hors fiches.</div>';
+    if(rows.length > 1 && Object.keys(counts).length > 1){
+      h += '<div class="dh-fl"><button type="button" class="' + (dlh.filter ? '' : 'on') + '" onclick="mkDlhFilter(\'\')">Tout (' + rows.length + ')</button>'
+        + Object.keys(counts).sort(function(a, b){ return counts[b] - counts[a]; }).map(function(k){ var t = dlhType(k); return '<button type="button" class="' + (dlh.filter === k ? 'on' : '') + '" onclick="mkDlhFilter(\'' + esc(k) + '\')">' + t.icon + ' ' + esc(t.label) + ' (' + counts[k] + ')</button>'; }).join('') + '</div>';
+    }
+    h += '<div class="dh-body">';
+    if(dlh.note) h += '<div class="dh-msg">' + esc(dlh.note) + '</div>';
+    if(dlh.loading && !rows.length){ h += '<div class="dh-load">Chargement de ton historique…</div>'; }
+    else if(!rows.length){ h += '<div class="dh-empty"><i>🕘</i><b>Aucun téléchargement pour le moment</b>Tes démarches, ressources, résumés, épreuves, cahiers, planifications, listes, points d’exécution, statistiques et fiches d’intégration téléchargés apparaîtront ici.</div>'; }
+    else {
+      dlh.shown.forEach(function(it, i){
+        var t = dlhType(it.kind), on = !!dlh.sel[dlhKey(it)], can = dlhCan(it), n = dlhCount(it);
+        h += '<div class="dh-card' + (on ? ' sel' : '') + '"' + (dlh.select ? ' onclick="mkDlhToggle(' + i + ')"' : '') + '><span class="dh-ic">' + t.icon + '</span><div class="dh-tx"><div class="dh-t">' + esc(it.label) + '</div><div class="dh-s">' + esc(t.label) + (it.classe ? ' · ' + esc(it.classe) : '') + ' · ' + esc(dlhDate(it.ts)) + '</div></div>'
+          + (dlh.select ? '<span class="dh-ck">' + (on ? '✓' : '') + '</span>' : '')
+          + (!dlh.select && can ? '<button type="button" class="dh-b" ' + (dlh.busy === i ? 'disabled' : '') + ' onclick="mkDlhAgain(' + i + ')">' + (dlh.busy === i ? 'Préparation…' : '⬇️ Télécharger à nouveau') + '</button>' : '')
+          + (!dlh.select && !can && dlhAgainFn(it) && !isOwner() && n >= dlhMax() ? '<div class="dh-lim">Limite de ' + dlhMax() + ' téléchargements atteinte pour ce document.</div>' : '')
+          + '</div>';
+      });
+      if(!dlh.select) h += '<div class="dh-tools"><button type="button" onclick="mkDlhSelMode(true)">☑️ Sélectionner</button><button type="button" class="red" onclick="mkDlhDelAll()">🗑 Tout supprimer</button></div>';
+    }
+    h += '</div>';
+    if(dlh.select){ var n2 = dlhSelCount(); h += '<div class="dh-selbar"><button type="button" onclick="mkDlhSelAll()">Tout cocher</button><button type="button" class="red" ' + (n2 ? '' : 'disabled') + ' onclick="mkDlhDelSel()">Supprimer' + (n2 ? ' (' + n2 + ')' : '') + '</button><button type="button" onclick="mkDlhSelMode(false)">Annuler</button></div>'; }
+    return h + '</div>';
+  }
+  function dlhPaint(){
+    var el = document.getElementById('mkDlh'); if(!el) return;
+    var b = el.querySelector('.dh-body'), y = b ? b.scrollTop : 0, f = el.querySelector('.dh-fl'), fx = f ? f.scrollLeft : 0;
+    el.innerHTML = dlhHtml();
+    var nb = el.querySelector('.dh-body'); if(nb) nb.scrollTop = y;
+    var nf = el.querySelector('.dh-fl'); if(nf) nf.scrollLeft = fx;
+  }
+  window.mkDlhLoad = function(){
+    if(typeof fpbLoadDlHistory !== 'function'){ dlh.note = 'Cette page n’est pas encore chargée. Réessaie dans un instant.'; dlhPaint(); return Promise.resolve(); }
+    dlh.loading = true; dlhPaint();
+    return Promise.resolve().then(function(){ return fpbLoadDlHistory(); }).then(function(){
+      dlh.rows = (Array.isArray(fpbDlHistory) ? fpbDlHistory.slice() : []).sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+      dlh.loading = false; dlhPaint();
+    }).catch(function(e){ console.error(e); dlh.loading = false; dlh.note = 'Impossible de charger ton historique pour le moment. Vérifie ta connexion puis touche 🔄.'; dlhPaint(); });
+  };
+  window.mkDlHistory = function(){
+    if(!session()){ try{ fpbHelpOpen(); }catch(e){} return; }
+    try{ if(document.getElementById('hpOv')) fpbHelpClose(true); }catch(e){}
+    if(document.getElementById('mkChat')) window.mkCloseRoom();
+    var pu = document.getElementById('mkPurch'); if(pu) pu.remove();
+    dlh.note = ''; dlh.busy = -1; dlh.select = false; dlh.sel = {}; dlh.filter = '';
+    var el = document.getElementById('mkDlh');
+    if(!el){ el = document.createElement('div'); el.id = 'mkDlh'; document.body.appendChild(el); }
+    tab = 'menu'; updateBar();
+    dlhPaint();
+    window.mkDlhLoad();
+  };
+  window.mkDlhClose = function(){ var el = document.getElementById('mkDlh'); if(el) el.remove(); tab = 'menu'; try{ window.__mkClassic = false; if(!(state && state.view === 'list')){ state = { view:'list' }; render(); } else sync(); }catch(e){} };
+  window.mkDlhFilter = function(k){ dlh.filter = k || ''; dlhPaint(); var b = document.querySelector('#mkDlh .dh-body'); if(b) b.scrollTop = 0; };
+  window.mkDlhSelMode = function(on){ dlh.select = !!on; dlh.sel = {}; dlh.note = ''; dlhPaint(); };
+  window.mkDlhToggle = function(i){ var it = dlh.shown[i]; if(!it) return; var k = dlhKey(it); if(dlh.sel[k]) delete dlh.sel[k]; else dlh.sel[k] = 1; dlhPaint(); };
+  window.mkDlhSelAll = function(){
+    var keys = dlh.shown.map(dlhKey), allOn = keys.length && keys.every(function(k){ return dlh.sel[k]; });
+    dlh.sel = {}; if(!allOn) keys.forEach(function(k){ dlh.sel[k] = 1; }); dlhPaint();
+  };
+  window.mkDlhAgain = function(i){
+    var it = dlh.shown[i], act = it && dlhAgainFn(it); if(!act || dlh.busy >= 0) return;
+    if(!isOwner() && dlhCount(it) >= dlhMax()){ dlh.note = 'Ce document a déjà été téléchargé ' + dlhMax() + ' fois : c’est le maximum pour les autres fichiers.'; dlhPaint(); return; }
+    dlh.busy = i; dlh.note = ''; dlhPaint();
+    var al = window.alert, msgs = [];
+    window.alert = function(m){ msgs.push(String(m == null ? '' : m)); };
+    Promise.resolve().then(function(){ return act(); }).catch(function(e){ console.error(e); msgs.push('Le téléchargement a échoué. Réessaie dans un instant.'); })
+      .then(function(){
+        window.alert = al; dlh.busy = -1; dlh.note = msgs.join(' ');
+        try{ if(state && state.view !== 'list' && document.getElementById('mkDlh')){ state = { view:'list' }; render(); } }catch(e){}
+        dlhPaint();
+        setTimeout(function(){ if(document.getElementById('mkDlh')) window.mkDlhLoad(); }, 900);   /* le nouveau téléchargement s'enregistre juste après */
+      });
+  };
+  function dlhDelete(all){
+    var items = all ? dlh.rows.slice() : dlh.rows.filter(function(it){ return dlh.sel[dlhKey(it)]; });
+    if(!items.length) return;
+    var txt = all ? 'Supprimer TOUT l’historique des téléchargements (' + items.length + ' entrée' + (items.length > 1 ? 's' : '') + ') ?\n\nTes achats et tes fiches ne sont pas touchés.'
+                  : 'Supprimer ' + items.length + ' entrée' + (items.length > 1 ? 's' : '') + ' de l’historique ?\n\nTes achats et tes fiches ne sont pas touchés.';
+    if(!confirm(txt)) return;
+    var ids = items.filter(function(it){ return it.id != null; }).map(function(it){ return it.id; });
+    var req = Promise.resolve();
+    if(all || ids.length){
+      req = fetch(PAYMENT_API_BASE + '/api/delete-download-history', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(Object.assign({}, dlIdentity(), all ? { all:true } : { ids:ids })) }).catch(function(){});
+    }
+    req.then(function(){
+      var gone = {}; items.forEach(function(it){ gone[dlhKey(it)] = 1; });
+      try{ fpbDlHistory = all ? [] : fpbDlHistory.filter(function(it){ return !gone[dlhKey(it)]; }); }catch(e){}
+      try{
+        if(all) localStorage.removeItem(FPB_DL_LOG_KEY);
+        else {
+          var sig = function(it){ return [it.kind, it.label, it.ref].join('|'); }, dropped = {};
+          items.forEach(function(it){ dropped[sig(it)] = 1; });
+          localStorage.setItem(FPB_DL_LOG_KEY, JSON.stringify(JSON.parse(localStorage.getItem(FPB_DL_LOG_KEY) || '[]').filter(function(it){ return !dropped[sig(it)]; })));
+        }
+      }catch(e){}
+      dlh.rows = all ? [] : dlh.rows.filter(function(it){ return !gone[dlhKey(it)]; });
+      dlh.select = false; dlh.sel = {}; dlh.note = '';
+      dlhPaint();
+    });
+  }
+  window.mkDlhDelAll = function(){ dlhDelete(true); };
+  window.mkDlhDelSel = function(){ dlhDelete(false); };
+  /* le chat, le menu et les anciens liens ouvrent maintenant cet écran (l'historique n'est plus affiché dans la discussion) */
+  var odh0 = window.openDlHistory;
+  window.openDlHistory = function(){ if(session()) return window.mkDlHistory(); return odh0 && odh0.apply(this, arguments); };
+  try{ if(typeof FPB_HELP_GO !== 'undefined' && FPB_HELP_GO.dlhistory) FPB_HELP_GO.dlhistory[1] = function(){ window.mkDlHistory(); }; }catch(e){}
   /* Espace administrateur : réservé au compte propriétaire (administrateur de la plateforme) */
   window.mkAdmin = function(){
     var s = session(); if(!s || !isOwner()) return;

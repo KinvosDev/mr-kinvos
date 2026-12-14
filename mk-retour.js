@@ -43,6 +43,7 @@
     else if(id === 'mkGopt') window.mkGClose();
     else if(id === 'mkProf') window.mkProfClose();
     else if(id === 'mkPurch') window.mkPurchClose();
+    else if(id === 'mkDlh') window.mkDlhClose();
     else {
       var b = el.querySelector('[aria-label="Fermer"], .installClose, .mg-back');
       if(b) b.click(); else el.click();

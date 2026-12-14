@@ -3418,6 +3418,8 @@ async function mpDownload(i){
 var DH_ALL = [], DH_LIST = [], DH_KIND = '', DH_OFF = 0, DH_PER = 6;
 function dhType(k){ try{ return FPB_DLH_TYPES[k] || { icon:'📄', label:'Document' }; }catch(e){ return { icon:'📄', label:'Document' }; } }
 async function showDlHistory(kind){
+  /* 12/2026 : l'historique des téléchargements a son propre espace « Historique des téléchargements » ; il n'est plus écrit dans la discussion. */
+  if(typeof window.mkDlHistory === 'function'){ setTimeout(function(){ try{ window.mkDlHistory(); }catch(e){} }, 120); return; }
   if(typeof fpbLoadDlHistory !== 'function'){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
   busy(true); try{ await fpbLoadDlHistory(); }catch(e){} busy(false);
   DH_ALL = Array.isArray(fpbDlHistory) ? fpbDlHistory.slice() : [];

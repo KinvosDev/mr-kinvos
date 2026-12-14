@@ -149,3 +149,4 @@ worker.js                             : routes /api/admin-resume-prices et /api/
 admin-dashboard.html                  : onglet « Bibliothèque PDF » ; admin-service-worker.js : cache v8
 index.html                            : prix du résumé affiché selon la classe ; service-worker.js : cache v64
 Déployer : Worker ET site.
+./mk-retour.js

@@ -672,3 +672,12 @@ A DEPOSER A PART (stockage R2, via admin-upload-readyfiche-pdfs.html) :
 Creer un dossier sur GitHub : Add file > Create new file, taper
   ready-data/LISEZMOI.txt  (ou apercus/LISEZMOI.txt)  puis Commit ;
 ouvrir ensuite le dossier et y envoyer les fichiers (Add file > Upload files).
+
+
+=== MISE À JOUR DU 14/12/2026 : HISTORIQUE DES TÉLÉCHARGEMENTS + MENU ===
+- Menu (liste « Ce que Mr KINVOS fait pour toi ») : « Mes achats » retiré de la liste ; il reste dans « Paramètres » du menu. Le groupe s'appelle maintenant « Mes documents ».
+- « Historique des téléchargements » a son propre espace dans Mr KINVOS (écran plein, flèche retour, bouton Actualiser), comme « Mes achats » :
+  filtres par type, cartes (icône, titre, type, date), « Télécharger à nouveau » (2 fois au maximum, sans limite pour le propriétaire),
+  « Sélectionner » / « Tout supprimer » (les achats et les fiches ne sont jamais touchés).
+- L'historique n'est plus écrit dans la discussion avec Mr KINVOS : si on le demande dans le chat (« mes téléchargements »…) ou par un bouton, l'espace s'ouvre directement.
+- Fichiers : messenger.js, mk-retour.js (touche Retour), mr-kinvos-taches.js, index.html (liste du menu), service-worker.js (cache v79).
