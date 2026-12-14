@@ -223,7 +223,7 @@
     (function next(i){
       if(i >= list.length){
         busy = false;
-        try{ fpbProfSyncSession(); }catch(e){}
+        try{ fpbProfSyncSession(); }catch(e){} try{ if(window.mkMenuRepaint) window.mkMenuRepaint(); }catch(e){}
         render();
         if(err) toast(err, true); else toast(n > 1 ? n + ' photos ajoutées ✓' : 'Photo enregistrée ✓');
         return;
@@ -244,7 +244,7 @@
     if(kind === 'gallery'){ var x = (P.gallery || [])[idx]; if(!x) return; fields.key = x.key; }
     capture(); busy = true;
     fpbProfPost(fields, null)
-      .then(function(){ try{ fpbProfSyncSession(); }catch(e){} render(); toast('Photo supprimée ✓'); })
+      .then(function(){ try{ fpbProfSyncSession(); }catch(e){} try{ if(window.mkMenuRepaint) window.mkMenuRepaint(); }catch(e){} render(); toast('Photo supprimée ✓'); })
       .catch(function(e){ toast((e && e.message) || 'Suppression impossible.', true); })
       .then(function(){ busy = false; });
   };
