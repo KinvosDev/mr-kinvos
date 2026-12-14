@@ -249,6 +249,9 @@ async function handlePost(context, rt) {
       const lastOf = r => db.prepare('SELECT * FROM mk_msgs WHERE room = ? AND deleted = 0 AND (exp = 0 OR exp > ?) ORDER BY id DESC LIMIT 1').bind(r, nowX).first();
       const unreadOf = (r, seen) => db.prepare('SELECT COUNT(*) AS n FROM mk_msgs WHERE room = ? AND id > ? AND deleted = 0 AND phone != ? AND (exp = 0 OR exp > ?)').bind(r, seen, phone, nowX).first();
       const roomInfo = async (r, seen) => { const last = await lastOf(r); const un = last ? await unreadOf(r, seen) : null; return { last, un }; };
+      // « lu » pour mon dernier message : discussions et administrateur = lecture de l'autre personne ; groupes = dernier message lu par un autre membre (-1 = statut masqué)
+      const peerReadOf = async (r, who) => { if (myHidden || !who) return -1; const x = await db.prepare('SELECT last_id FROM mk_reads WHERE who = ? AND room = ?').bind(who, r).first(); return x ? Number(x.last_id) : 0; };
+      const grpReadOf = async r => { if (myHidden) return -1; const x = await db.prepare('SELECT MAX(last_id) AS m FROM mk_reads WHERE room = ? AND who <> ? AND who <> ?').bind(r, phone, 'admin').first(); return x && x.m ? Number(x.m) : 0; };
       const out = {};
       const keyJobs = ['group', 'admin'].map(async key => {
         if (key === 'group' && (!joined || block)) { out[key] = { latest: 0, last: null, unread: 0 }; return; }
@@ -256,13 +259,15 @@ async function handlePost(context, rt) {
         if (!last) { out[key] = { latest: 0, last: null, unread: 0 }; return; }
         let lo = rowOut(last);
         if (key === 'group') lo = outFor(last, phone, await uidsFor(db, [last.phone]));
-        out[key] = { latest: last.id, last: lo, unread: Math.min(un ? un.n : 0, 99) };
+        const pread = (last.role === 'user' && last.phone === phone) ? await (key === 'group' ? grpReadOf(rooms[key]) : peerReadOf(rooms[key], 'admin')).catch(() => null) : 0;
+        out[key] = { latest: last.id, last: lo, unread: Math.min(un ? un.n : 0, 99), pread };
       });
       const dmsJob = (async () => {
-        const crow = (await db.prepare('SELECT c.other AS other, u.prenom AS prenom, u.nom AS nom, p.ts AS seen, COALESCE(p.hidden, 0) AS hid FROM mk_contacts c LEFT JOIN users u ON u.mk_id = c.other LEFT JOIN mk_presence p ON p.phone = u.phone WHERE c.uid = ? ORDER BY c.ts DESC LIMIT 100').bind(myUid).all()).results || [];
+        const crow = (await db.prepare('SELECT c.other AS other, u.phone AS phone, u.prenom AS prenom, u.nom AS nom, p.ts AS seen, COALESCE(p.hidden, 0) AS hid FROM mk_contacts c LEFT JOIN users u ON u.mk_id = c.other LEFT JOIN mk_presence p ON p.phone = u.phone WHERE c.uid = ? ORDER BY c.ts DESC LIMIT 100').bind(myUid).all()).results || [];
         return Promise.all(crow.map(async c => {
           const { last, un } = await roomInfo(dmRoom(myUid, c.other), Number(body.seen && body.seen['dm:' + c.other]) || 0);
-          return { id: c.other, name: displayName(c), ago: vis(agoOf(c.seen), c.hid), latest: last ? last.id : 0, last: last ? { text: previewOf(last), ts: last.ts, mine: last.phone === phone } : null, unread: Math.min(un ? un.n : 0, 99) };
+          const dmRd = (last && last.phone === phone) ? await (c.hid ? Promise.resolve(-1) : peerReadOf(dmRoom(myUid, c.other), c.phone)).catch(() => null) : 0;
+          return { id: c.other, name: displayName(c), ago: vis(agoOf(c.seen), c.hid), pread: dmRd, latest: last ? last.id : 0, last: last ? { text: previewOf(last), ts: last.ts, mine: last.phone === phone } : null, unread: Math.min(un ? un.n : 0, 99) };
         }));
       })();
       const membersJob = db.prepare('SELECT COUNT(*) AS n FROM mk_members WHERE phone NOT IN (SELECT phone FROM mk_mutes WHERE until = 0 OR until > ?)').bind(Date.now()).first().catch(() => null);
@@ -275,6 +280,7 @@ async function handlePost(context, rt) {
           const { last, un } = await roomInfo(r, Number(body.seen && body.seen[r]) || 0);
           const entry = { ...groupCard(g, 0), latest: last ? last.id : 0, unread: Math.min(un ? un.n : 0, 99), last: null };
           if (last) entry.last = outFor(last, phone, await uidsFor(db, last.role === 'user' && last.phone !== phone ? [last.phone] : []));
+          entry.pread = (last && last.role === 'user' && last.phone === phone) ? await grpReadOf(r).catch(() => null) : 0;
           return entry;
         }));
       })();
@@ -426,9 +432,17 @@ async function handlePost(context, rt) {
         ]);
         return { ago: vis(pi.ago, pi.hidden), read: (myHidden || pi.hidden) ? -1 : (rd ? rd.last_id : 0) };
       })() : Promise.resolve(null);
+      // « Lu » dans les groupes : je note jusqu'où j'ai lu, et je renvoie le dernier message lu par un autre membre (-1 = mon statut est masqué)
+      const greadP = isGrp ? (async () => {
+        if (myHidden) return -1;
+        const rs = await rowsP;
+        if (rs.length) await db.prepare('INSERT INTO mk_reads (who, room, last_id) VALUES (?,?,?) ON CONFLICT(who, room) DO UPDATE SET last_id = MAX(last_id, excluded.last_id)').bind(phone, room, rs[rs.length - 1].id).run();
+        const rd = await db.prepare('SELECT MAX(last_id) AS m FROM mk_reads WHERE room = ? AND who <> ? AND who <> ?').bind(room, phone, 'admin').first();
+        return rd && rd.m ? Number(rd.m) : 0;
+      })().catch(() => null) : Promise.resolve(null);
       const editP = db.prepare('SELECT id, text, edited FROM mk_msgs WHERE room = ? AND edited > 0 AND deleted = 0 ORDER BY id DESC LIMIT 20').bind(room).all();
       const blkP = isGrp ? blockedBy(db, phone) : Promise.resolve(new Set());
-      const [rows0, delRows, pr0, polls, typing, presRows, rxRes, peerOut, editRes, blk] = await Promise.all([rowsP, delP, pinP, pollsP, typingP, presP, rxP, peerP, editP, blkP]);
+      const [rows0, delRows, pr0, polls, typing, presRows, rxRes, peerOut, editRes, blk, greadOut] = await Promise.all([rowsP, delP, pinP, pollsP, typingP, presP, rxP, peerP, editP, blkP, greadP]);
       const rows = blk.size ? rows0.filter(r => !blk.has(r.phone)) : rows0;   // messages des comptes que j'ai bloqués : masqués
       // trois lectures indépendantes : lancées ensemble (avant : l'une après l'autre)
       const [uids, pinUids, memCnt] = await Promise.all([
@@ -438,7 +452,7 @@ async function handlePost(context, rt) {
       ]);
       let pres = null;
       if (presRows) { pres = {}; for (const r of (presRows.results || [])) pres[r.id] = agoOf(r.ts, now); }
-      const out = { ok: true, light, peer: peerOut, typing, messages: rows.map(r => outFor(r, phone, uids)), deleted: delRows, edits: ((editRes && editRes.results) || []).map(e => ({ id: e.id, text: e.text, edited: e.edited })) };
+      const out = { ok: true, light, peer: peerOut, gread: greadOut, typing, messages: rows.map(r => outFor(r, phone, uids)), deleted: delRows, edits: ((editRes && editRes.results) || []).map(e => ({ id: e.id, text: e.text, edited: e.edited })) };
       if (!light) {
         const reacts = {};
         for (const r of ((rxRes && rxRes.results) || [])) { const o = reacts[r.id] || (reacts[r.id] = { c: {}, mine: '' }); o.c[r.e] = (o.c[r.e] || 0) + 1; if (r.p === phone) o.mine = r.e; }

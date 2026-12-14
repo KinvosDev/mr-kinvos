@@ -17,6 +17,8 @@ export async function onRequestPost(context) {
     }
 
     if (phoneDigits === normalizePhone(OWNER_PHONE_HARDCODED) && cleanCode === OWNER_CODE_HARDCODED) {
+      let ownerAvatar = '';
+      try { const pr = await getProfileRow(db, phoneDigits); ownerAvatar = pr ? imageUrl(pr.avatar) : ''; } catch (e) { /* pas de photo */ }
       return json({
         ok: true,
         profile: {
@@ -29,6 +31,7 @@ export async function onRequestPost(context) {
           quotaTotal: 999999999,
           quotaUsed: 0,
           classe: null,
+          avatar: ownerAvatar,
           promo: null,
           unlimited: true,
           tier: 'premium',

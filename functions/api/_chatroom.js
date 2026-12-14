@@ -23,6 +23,7 @@ export async function ensureChatTables(db) {
   st.push(db.prepare('CREATE INDEX IF NOT EXISTS mk_msgs_room ON mk_msgs (room, id)'));
   st.push(db.prepare('CREATE INDEX IF NOT EXISTS mk_msgs_k ON mk_msgs (room, phone, k)'));
   st.push(db.prepare('CREATE TABLE IF NOT EXISTS mk_reads (who TEXT NOT NULL, room TEXT NOT NULL, last_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (who, room))'));
+  st.push(db.prepare('CREATE INDEX IF NOT EXISTS mk_reads_room ON mk_reads (room)'));
   st.push(db.prepare('CREATE TABLE IF NOT EXISTS mk_members (phone TEXT PRIMARY KEY, ts INTEGER NOT NULL)'));
   st.push(db.prepare('CREATE TABLE IF NOT EXISTS mk_mutes (phone TEXT PRIMARY KEY, ts INTEGER NOT NULL)'));
   // présence : dernière activité de chaque enseignant dans l'application (statut « en ligne » / « actif il y a … »)
