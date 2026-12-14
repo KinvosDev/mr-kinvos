@@ -1,3 +1,14 @@
+MISE A JOUR MR KINVOS (14/12/2026) - BARRE DU BAS EN CADRE ARRONDI + FICHES PRETES / RESUMES / RESSOURCES DANS LEURS PROPRES ESPACES
+  1) BARRE DU BAS : les 4 onglets (Mr KINVOS, Team, Notifications, Menu) sont reunis dans UN cadre flottant aux bords tres arrondis, avec marge autour et ombre.
+  2) MENU : « Fiches prêtes », « Résumés » et « Ressources » n'ouvrent plus la discussion avec Mr KINVOS : chacun ouvre son propre espace (en-tete avec son icone et son nom,
+     plus la photo de Mr KINVOS). « Fiches prêtes » apparait dans le menu pour tout le monde quand l'administrateur les a activees (sinon, compte proprietaire seulement).
+     Mr KINVOS reste utilisable en ecrivant dans la discussion (rien n'a ete supprime).
+  3) PRESENTATION : 1re ligne = les classes ; 2e ligne = les matieres (Fiches prêtes, Résumés) ou les types de ressources (Ressources).
+     - Résumés : en haut « Débloquer toutes les classes » + prix ; sous la classe choisie « Débloquer la classe » + prix ; chaque document a son bouton Télécharger.
+     - Ressources : ecran refait (classes, puis types de ressources de la classe, puis documents avec bouton Télécharger). Les regles de gratuite et de prix sont inchangees.
+  Fichiers modifies : index.html, messenger.js, service-worker.js (cache v70), LISEZMOI-MISE-A-JOUR.txt
+  A DEPLOYER : le site (pas de changement du Worker ni de la base de donnees).
+
 MISE A JOUR MR KINVOS (13/12/2026) - GESTION DANS L'APPLICATION : UTILISATEURS, MEMBRES, BLOCAGE, SUSPENSION DE GROUPE
   1) TOUT SE FAIT DANS L'APPLICATION (compte proprietaire) : gestion des utilisateurs, blocage temporaire, membres d'un groupe, suspension d'un groupe.
      - Menu ☰ > « Gestion des utilisateurs » : recherche, puis pour chaque compte : « Bloquer dans le groupe » (1 h, 24 h, 7 j, 30 j ou sans limite) / « Retablir »,

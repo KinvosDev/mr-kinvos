@@ -9081,6 +9081,7 @@ async function downloadDemarches(which){
    ========================================================================= */
 let resourcesSelectedId = null;
 let resourcesSelectedGroup = null; // clé du type de ressource ouvert ('exercices', 'calcul-mental', 'concretisation', ...)
+let resourcesSelectedClasse = null; // classe choisie sur la 1re ligne de l'écran Ressources (Maternelle, CI, CP, CE1…, ou 'autres')
 let resourceTeacherName = '';
 const RESOURCE_PRICE_LABEL = '500 FCFA';
 
@@ -9108,6 +9109,7 @@ async function loadCustomResources(){
 function openResources(){
   resourcesSelectedId = null;
   resourcesSelectedGroup = null;
+  resourcesSelectedClasse = null;
   state = { view: 'resources' };
   render();
   loadCustomResources().then(ok => { if(ok && state.view === 'resources') render(); });
@@ -9124,28 +9126,42 @@ function resIconKey(label){
   if(/fourniture/.test(n)) return 'bag';
   return 'doc';
 }
+const RES_CLASSES_ORDER = ['MATERNELLE','CI','CP','CE1','CE2','CM1','CM2'];
+function resourcePickClasse(c){ resourcesSelectedClasse = c; resourcesSelectedGroup = null; renderResourceCategories(); }
+function resourcePickGroup(g){ resourcesSelectedGroup = g; renderResourceCategories(); }
+/* Écran Ressources (12/2026) : 1re ligne = les classes, 2e ligne = les types de ressources de la classe choisie,
+   puis les documents, chacun avec son bouton Télécharger. */
 function renderResourceCategories(){
   const catalog = getResourcesCatalog();
   const groups = window.RESOURCE_GROUPS || {};
-  const keys = Object.keys(groups).filter(g => catalog.some(r => r.group === g));
-  const colors = ['blue','green','orange','purple'];
+  const classes = RES_CLASSES_ORDER.filter(c => catalog.some(r => (r.classes || []).includes(c))).map(c => ({ id:c, label: c === 'MATERNELLE' ? 'Maternelle' : c }));
+  if(catalog.some(r => r.group === 'autres')) classes.push({ id:'autres', label:'Autres' });
+  const classe = classes.some(c => c.id === resourcesSelectedClasse) ? resourcesSelectedClasse : null;
+  const isAutres = classe === 'autres';
+  const forClasse = !classe ? [] : (isAutres ? catalog.filter(r => r.group === 'autres') : catalog.filter(r => (r.classes || []).includes(classe)));
+  const typeKeys = (classe && !isAutres) ? Object.keys(groups).filter(g => forClasse.some(r => r.group === g)) : [];
+  const group = typeKeys.includes(resourcesSelectedGroup) ? resourcesSelectedGroup : null;
+  const docs = isAutres ? forClasse : (group ? forClasse.filter(r => r.group === group) : []);
+  const free = resourcesFree();
+  let body = '';
+  if(!classes.length) body = `<div class="empty">Aucune ressource disponible pour le moment.</div>`;
+  else if(!classe) body = `<div class="empty">Choisissez une classe ci-dessus.</div>`;
+  else if(!isAutres && !group) body = `<div class="empty">Choisissez un type de ressource ci-dessus.</div>`;
+  else body = `
+    <div id="resourceDownloadMsg" style="font-size:12px; color:var(--ink-soft); min-height:16px; margin:2px 0 6px; text-align:center;"></div>
+    <div class="ready-list">${docs.map(r => `
+      <div class="ready-row">
+        <span class="rr-name">${escapeHtml(r.title)}</span>
+        <button class="ready-badge ready-badge--owned" type="button" onclick="downloadResource('${String(r.id).replace(/'/g, "\\'")}')">${ROW_ICONS.download}Télécharger</button>
+      </div>`).join('')}</div>
+    <p style="font-size:11px; color:var(--ink-soft); margin-top:10px; text-align:center;">${(isAutres || free) ? `Ressource gratuite : téléchargement libre et illimité.` : resourcesPaidOnlyForMe() ? `Ressource payante, sans téléchargement gratuit. Un document : ${RESOURCE_PRICE_LABEL_ONE} ; tous les niveaux de ce type : ${RESOURCE_PRICE_LABEL_GROUP}.` : `1 niveau gratuit dans chaque type de ressource (5 pour les comptes ambassadeurs). Un autre niveau du même type : ${RESOURCE_PRICE_LABEL_ONE} ; tous les niveaux de ce type : ${RESOURCE_PRICE_LABEL_GROUP}.`}</p>`;
   document.getElementById('viewport').innerHTML = `
-    <button class="backbtn" onclick="state={view:'list'}; render();">← Retour</button>
-    <div class="masthead" style="border-bottom:none; margin-bottom:16px;">
-      <div>
-        <span class="eyebrow">Ressources</span>
-        <h1>Ressources <em>didactiques</em></h1>
-      </div>
+    <div class="masthead" style="border-bottom:none; margin-bottom:10px;">
+      <div><span class="eyebrow">Ressources</span><h1>Ressources <em>didactiques</em></h1></div>
     </div>
-    ${!keys.length ? `<p style="font-size:12px; color:var(--ink-soft);">Aucune ressource disponible pour le moment.</p>` : `
-    <div class="grid grid-2">
-      ${keys.map((g,i) => `
-        <div class="fichecard picker-card pc-stack picker-card--${colors[i%colors.length]} pc-res" onclick="resourcesSelectedGroup='${g}'; state={view:'resourceCategory'}; render();">
-          <div class="picker-icon pi-res pi-res-${resIconKey(groups[g].label)}">${RES_ICONS[resIconKey(groups[g].label)]}</div>
-          <h3>${escapeHtml(groups[g].label)}</h3>
-          <p class="res-chips">${((groups[g].niveaux)||[]).map(n=>`<span>${escapeHtml(n)}</span>`).join('')}</p>
-        </div>`).join('')}
-    </div>`}
+    ${classes.length ? `<div style="${RP_ROW}">${rpChips(classes, classe, 'resourcePickClasse')}</div>` : ''}
+    ${typeKeys.length ? `<div style="${RP_ROW}">${rpChips(typeKeys.map(g => ({ id:g, label:(groups[g] || {}).label || g })), group, 'resourcePickGroup')}</div>` : ''}
+    ${body}
   `;
 }
 

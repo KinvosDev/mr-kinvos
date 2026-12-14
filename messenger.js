@@ -433,6 +433,15 @@
   ".mk-panel button:not([hidden]){border-radius:16px;font-weight:700}",
   "@media (prefers-reduced-motion:reduce){#mkInbox *,#mkBar *{transition:none!important}}"
   ].join('\n');
+  /* ===== BARRE DU BAS EN CADRE ARRONDI (14/12/2026) : les onglets sont réunis dans un cadre flottant aux bords très arrondis ===== */
+  css += '\n' + [
+  "#mkBar{left:50%;right:auto;width:min(560px,calc(100% - 24px));transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));padding:7px 8px;gap:2px;border:1px solid rgba(10,108,240,.12);border-radius:34px;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 12px 34px rgba(14,27,51,.18),0 2px 8px rgba(14,27,51,.08)}",
+  "#mkBar .mk-tab{border-radius:26px;padding:3px 0}",
+  "#mkBar .mk-tab span{width:58px;height:30px;border-radius:15px}",
+  "#mkBar .mk-tab em{right:8px}",
+  "/* en-tête des espaces Fiches prêtes / Résumés / Ressources : icône propre, plus la photo de Mr KINVOS */",
+  ".mk-ch .mk-cha.mk-cha-ic{display:flex;align-items:center;justify-content:center;font-size:21px;background:linear-gradient(145deg,#EAF3FF,#CFE3FF);box-shadow:inset 0 0 0 1px rgba(10,108,240,.12)}"
+  ].join('\n');
   /* ===== MES ACHATS (12/2026) : écran propre à Mr KINVOS + plus de défilement qui traverse vers l'arrière ===== */
   css += '\n' + [
   "#mkInbox .mk-body,#mkChat .mc-msgs,#mkPurch .mp-body,#hpOv .hp-msgs,#hpOv .hp-body{overscroll-behavior:contain}",
@@ -819,7 +828,7 @@
     document.body.classList.add('mk-has-bar');
     if(!el){ el = document.createElement('div'); el.id = 'mkBar'; document.body.appendChild(el); }
     var bh = barHtml(); if(el.__h !== bh){ el.__h = bh; el.innerHTML = bh; }
-    try{ document.documentElement.style.setProperty('--mkbar', el.offsetHeight + 'px'); }catch(e){}
+    try{ document.documentElement.style.setProperty('--mkbar', 'calc(' + el.offsetHeight + 'px + 18px + env(safe-area-inset-bottom))'); }catch(e){}
   }
   window.addEventListener('resize', function(){ try{ updateBar(); }catch(e){} });
   if(window.visualViewport) visualViewport.addEventListener('resize', function(){ document.body.classList.toggle('mk-kb', visualViewport.height < window.innerHeight * 0.75); });
@@ -1239,8 +1248,17 @@
     var g = []; try{ g = fpbHelpGroups(); }catch(e){}
     /* Lignes retirées du menu ☰ (elles restent disponibles en écrivant à Mr KINVOS) ; on garde les numéros d'origine pour mkTask */
     var MENU_HIDE = ['Me connecter', 'Modifier mon profil', 'Code d\'accès oublié', 'Mes rappels du mois', 'Historique des fiches', 'Créer un compte', 'Mon abonnement', 'Mes accès restants', 'Payer (compte, achats)'];
+    /* Fiches prêtes, Résumés et Ressources ont chacun leur propre espace (ils ne passent plus par la discussion avec Mr KINVOS) */
+    var OWN = { 'Fiches prêtes':'ready', 'Résumés':'resumes', 'Ressources':'resources' };
+    var readyShown = false;
+    g.forEach(function(x, gi){ x.items.forEach(function(it){ if(it[1] === 'Fiches prêtes') readyShown = true; }); });
     g.forEach(function(x, gi){
-      var rows = x.items.map(function(it, ii){ return MENU_HIDE.indexOf(it[1]) >= 0 ? '' : itemAr(it[0], it[1], 'mkTask(' + gi + ',' + ii + ')'); }).join('');
+      var rows = x.items.map(function(it, ii){
+        if(MENU_HIDE.indexOf(it[1]) >= 0) return '';
+        if(OWN[it[1]]) return itemAr(it[0], it[1], "mkGo('" + OWN[it[1]] + "')");
+        return itemAr(it[0], it[1], 'mkTask(' + gi + ',' + ii + ')');
+      }).join('');
+      if(x.t === 'Documents à télécharger' && !readyShown){ try{ if(fichePreteVisible()) rows += itemAr('📦', 'Fiches prêtes', "mkGo('ready')"); }catch(e){} }
       if(rows) h += '<div class="mk-gt">' + esc(x.t) + '</div><div class="mk-card">' + rows + '</div>';
     });
     return h + '<div class="mk-pad"></div>';
@@ -1625,8 +1643,9 @@
     var s = session(), v = (typeof state !== 'undefined' && state) ? state.view : '';
     var titles = { profile:'Mon profil', login:'Connexion', subscribe:'Mes accès', purchases:'Mes achats', dlHistory:'Mes téléchargements', history:'Historique', legal:'Mentions légales', privacy:'Confidentialité', terms:'Conditions d’utilisation' };
     var title = titles[v] || window.__mkTitle || 'Mr KINVOS';
+    var own = /^ready/.test(v) ? ['📦', 'Fiches prêtes', 'Espace Fiches prêtes'] : /^resume/.test(v) ? ['📝', 'Résumés de cours', 'Espace Résumés'] : /^resource/.test(v) ? ['📚', 'Ressources didactiques', 'Espace Ressources'] : null;
     var back = s ? '<button type="button" class="mk-chb" aria-label="Retour" onclick="mkBarGo(\'menu\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' : '';
-    return '<div class="mk-ch">' + back + '<span class="mk-cha"><img src="mr-kinvos.jpg" alt="Mr KINVOS"></span><div class="mk-cht"><b>' + esc(title) + '</b><small>Mr KINVOS · IA pédagogique</small></div></div>';
+    return '<div class="mk-ch">' + back + '' + (own ? '<span class="mk-cha mk-cha-ic">' + own[0] + '</span>' : '<span class="mk-cha"><img src="mr-kinvos.jpg" alt="Mr KINVOS"></span>') + '<div class="mk-cht"><b>' + esc(own ? own[1] : title) + '</b><small>' + (own ? own[2] : 'Mr KINVOS · IA pédagogique') + '</small></div></div>';
   };
   window.mkNotifSettings = function(){ try{ fpbNotifSettings(); }catch(e){} };   /* fenêtre Mr KINVOS par-dessus l'écran en cours : on ne quitte plus l'application */
 
