@@ -1174,18 +1174,6 @@
     gSheet('Messages temporaires', '<p class="mg-p">Les messages que tu envoies ensuite disparaissent pour tout le monde après le délai choisi.</p>' + TTLS.map(function(t){ return gItem(t[0] === v ? '✅' : '⏱', t[1], '', 'mkTtlSet(' + t[0] + ')'); }).join('') + closeBtn());
   };
   window.mkTtlSet = function(v){ if(!cur) return; try{ if(v) localStorage.setItem(ttlKey(cur.room), String(v)); else localStorage.removeItem(ttlKey(cur.room)); }catch(e){} gClose(); ttlBar(); };
-  /* --- courte vidéo (12 Mo, environ 30 secondes) --- */
-  var VID_MIME = { mp4:'video/mp4', m4v:'video/mp4', mov:'video/quicktime', webm:'video/webm', '3gp':'video/3gpp' };
-  function sendVideo(file){
-    if(!cur || !file) return;
-    var ext = (file.name.split('.').pop() || '').toLowerCase(), mime = /^video\/(mp4|webm|quicktime|3gpp)$/.test(file.type) ? file.type : VID_MIME[ext];
-    if(!mime){ alert('Format de vidéo non pris en charge (MP4, MOV, WebM ou 3GP).'); return; }
-    if(file.size > 12 * 1024 * 1024){ alert('Vidéo trop lourde (12 Mo maximum, environ 30 secondes). Raccourcis-la ou réduis sa qualité.'); return; }
-    var url = URL.createObjectURL(file), v = document.createElement('video'), done = false;
-    function go(d){ if(done) return; done = true; URL.revokeObjectURL(url); if(d > 45){ alert('Vidéo trop longue (30 secondes environ). Raccourcis-la.'); return; } sendMedia('video', new Blob([file], { type:mime }), Math.round(d || 0)); }
-    v.preload = 'metadata'; v.onloadedmetadata = function(){ go(isFinite(v.duration) ? v.duration : 0); }; v.onerror = function(){ go(0); };
-    setTimeout(function(){ go(0); }, 4000); v.src = url;
-  }
   /* --- @mentions (groupes) --- */
   function mentionNames(){
     var set = {}, me = (sum && sum.me) || '';
@@ -2207,7 +2195,6 @@
     /* droits du groupe pas encore reçus (réseau lent) : on propose tout, le serveur refusera si besoin */
     var gm = !grp || !known || canDo('media'), gp = grp && (!known || canDo('poll'));
     var inner = (gm ? gItem('🖼️', 'Photo', 'Galerie ou appareil photo', "mkAttGo('photo')")
-      + gItem('🎬', 'Vidéo courte', '30 secondes, 12 Mo maximum', "mkAttGo('video')")
       + gItem('📄', 'Document', 'PDF, Word, Excel, PowerPoint, texte (3 Mo max)', "mkAttGo('doc')") : '')
       + (gp ? gItem('📊', 'Sondage', 'Pose une question au groupe', "mkAttGo('poll')") : '');
     inner += gItem('⏱', 'Messages temporaires', cur ? 'Actuellement : ' + ttlLabel(ttlOf(cur.room)).toLowerCase() : '', "mkTtlOpen()");
@@ -2218,7 +2205,6 @@
     gClose();
     if(k === 'photo'){ var f = document.getElementById('mcFile'); if(f) f.click(); }
     else if(k === 'doc'){ var d = document.getElementById('mcDoc'); if(d) d.click(); }
-    else if(k === 'video'){ var vf = document.getElementById('mcVid'); if(vf) vf.click(); }
     else if(k === 'poll'){
       gSheet('Nouveau sondage', '<div class="mg-form"><input id="mpQ" maxlength="200" placeholder="Ta question"><input class="mpo" maxlength="80" placeholder="Choix 1"><input class="mpo" maxlength="80" placeholder="Choix 2"><input class="mpo" maxlength="80" placeholder="Choix 3 (facultatif)"><input class="mpo" maxlength="80" placeholder="Choix 4 (facultatif)"><button type="button" class="mg-go" style="width:100%;padding:13px;margin-top:6px" onclick="mkPollSend()">Publier le sondage</button></div>');
     }
@@ -3037,7 +3023,6 @@
       if(fo){
         var eb = document.createElement('button'); eb.type = 'button'; eb.className = 'mc-emo'; eb.setAttribute('aria-label', 'Émojis'); eb.textContent = '😊'; eb.onclick = toggleEmoji; fo.insertBefore(eb, ta);
         var di = document.createElement('input'); di.type = 'file'; di.id = 'mcDoc'; di.hidden = true; di.accept = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv'; di.onchange = function(){ var f = di.files && di.files[0]; di.value = ''; if(f) sendDoc(f); }; fo.appendChild(di);
-        var vi = document.createElement('input'); vi.type = 'file'; vi.id = 'mcVid'; vi.hidden = true; vi.accept = 'video/*'; vi.onchange = function(){ var f = vi.files && vi.files[0]; vi.value = ''; if(f) sendVideo(f); }; fo.appendChild(vi);
         if(att){ att.onclick = openAttach; att.setAttribute('aria-label', 'Joindre'); att.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>'; }
       }
     }
