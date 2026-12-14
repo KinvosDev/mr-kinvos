@@ -1,3 +1,11 @@
+MISE A JOUR MR KINVOS (14/12/2026, 2) - ESPACES FICHES PRETES / RESUMES / RESSOURCES : PRESENTATION PROPRE A MR KINVOS
+  - Nouvelle mise en page Mr KINVOS (en-tete bleu avec icone, lignes Classe / Matiere (ou Type de ressource) en puces arrondies, cartes de documents, boutons Telecharger arrondis,
+    cartes « Debloquer toutes les classes » / « Debloquer toute la classe » avec leur prix). Plus d'ancien en-tete « Vos fiches prêtes / Vos résumés » de FicheProBot.
+  - Dans ces espaces : plus de pied de page legal (KINVOS GROUP SARL, IFU, RCCM, contact, mentions) ni d'icones du bas de FicheProBot ; seule la barre arrondie de Mr KINVOS reste.
+  - Les puces de classe/matiere (rpChips) ont le meme style dans tous les ecrans.
+  Fichiers modifies : index.html, mk-design.css (v36), service-worker.js (cache v71), LISEZMOI-MISE-A-JOUR.txt
+  A DEPLOYER : le site uniquement.
+
 MISE A JOUR MR KINVOS (14/12/2026) - BARRE DU BAS EN CADRE ARRONDI + FICHES PRETES / RESUMES / RESSOURCES DANS LEURS PROPRES ESPACES
   1) BARRE DU BAS : les 4 onglets (Mr KINVOS, Team, Notifications, Menu) sont reunis dans UN cadre flottant aux bords tres arrondis, avec marge autour et ombre.
   2) MENU : « Fiches prêtes », « Résumés » et « Ressources » n'ouvrent plus la discussion avec Mr KINVOS : chacun ouvre son propre espace (en-tete avec son icone et son nom,

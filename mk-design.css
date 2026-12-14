@@ -119,3 +119,40 @@ body.mk-hist .hm-head{background:#fff!important;color:#10263F!important}
 body.mk-hist .hm-name{color:#10263F!important}
 body.mk-hist .hm-count,body.mk-hist .hm-chev{color:#64748B!important}
 body.mk-hist .hm-ic{color:#fff!important}
+
+/* ===== ESPACES FICHES PRÊTES / RÉSUMÉS / RESSOURCES — présentation propre à Mr KINVOS (14/12/2026) ===== */
+body.mk-space .appfooter,body.mk-space .bottomicons,body.mk-space .marquee-band{display:none!important}
+body.mk-space #viewport{padding-top:12px}
+.mks-hero{display:flex;align-items:center;gap:12px;padding:16px 16px;margin:0 0 14px;border-radius:24px;color:#fff;background:linear-gradient(135deg,#34A8FF,#0A6CF0 55%,#0646B8);box-shadow:0 12px 28px rgba(10,108,240,.28),inset 0 1px 0 rgba(255,255,255,.3)}
+.mks-hic{flex:none;display:flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:17px;font-size:26px;background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.mks-ht{min-width:0;flex:1}
+.mks-ht b{display:block;font:800 18px/1.15 Poppins,Inter,sans-serif;letter-spacing:-.01em;color:#fff}
+.mks-ht small{display:block;margin-top:3px;font:500 12px/1.3 Inter,sans-serif;color:rgba(255,255,255,.86)}
+.mks-ref{flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.mks-ref svg{width:18px;height:18px}
+.mks-lbl{margin:4px 4px 6px;font:800 10.5px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#7A89A3}
+.mks-chip{flex:none;white-space:nowrap;border:0;border-radius:999px;padding:9px 16px;font:700 12.5px Inter,sans-serif;color:#0E1B33;background:#fff;box-shadow:0 1px 2px rgba(14,27,51,.05),inset 0 0 0 1px #E3EAF5;transition:transform .12s,background .2s,color .2s}
+.mks-chip i{font-style:normal;opacity:.75}
+.mks-chip.on{color:#fff;background:linear-gradient(135deg,#34A8FF,#0A6CF0 55%,#0646B8);box-shadow:0 6px 16px rgba(10,108,240,.3)}
+.mks-unlock{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:13px 14px;text-align:left;border:0;border-radius:20px;color:#0E1B33;background:#fff;box-shadow:0 1px 2px rgba(14,27,51,.05),0 6px 18px rgba(14,27,51,.06),inset 0 0 0 1.5px #CFE3FF}
+.mks-unlock.ok{box-shadow:0 1px 2px rgba(14,27,51,.05),0 6px 18px rgba(14,27,51,.06),inset 0 0 0 1.5px #BFE8D2}
+.mks-ui{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:14px;font-size:20px;background:linear-gradient(145deg,#EAF3FF,#D2E5FF)}
+.mks-unlock.ok .mks-ui{background:linear-gradient(145deg,#E6F7EE,#CDEEDC)}
+.mks-ut{flex:1;min-width:0}
+.mks-ut b{display:block;font:800 14px/1.2 Poppins,Inter,sans-serif;color:#0E1B33}
+.mks-ut small{display:block;margin-top:2px;font:500 11.5px Inter,sans-serif;color:#5E6C84}
+.mks-price{flex:none;padding:8px 12px;border-radius:999px;font:800 12.5px Inter,sans-serif;color:#fff;white-space:nowrap;background:linear-gradient(135deg,#34A8FF,#0A6CF0 55%,#0646B8);box-shadow:0 6px 14px rgba(10,108,240,.28)}
+.mks-unlock--cls{margin-top:2px}
+.mks-act{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:13px;border:0;border-radius:18px;font:700 13.5px Inter,sans-serif;color:#0A6CF0;background:#fff;box-shadow:0 1px 2px rgba(14,27,51,.05),0 6px 18px rgba(14,27,51,.06),inset 0 0 0 1.5px #CFE3FF}
+body.mk-space .ready-list{display:flex;flex-direction:column;gap:10px}
+body.mk-space .ready-row{flex-wrap:wrap;gap:10px;padding:13px 14px;border:0;border-radius:20px;background:#fff;box-shadow:0 1px 2px rgba(14,27,51,.05),0 6px 18px rgba(14,27,51,.06),inset 0 0 0 1px #E3EAF5}
+body.mk-space .ready-row .rr-name{font:700 13px/1.3 Poppins,Inter,sans-serif;color:#0E1B33}
+body.mk-space .ready-badge{padding:9px 14px;border-radius:999px;font:700 12px Inter,sans-serif}
+body.mk-space .ready-badge--owned{color:#fff;background:linear-gradient(135deg,#34A8FF,#0A6CF0 55%,#0646B8);box-shadow:0 6px 14px rgba(10,108,240,.26)}
+body.mk-space .ready-badge--owned svg{stroke:#fff}
+body.mk-space .ready-badge--buy{color:#0A6CF0;background:#EAF3FF}
+body.mk-space .ready-badge--preview{color:#0A6CF0;background:#fff;box-shadow:inset 0 0 0 1.5px #CFE3FF;border:0}
+body.mk-space .empty{padding:26px 16px;border:0;border-radius:20px;background:#fff;color:#5E6C84;text-align:center;box-shadow:inset 0 0 0 1px #E3EAF5}
+body.mk-space .searchbar input,body.mk-space #viewport > input[type=text]{border-radius:16px}
+body.mk-space .bundle-btn,body.mk-space .newbtn{border-radius:18px}
+body.mk-space #mkBackFab,body.mk-space .hp-fab{display:none!important}
