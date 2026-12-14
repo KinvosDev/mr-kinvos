@@ -2552,7 +2552,7 @@ html.mk-on .bottomicons,html.mk-on .hp-fab{display:none!important}
 /* appliqué tout de suite (avant le premier dessin) pour qu'aucun écran de l'ancienne application ne clignote */
 (function(){ try{ var s = JSON.parse(localStorage.getItem('ficheprobot_session_v1') || 'null'); if(s && s.phone){ var c = document.documentElement.classList; c.add('mk-on'); c.add('mk-home'); } }catch(e){} })();
 </script>
-<link rel="stylesheet" href="mk-design.css?v=36">
+<link rel="stylesheet" href="mk-design.css?v=37">
 </head>
 <body>
 <style>
@@ -10167,8 +10167,7 @@ function renderReadyBrowse(){
     ${classe && keys.length ? mksLabel('Matière') + `<div style="${RP_ROW}">${rpChips(keys.map(x => ({ id:x, label:matieres[x].matiereLabel || x })), key, 'readyBrowseMatiere')}</div>` : ''}
     ${body}
     <button type="button" class="mks-act" onclick="state={view:'readyPickClasse'}; render();"><span>🧩</span>Regrouper quelques fiches en un seul PDF</button>
-    <div style="margin-top:10px;">${fpbMyPurchasesBtnHtml()}</div>
-    <p style="text-align:center; margin-top:10px;"><a href="#" onclick="state={view:'readyRecover'}; render(); return false;" style="font-size:12px; color:var(--ink-soft); text-decoration:underline;">J'ai perdu mon achat</a></p>`;
+`;
 }
 function readyBrowseMatiere(key){ readyMatiereSel = key; render(); }
 async function readyBrowseLoadTitles(classe, key){
@@ -10430,6 +10429,10 @@ function rpChips(list, active, fn){
     const on = String(c.id) === String(active);
     return `<button type="button" class="mks-chip${on ? ' on' : ''}" onclick="${fn}('${String(c.id).replace(/'/g, "\\'")}')">${escapeHtml(c.label)}${c.badge ? ' <i>' + c.badge + '</i>' : ''}</button>`;
   }).join('');
+}
+/* Puces de classe / matière rangées en colonnes dans un bloc arrondi, comme les deux onglets « Se connecter / Créer un compte » (14/12/2026) */
+function rpSeg(list, active, fn, cols){
+  return `<div class="mks-seg mks-seg--${cols || 2}">${rpChips(list, active, fn)}</div>`;
 }
 const RP_ROW = 'display:flex; gap:8px; overflow-x:auto; padding:2px 2px 10px; -webkit-overflow-scrolling:touch; scrollbar-width:none;';
 /* Mise en page propre à Mr KINVOS pour les espaces Fiches prêtes / Résumés / Ressources (14/12/2026) */
@@ -11437,21 +11440,20 @@ function renderResumes(){
     }).join('')}</div>`;
 
   viewport.innerHTML = `
-    ${mksHero('📝', 'Résumés par classe', 'Du CI au CM2 · lire ou télécharger en PDF', `<button type="button" class="mks-ref" title="Actualiser la liste" aria-label="Actualiser la liste" onclick="refreshResumesNow(this)">${ROW_ICONS.refresh}</button>`)}
     <button type="button" class="mks-unlock${allPaid ? ' ok' : ''}" id="allBundleBtn" onclick="${allPaid ? 'exportAllPdf()' : "unlockResumes(null)"}">
       <span class="mks-ui">${allPaid ? '📦' : '🔓'}</span>
       <span class="mks-ut"><b>${allPaid ? 'Télécharger toutes les classes' : 'Débloquer toutes les classes'}</b><small>Tous les résumés, du CI au CM2</small></span>
       ${allPaid ? '' : `<span class="mks-price">${RESUME_ALL_BUNDLE_PRICE_LABEL}</span>`}
     </button>
-    ${mksLabel('Classe')}
-    <div style="${RP_ROW}">${rpChips(RESUME_CLASSES.map(c => ({ id:c, label:c })), classe, 'resumePickClasse')}</div>
+    <div class="mks-lblrow">${mksLabel('Classe')}<button type="button" class="mks-ref mks-ref--sm" title="Actualiser la liste" aria-label="Actualiser la liste" onclick="refreshResumesNow(this)">${ROW_ICONS.refresh}</button></div>
+    ${rpSeg(RESUME_CLASSES.map(c => ({ id:c, label:c })), classe, 'resumePickClasse', 3)}
     ${classe && !allPaid && !classePaid ? `<button type="button" class="mks-unlock mks-unlock--cls" id="classeBundleBtn" onclick="unlockResumes('${classe}')">
       <span class="mks-ui">🔓</span>
       <span class="mks-ut"><b>Débloquer la classe ${classe}</b><small>Tous les résumés de la classe</small></span>
       <span class="mks-price">${resumeClassePriceLabel(classe)}</span>
     </button>` : ''}
     ${classe && !classePaid && !allPaid && ambassadorFreeClassAvailable() ? `<p style="text-align:center; margin:0 0 8px;"><a href="#" onclick="exportClassePdf('${classe}'); return false;" style="font-size:12px;">Ambassadeur : utiliser ma classe gratuite</a></p>` : ''}
-    ${classe ? mksLabel('Matière') + `<div style="${RP_ROW}">${rpChips(matieres.map(m => ({ id:m, label:m })), matiere, 'resumePickMatiere')}</div>` : ''}
+    ${classe ? mksLabel('Matière') + rpSeg(matieres.map(m => ({ id:m, label:m })), matiere, 'resumePickMatiere', 2) : ''}
     ${body}`;
 }
 

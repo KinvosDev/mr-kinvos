@@ -156,3 +156,15 @@ body.mk-space .empty{padding:26px 16px;border:0;border-radius:20px;background:#f
 body.mk-space .searchbar input,body.mk-space #viewport > input[type=text]{border-radius:16px}
 body.mk-space .bundle-btn,body.mk-space .newbtn{border-radius:18px}
 body.mk-space #mkBackFab,body.mk-space .hp-fab{display:none!important}
+
+/* ===== 14/12/2026 : Résumés en colonnes (comme les onglets de connexion) + boutons Mes achats / Achat perdu en haut de Fiches prêtes ===== */
+.mks-seg{display:grid;gap:4px;padding:4px;margin:0 0 12px;border-radius:16px;background:#EAF1FB}
+.mks-seg--2{grid-template-columns:1fr 1fr}
+.mks-seg--3{grid-template-columns:1fr 1fr 1fr}
+.mks-seg .mks-chip{flex:none;width:100%;min-width:0;white-space:normal;text-align:center;line-height:1.25;border-radius:12px;padding:11px 6px;font:700 12.5px Inter,sans-serif;color:#4C6180;background:transparent;box-shadow:none}
+.mks-seg .mks-chip.on{color:#0646B8;background:#fff;box-shadow:0 4px 12px rgba(14,27,51,.12)}
+.mks-seg--2 .mks-chip:last-child:nth-child(odd){grid-column:1/-1}
+.mks-lblrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mks-lblrow .mks-lbl{margin-bottom:6px}
+.mks-ref--sm{width:32px;height:32px;margin:0 2px 4px 0;color:#0A6CF0;background:#EAF3FF;box-shadow:none}
+.mks-ref--sm svg{width:16px;height:16px}

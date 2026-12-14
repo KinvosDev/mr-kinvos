@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mrkinvos-cache-v77';
+const CACHE_NAME = 'mrkinvos-cache-v78';
 const FILES_TO_CACHE = [
   './index.html',
   './mk-design.css',

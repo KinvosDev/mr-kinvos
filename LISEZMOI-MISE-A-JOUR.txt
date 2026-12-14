@@ -1,3 +1,10 @@
+MISE A JOUR MR KINVOS (14/12/2026, 6) - RESUMES EN COLONNES, FICHES PRETES : BOUTONS MES ACHATS / ACHAT PERDU SUPPRIMES
+  - Résumés : la carte « Résumés par classe » est supprimée (le titre de l'onglet est deja en haut). Classes (3 colonnes) et matieres (2 colonnes) sont rangees dans un bloc arrondi,
+    comme les deux colonnes « Se connecter / Créer un compte » ; le bouton Actualiser est a droite du mot « Classe ».
+  - Fiches prêtes : les boutons « Mes achats » et « J'ai perdu mon achat » sont supprimes de l'ecran.
+  - Nom sur les PDF : c'est bien le nom du compte connecte (prenom + nom) qui est inscrit sur les PDF telecharges.
+  Fichiers modifies : index.html, mk-design.css (v37), service-worker.js (cache v78), LISEZMOI-MISE-A-JOUR.txt. A DEPLOYER : le site uniquement.
+
 MISE A JOUR MR KINVOS (14/12/2026, 5) - RESUMES : APRES PAIEMENT DE LA CLASSE, TELECHARGEMENT PAR MATIERE
   Une fois la classe payee, la carte de la classe disparait ; l'utilisateur choisit la matiere et touche « Télécharger <matiere> » (un PDF par matiere) ; chaque resume garde aussi son bouton Télécharger.
   Fichiers modifies : index.html, service-worker.js (cache v77), LISEZMOI-MISE-A-JOUR.txt. A DEPLOYER : le site uniquement.
