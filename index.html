@@ -11414,16 +11414,18 @@ function renderResumes(){
   const matieres = [...officielles, ...Array.from(new Set(forClasse.map(r => r.matiere))).filter(m => !officielles.includes(m) && !isHidden(m)).sort()];
   const matiere = matieres.includes(resumesSelectedMatiere) ? resumesSelectedMatiere : null;
   const allOk = hasAllPurchased();
+  const allPaid = (resumePurchases||[]).some(p => p.classe === '*' && p.matiere === '*');   // carte du haut : « Débloquer » mène au paiement tant que le pack « toutes les classes » n'est pas réellement acheté
   const classeOk = classe && hasClassePurchased(classe);
+  const classePaid = classe && (resumePurchases||[]).some(p => (p.classe === '*' && p.matiere === '*') || (p.classe === classe && p.matiere === '*'));   // achat réel de la classe (pas l'accès gratuit du propriétaire)
   const open = matiere && hasMatierePurchased(classe, matiere);
   const list = matiere ? sortResumes(forClasse.filter(r => r.matiere === matiere)) : [];
   const term = resumesSearchTerm.trim().toLowerCase();
   let body = '';
   if(!classe) body = `<div class="empty">Choisissez une classe ci-dessus.</div>`;
-  else if(!matiere) body = `<div class="empty">Choisissez une matière ci-dessus.</div>`;
+  else if(!matiere) body = `<div class="empty">${(classePaid || allPaid) ? 'Choisissez une matière, puis touchez « Télécharger ».' : 'Choisissez une matière ci-dessus.'}</div>`;
   else if(!list.length) body = `<div class="empty">Aucun résumé disponible pour l'instant pour cette matière.</div>`;
   else body = `
-    ${open ? `<button class="bundle-btn" id="matiereBundleBtn" onclick="exportMatierePdf('${classe}','${matiere.replace(/'/g,"\\'")}')"><span class="bundle-ico">${ROW_ICONS.download}</span><span class="bundle-txt"><span class="bundle-title">Télécharger toute la matière</span></span></button>`
+    ${open ? `<button class="bundle-btn" id="matiereBundleBtn" onclick="exportMatierePdf('${classe}','${matiere.replace(/'/g,"\\'")}')"><span class="bundle-ico">${ROW_ICONS.download}</span><span class="bundle-txt"><span class="bundle-title">Télécharger ${escapeHtml(matiere)}</span></span></button>`
       : `<p style="text-align:center; font-size:11.5px; color:var(--ink-soft); margin:0 0 10px;">🔒 Lecture seule. Débloquez la classe pour télécharger.</p>`}
     <div class="searchbar" style="margin-bottom:10px;"><input type="text" placeholder="🔎 Rechercher un résumé…" value="${escapeHtml(resumesSearchTerm)}" oninput="resumeListSearch(this.value)"></div>
     <div class="ready-list">${list.map(r => {
@@ -11436,19 +11438,19 @@ function renderResumes(){
 
   viewport.innerHTML = `
     ${mksHero('📝', 'Résumés par classe', 'Du CI au CM2 · lire ou télécharger en PDF', `<button type="button" class="mks-ref" title="Actualiser la liste" aria-label="Actualiser la liste" onclick="refreshResumesNow(this)">${ROW_ICONS.refresh}</button>`)}
-    <button type="button" class="mks-unlock${allOk ? ' ok' : ''}" id="allBundleBtn" onclick="${allOk ? 'exportAllPdf()' : "unlockResumes(null)"}">
-      <span class="mks-ui">${allOk ? '📦' : '🔓'}</span>
-      <span class="mks-ut"><b>${allOk ? 'Télécharger toutes les classes' : 'Débloquer toutes les classes'}</b><small>Tous les résumés, du CI au CM2</small></span>
-      ${allOk ? '' : `<span class="mks-price">${RESUME_ALL_BUNDLE_PRICE_LABEL}</span>`}
+    <button type="button" class="mks-unlock${allPaid ? ' ok' : ''}" id="allBundleBtn" onclick="${allPaid ? 'exportAllPdf()' : "unlockResumes(null)"}">
+      <span class="mks-ui">${allPaid ? '📦' : '🔓'}</span>
+      <span class="mks-ut"><b>${allPaid ? 'Télécharger toutes les classes' : 'Débloquer toutes les classes'}</b><small>Tous les résumés, du CI au CM2</small></span>
+      ${allPaid ? '' : `<span class="mks-price">${RESUME_ALL_BUNDLE_PRICE_LABEL}</span>`}
     </button>
     ${mksLabel('Classe')}
     <div style="${RP_ROW}">${rpChips(RESUME_CLASSES.map(c => ({ id:c, label:c })), classe, 'resumePickClasse')}</div>
-    ${classe && !allOk ? `<button type="button" class="mks-unlock mks-unlock--cls${classeOk ? ' ok' : ''}" id="classeBundleBtn" onclick="${classeOk ? `exportClassePdf('${classe}')` : `unlockResumes('${classe}')`}">
-      <span class="mks-ui">${classeOk ? '📦' : '🔓'}</span>
-      <span class="mks-ut"><b>${classeOk ? `Télécharger toute la classe ${classe}` : `Débloquer toute la classe ${classe}`}</b><small>Tous les résumés de la classe</small></span>
-      ${classeOk ? '' : `<span class="mks-price">${resumeClassePriceLabel(classe)}</span>`}
+    ${classe && !allPaid && !classePaid ? `<button type="button" class="mks-unlock mks-unlock--cls" id="classeBundleBtn" onclick="unlockResumes('${classe}')">
+      <span class="mks-ui">🔓</span>
+      <span class="mks-ut"><b>Débloquer la classe ${classe}</b><small>Tous les résumés de la classe</small></span>
+      <span class="mks-price">${resumeClassePriceLabel(classe)}</span>
     </button>` : ''}
-    ${classe && !classeOk && ambassadorFreeClassAvailable() ? `<p style="text-align:center; margin:0 0 8px;"><a href="#" onclick="exportClassePdf('${classe}'); return false;" style="font-size:12px;">Ambassadeur : utiliser ma classe gratuite</a></p>` : ''}
+    ${classe && !classePaid && !allPaid && ambassadorFreeClassAvailable() ? `<p style="text-align:center; margin:0 0 8px;"><a href="#" onclick="exportClassePdf('${classe}'); return false;" style="font-size:12px;">Ambassadeur : utiliser ma classe gratuite</a></p>` : ''}
     ${classe ? mksLabel('Matière') + `<div style="${RP_ROW}">${rpChips(matieres.map(m => ({ id:m, label:m })), matiere, 'resumePickMatiere')}</div>` : ''}
     ${body}`;
 }

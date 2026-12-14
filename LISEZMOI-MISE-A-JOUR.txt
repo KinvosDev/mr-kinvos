@@ -1,3 +1,18 @@
+MISE A JOUR MR KINVOS (14/12/2026, 5) - RESUMES : APRES PAIEMENT DE LA CLASSE, TELECHARGEMENT PAR MATIERE
+  Une fois la classe payee, la carte de la classe disparait ; l'utilisateur choisit la matiere et touche « Télécharger <matiere> » (un PDF par matiere) ; chaque resume garde aussi son bouton Télécharger.
+  Fichiers modifies : index.html, service-worker.js (cache v77), LISEZMOI-MISE-A-JOUR.txt. A DEPLOYER : le site uniquement.
+
+MISE A JOUR MR KINVOS (14/12/2026, 4) - RESUMES : CARTE « DEBLOQUER LA CLASSE » SOUS LE CHOIX DE LA CLASSE
+  Sous les puces de classes, chaque classe a sa carte « Débloquer la classe X » + prix (prix regles dans l'admin > Résumés de cours, comme avant) qui ouvre le paiement.
+  Si « Débloquer toutes les classes » est achete, les cartes de classe disparaissent. Une classe reellement achetee affiche « Télécharger toute la classe X ».
+  Fichiers modifies : index.html, service-worker.js (cache v76), LISEZMOI-MISE-A-JOUR.txt. A DEPLOYER : le site uniquement.
+
+MISE A JOUR MR KINVOS (14/12/2026, 3) - RESUMES : CARTE DU HAUT « DEBLOQUER TOUTES LES CLASSES » -> PAIEMENT
+  La carte du haut de l'espace Résumés affiche toujours « Débloquer toutes les classes » + prix et ouvre le paiement, tant que le pack « toutes les classes » n'a pas ete reellement achete
+  (meme pour le compte proprietaire ou quand les resumes sont en gratuit). Une fois achete, elle redevient « Télécharger toutes les classes ».
+  Fichiers modifies : index.html, service-worker.js (cache v75), LISEZMOI-MISE-A-JOUR.txt
+  A DEPLOYER : le site uniquement.
+
 MISE A JOUR MR KINVOS (14/12/2026, 2) - ESPACES FICHES PRETES / RESUMES / RESSOURCES : PRESENTATION PROPRE A MR KINVOS
   - Nouvelle mise en page Mr KINVOS (en-tete bleu avec icone, lignes Classe / Matiere (ou Type de ressource) en puces arrondies, cartes de documents, boutons Telecharger arrondis,
     cartes « Debloquer toutes les classes » / « Debloquer toute la classe » avec leur prix). Plus d'ancien en-tete « Vos fiches prêtes / Vos résumés » de FicheProBot.
