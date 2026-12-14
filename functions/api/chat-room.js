@@ -507,7 +507,8 @@ async function handlePost(context, rt) {
     }
 
     if (action === 'send') {
-      const kind = ['image', 'voice', 'video', 'file', 'poll'].includes(body.kind) ? body.kind : 'text';
+      if (body.kind === 'video') return json({ ok: false, reason: 'kind', error: 'L\u2019envoi de vidéos n\u2019est plus disponible.' }, 400);
+      const kind = ['image', 'voice', 'file', 'poll'].includes(body.kind) ? body.kind : 'text';
       let text = cleanText(body.text);
       let media = '';
       if (kind === 'poll') {

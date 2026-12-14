@@ -1,6 +1,6 @@
 import { normalizePhone, json, getUser, getUserOrOwner, requireAdmin } from './_shared.js';
 import { rateHit } from './_ratelimit.js';
-import { ensureChatTables, MEDIA_MAX, MEDIA_MAX_VOICE, MEDIA_MAX_VIDEO, MEDIA_MIMES, cleanMime, mediaKey } from './_chatroom.js';
+import { ensureChatTables, MEDIA_MAX, MEDIA_MAX_VOICE, MEDIA_MIMES, cleanMime, mediaKey } from './_chatroom.js';
 
 /* /api/chat-media — photos et messages vocaux de la messagerie Mr KINVOS (stockés dans R2, préfixe chat/).
    POST  corps = fichier brut. En-têtes : x-kind (image | voice), Content-Type, et
@@ -48,7 +48,7 @@ export async function onRequestPost(context) {
 
     const buf = await request.arrayBuffer();
     if (!buf.byteLength) return json({ ok: false, reason: 'empty' }, 400);
-    if (buf.byteLength > (kind === 'voice' ? MEDIA_MAX_VOICE : kind === 'video' ? MEDIA_MAX_VIDEO : MEDIA_MAX)) return json({ ok: false, reason: 'size', error: kind === 'video' ? 'Vidéo trop lourde (12 Mo maximum, environ 30 secondes).' : kind === 'voice' ? 'Vocal trop long ou trop lourd (8 Mo maximum).' : 'Fichier trop volumineux (3 Mo maximum).' }, 413);
+    if (buf.byteLength > (kind === 'voice' ? MEDIA_MAX_VOICE : MEDIA_MAX)) return json({ ok: false, reason: 'size', error: kind === 'voice' ? 'Vocal trop long ou trop lourd (8 Mo maximum).' : 'Fichier trop volumineux (3 Mo maximum).' }, 413);
 
     const id = randomId();
     await bucket.put(mediaKey(id), buf, { httpMetadata: { contentType: mime } });

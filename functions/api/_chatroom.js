@@ -66,12 +66,10 @@ export async function ensureChatTables(db) {
 
 /* Médias : « image » (photo) ou « voice » (message vocal), stockés dans R2 sous chat/<id>. */
 export const MEDIA_MAX = 3 * 1024 * 1024;
-export const MEDIA_MAX_VIDEO = 12 * 1024 * 1024; // courte vidéo (30 s environ)
 export const MEDIA_MAX_VOICE = 8 * 1024 * 1024; // vocal jusqu'à 5 min, même si l'appareil ignore le débit demandé
 export const MEDIA_MIMES = {
   image: ['image/jpeg', 'image/png', 'image/webp'],
   file: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'text/plain', 'text/csv'],
-  video: ['video/mp4', 'video/webm', 'video/quicktime', 'video/3gpp'],
   voice: ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac', 'audio/x-m4a', 'audio/m4a', 'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/3gpp', 'video/mp4', 'video/webm']
 };
 export function cleanMime(m) { return String(m || '').split(';')[0].trim().toLowerCase(); }
