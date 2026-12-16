@@ -10844,8 +10844,8 @@ async function stampReadyFichePdf(baseBytes, meta, teacherName, opts){
       // Repère optionnel sur fond coloré (29/10/2026, bande bleue des fiches EA CE2) : sl.prefix (ex. « Par : »),
       // sl.bg (couleur d'effacement [r,g,b] 0-1) et sl.fg (couleur du texte). Sans ces champs : comportement inchangé.
       const txt = (sl.prefix || '') + parText;
-      let sz = parSize, w = bold.widthOfTextAtSize(txt, sz);
-      if(sl.maxWidth && w > sl.maxWidth){ sz = Math.max(6.5, parSize * sl.maxWidth / w); w = bold.widthOfTextAtSize(txt, sz); }
+      let sz = sl.size || parSize, w = bold.widthOfTextAtSize(txt, sz);   // sl.size (16/12/2026) : taille du « Par : » d'origine (fiches CE2)
+      if(sl.maxWidth && w > sl.maxWidth){ sz = Math.max(6.5, sz * sl.maxWidth / w); w = bold.widthOfTextAtSize(txt, sz); }
       const xStart = sl.x1 - w;
       const eraseX = Math.min(xStart - 4, (sl.x0 != null ? sl.x0 - 2 : xStart - 4));
       const bgC = Array.isArray(sl.bg) ? rgb(sl.bg[0], sl.bg[1], sl.bg[2]) : rgb(1,1,1);

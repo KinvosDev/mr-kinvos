@@ -1,3 +1,12 @@
+MISE A JOUR MR KINVOS (16/12/2026) - FICHES PRETES CE2 : NOUVEAUX PDF + FICHIERS META, NOM DU COMPTE A « PAR : », FILIGRANE
+  - Les 7 matieres CE2 (francais1, francais2, francais3, educationSociale, est, eps, mathematique) ont leur .pdf + .meta.json (dossier CE2 du zip « depot-CE2 »).
+    Le .meta.json donne, pour chaque fiche, la page de debut et la position exacte du « Par : ». Au telechargement, le nom du COMPTE connecte remplace le nom
+    ecrit apres « Par : » (fond creme conserve, taille d'origine) et le filigrane leger du nom est repete sur toutes les pages.
+  - index.html : stampReadyFichePdf accepte une taille propre a chaque repere (sl.size) ; sans ce champ, rien ne change pour les autres classes.
+  - ready-data/catalogue.js : nombre de fiches CE2 aligne sur les PDF (francais2 : 92, francais3 : 109).
+  - A FAIRE : deposer les 14 fichiers via admin-upload-readyfiche-pdfs.html (classe CE2) ; le tampon du nom ne fonctionne qu'apres ce depot.
+  Fichiers modifies : index.html, ready-data/catalogue.js, service-worker.js (cache v84), LISEZMOI-MISE-A-JOUR.txt. A DEPLOYER : le site uniquement.
+
 MISE A JOUR MR KINVOS (14/12/2026, 6) - RESUMES EN COLONNES, FICHES PRETES : BOUTONS MES ACHATS / ACHAT PERDU SUPPRIMES
   - Résumés : la carte « Résumés par classe » est supprimée (le titre de l'onglet est deja en haut). Classes (3 colonnes) et matieres (2 colonnes) sont rangees dans un bloc arrondi,
     comme les deux colonnes « Se connecter / Créer un compte » ; le bouton Actualiser est a droite du mot « Classe ».
