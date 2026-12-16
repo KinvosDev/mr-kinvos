@@ -159,7 +159,7 @@ window.READY_CATALOGUE = {
   "francais3": {
    "matiereLabel": "FRANÇAIS 3 : ORTHOGRAPHE, ÉCRITURE ET EXPRESSION ÉCRITE",
    "subjectKey": "francais",
-   "count": 184,
+   "count": 136,
    "apercu": true
   },
   "educationSociale": {
