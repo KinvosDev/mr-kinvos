@@ -203,13 +203,13 @@ window.READY_CATALOGUE = {
   "francais2": {
    "matiereLabel": "FRANÇAIS 2 : VOCABULAIRE, GRAMMAIRE ET CONJUGAISON",
    "subjectKey": "francais",
-   "count": 94,
+   "count": 92,
    "apercu": true
   },
   "francais3": {
    "matiereLabel": "FRANÇAIS 3 : ORTHOGRAPHE, ÉCRITURE ET EXPRESSION ÉCRITE",
    "subjectKey": "francais",
-   "count": 122,
+   "count": 109,
    "apercu": true
   },
   "educationSociale": {
